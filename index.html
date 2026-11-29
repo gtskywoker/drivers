@@ -59,9 +59,9 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 const layer = L.layerGroup().addTo(map);
 // โซนโดยประมาณ (พิกัดกลางโซน ปรับแก้ได้)
 const ZONES = [
-  {name: "ทองศาลา", lat: 9.718, lon: 99.984},            // วัดจากพิกัดจริง (±4 ม.)
-  {name: "หินกอง", lat: 9.742, lon: 99.977},            // วัดจริง 2 จุด (ใต้ ~9.735 / เหนือ ~9.749)
-  {name: "มะเดื่อหวาน", lat: 9.749, lon: 100.005},       // วัดจริง 9.7444,100.0021 + ที่พักในหมู่บ้านอ้างอิง 9.754,100.007
+  {name: "ทองศาลา", lat: 9.718, lon: 99.984},
+  {name: "หินกอง", lat: 9.742, lon: 99.977},
+  {name: "มะเดื่อหวาน", lat: 9.749, lon: 100.005},
   {name: "ศรีธนู/หาดยาว", lat: 9.758, lon: 99.964},
   {name: "โฉลกหลำ/แม่หาด", lat: 9.790, lon: 100.005},
   {name: "บ้านใต้", lat: 9.708, lon: 100.018},
@@ -165,4 +165,86 @@ function load() {
     for (const z of ZONES) { // วาดเป็นจำนวนต่อโซน ไม่โชว์ตำแหน่งจริง
       if (z.f + z.b === 0) continue;
       L.marker([z.lat, z.lon], {
-        icon: L.
+        icon: L.divIcon({
+          className: "",
+          iconSize: [0, 0],
+          html: `<div class="zone"><div class="zn">${z.name}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
+        })
+      }).addTo(layer);
+    }
+
+    document.getElementById("nf").textContent = nf;
+    document.getElementById("nb").textContent = nb;
+    if (!fitted && pts.length) {
+      map.fitBounds(pts, {padding: [60, 60], maxZoom: 14});
+      fitted = true;
+    }
+    st.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH");
+  } catch (e) {
+    st.textContent = "โหลดไม่ได้ ตรวจสอบ DB_URL";
+  }
+}
+
+setInterval(load, 5000); // เช็กคนหมดอายุทุก 5 วินาที (ทำในเครื่อง ไม่ใช้เน็ต)
+
+// ===== แสดงตำแหน่งของเครื่องที่เปิดดูบนแผนที่เท่านั้น (ไม่ส่งขึ้น Firebase) =====
+let myPos = null;
+let meDot = null;
+
+function setMeDot(lat, lon) {
+  if (!meDot) {
+    meDot = L.circleMarker([lat, lon], {
+      radius: 8,
+      color: "#fff",
+      weight: 3,
+      fillColor: "#2563eb",
+      fillOpacity: 1,
+      interactive: false
+    }).addTo(map);
+  } else {
+    meDot.setLatLng([lat, lon]);
+  }
+}
+
+function updateMeBox(lat, lon, acc) {
+  const me = document.getElementById("me");
+  me.style.display = "block";
+  me.textContent = "คุณอยู่โซน: " + zoneOf(lat, lon) +
+    "  (±" + Math.round(acc) + " ม.  " + lat.toFixed(4) + ", " + lon.toFixed(4) + ")";
+}
+
+function unlock(p) {
+  myPos = {lat: p.coords.latitude, lon: p.coords.longitude};
+  setMeDot(myPos.lat, myPos.lon);
+  unlocked = true;
+  document.getElementById("gate").style.display = "none";
+  updateMeBox(myPos.lat, myPos.lon, p.coords.accuracy);
+  connect();
+  load();
+
+  navigator.geolocation.watchPosition(q => {
+    if (q.coords.accuracy > 500) return; // ข้ามค่าที่คลาดเคลื่อนเกิน 500 ม.
+    myPos = {lat: q.coords.latitude, lon: q.coords.longitude};
+    setMeDot(myPos.lat, myPos.lon);
+    updateMeBox(myPos.lat, myPos.lon, q.coords.accuracy);
+  }, () => {}, {enableHighAccuracy: true, maximumAge: 15000});
+}
+
+document.getElementById("gobtn").onclick = () => {
+  const err = document.getElementById("gerr");
+  err.textContent = "";
+  if (!navigator.geolocation) {
+    err.textContent = "เครื่องนี้ไม่รองรับการแชร์ตำแหน่ง";
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    unlock,
+    () => { err.textContent = "ต้องอนุญาตตำแหน่งจึงจะเข้าดูได้ ตรวจสอบการตั้งค่าเบราว์เซอร์แล้วลองใหม่"; },
+    {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}
+  );
+};
+
+try { navigator.wakeLock.request("screen"); } catch (e) {}
+</script>
+</body>
+</html>
