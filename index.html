@@ -115,6 +115,13 @@ function tsOf(d) {
   return ts;
 }
 
+function isTrackcarActive(d, now) {
+  if (!d || typeof d.lat !== "number" || typeof d.lon !== "number") return false;
+  if (d.status === "off" || d.status === "offline") return false;
+  const ts = tsOf(d);
+  return !!(ts && now - ts <= PAIR_FRESH_MS);
+}
+
 let fitted = false;
 let unlocked = false;
 let gotData = false;
@@ -212,20 +219,39 @@ function renderMine() {
   el.style.display = "block";
 }
 
+function lockToGate(msg) {
+  unlocked = false;
+  layer.clearLayers();
+  document.getElementById("nf").textContent = "0";
+  document.getElementById("nb").textContent = "0";
+  document.getElementById("me").style.display = "none";
+  document.getElementById("mine").style.display = "none";
+  document.getElementById("gate").style.display = "flex";
+  document.getElementById("gerr").textContent = msg;
+}
+
 function load() {
   if (!unlocked) return;
   const st = document.getElementById("status");
   try {
     const data = store || {};
+    const now = Date.now();
+
+    if (!myId || !isTrackcarActive(data[myId], now)) {
+      lockToGate("ตรวจพบว่า Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง");
+      st.textContent = "Trackcar ปิดอยู่";
+      return;
+    }
+
     layer.clearLayers();
     let nf = 0, nb = 0;
     const pts = [];
     ZONES.forEach(z => { z.f = 0; z.b = 0; });
-    const now = Date.now();
 
     for (const id in data) {
       const d = data[id];
       if (!d || typeof d.lat !== "number" || typeof d.lon !== "number" || !onIsland(d.lat, d.lon)) continue;
+      if (d.status === "off" || d.status === "offline") continue;
       const ts = tsOf(d);
       if (!ts || now - ts > OFFLINE_MS) continue;
       const busy = d.status === "busy";
@@ -308,6 +334,7 @@ function startWatch() {
 function finishUnlock() {
   unlocked = true;
   document.getElementById("gate").style.display = "none";
+  document.getElementById("gerr").textContent = "";
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
   load();
@@ -316,22 +343,27 @@ function finishUnlock() {
 function tryPair() {
   const err = document.getElementById("gerr");
   if (unlocked || !myPos || !gotData) return;
+  const now = Date.now();
 
-  // เคยจับคู่ไว้แล้วและยังมีเครื่องนั้นอยู่ในระบบ
-  if (myId && store[myId]) { finishUnlock(); return; }
+  // เคยจับคู่ไว้แล้ว: ต้องยังมีข้อมูลของเครื่องนั้นและยังเปิด trackcar อยู่
+  if (myId && store[myId]) {
+    if (isTrackcarActive(store[myId], now)) {
+      finishUnlock();
+    } else {
+      err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
+    }
+    return;
+  }
 
   if (lastAcc !== null && lastAcc > MAX_PAIR_ACC_M) {
     err.textContent = "สัญญาณ GPS ยังไม่แม่น (±" + Math.round(lastAcc) + " ม.) รอสักครู่แล้วกดลองอีกครั้ง";
     return;
   }
 
-  const now = Date.now();
   const near = [];
   for (const id in store) {
     const d = store[id];
-    if (!d || typeof d.lat !== "number" || typeof d.lon !== "number") continue;
-    const ts = tsOf(d);
-    if (!ts || now - ts > PAIR_FRESH_MS) continue;
+    if (!isTrackcarActive(d, now)) continue;
     if (distM(myPos.lat, myPos.lon, d.lat, d.lon) <= MAX_PAIR_M) near.push(id);
   }
 
@@ -340,7 +372,7 @@ function tryPair() {
     try { localStorage.setItem("drvId", myId); } catch (e) {}
     finishUnlock();
   } else if (near.length === 0) {
-    err.textContent = "ไม่พบเครื่องของคุณในระบบ ต้องเปิดแอปติดตามให้ส่งพิกัดอยู่ แล้วกดลองอีกครั้ง";
+    err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
   } else {
     err.textContent = "มีคนขับอยู่ใกล้กันหลายคน ให้ขยับห่างจากคนอื่นสัก 100 เมตร แล้วกดลองอีกครั้ง";
   }
@@ -357,12 +389,15 @@ document.getElementById("gobtn").onclick = () => {
     p => {
       onPosition(p);
       startWatch();
-      err.textContent = "กำลังตรวจสอบเครื่องของคุณ…";
       connect();
-      if (gotData) tryPair();
-      else setTimeout(() => {
-        if (!unlocked && !gotData) err.textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง";
-      }, 10000);
+      if (gotData) {
+        tryPair();
+      } else {
+        err.textContent = "กำลังตรวจสอบสถานะ Trackcar…";
+        setTimeout(() => {
+          if (!unlocked && !gotData) err.textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง";
+        }, 10000);
+      }
     },
     () => { err.textContent = "ต้องอนุญาตตำแหน่งจึงจะเข้าดูได้ ตรวจสอบการตั้งค่าเบราว์เซอร์แล้วลองใหม่"; },
     {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}
