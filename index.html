@@ -59,17 +59,17 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 const layer = L.layerGroup().addTo(map);
 // โซนโดยประมาณ (พิกัดกลางโซน ปรับแก้ได้)
 const ZONES = [
-  {name: "ท้องศาลา", lat: 9.718, lon: 99.984},
+  {name: "ท้องศาลา", lat: 9.714, lon: 99.988},
   {name: "หินกอง", lat: 9.742, lon: 99.977},
   {name: "มะเดื่อหวาน", lat: 9.749, lon: 100.005},
   {name: "ศรีธนู/หาดยาว", lat: 9.758, lon: 99.964},
   {name: "โฉลกหลำ/แม่หาด", lat: 9.790, lon: 100.005},
   {name: "บ้านใต้", lat: 9.708, lon: 100.018},
-  {name: "บ้านในสวน", lat: 9.725, lon: 100.005},
+  {name: "บ้านในสวน", lat: 9.732, lon: 100.006},
   {name: "หาดริ้น", lat: 9.680, lon: 100.062},
   {name: "ทองนาง/ฝั่งตะวันออก", lat: 9.750, lon: 100.052}
 ];
-const ZONE_MAX_KM = 3; // ไกลเกินนี้จากทุกโซน = ไม่จัดเข้าโซนใด (กันนับผิดโซน)
+const ZONE_MAX_KM = 1.8; // ไกลเกินนี้จากทุกโซน = ไม่จัดเข้าโซนใด (กันนับผิดโซน)
 
 function nearestZone(lat, lon) {
   let best = null, bd = ZONE_MAX_KM;
