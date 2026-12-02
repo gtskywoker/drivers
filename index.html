@@ -57,6 +57,7 @@ const OFFLINE_MS = 10 * 60 * 1000;  // เกิน 10 นาที = ออฟ�
 const MAX_PAIR_M = 1000;             // เครื่องคนขับที่อยู่ห่างตำแหน่งเราไม่เกินนี้ ถือว่าเป็นเครื่องเรา
 const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
+const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -104,12 +105,13 @@ function distM(la1, lo1, la2, lo2) {
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// เวลาปัจจุบันโซนเวลาไทย (Asia/Bangkok)
+// เวลาปัจจุบันโซนเวลาไทย (Asia/Bangkok) + ตัดรอบวันทำงานตาม DAY_CUTOFF_HOUR
 function bkkParts(nowMs = Date.now()) {
   const d = new Date(nowMs + 7 * 3600 * 1000);
-  const yyyy = d.getUTCFullYear();
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const cutoffDate = new Date(nowMs + (7 - DAY_CUTOFF_HOUR) * 3600 * 1000);
+  const yyyy = cutoffDate.getUTCFullYear();
+  const mm = String(cutoffDate.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(cutoffDate.getUTCDate()).padStart(2, "0");
   const hh = String(d.getUTCHours()).padStart(2, "0");
   const nextHh = String((d.getUTCHours() + 1) % 24).padStart(2, "0");
   return {
@@ -119,7 +121,7 @@ function bkkParts(nowMs = Date.now()) {
   };
 }
 
-// วันที่ปัจจุบันเวลาไทย (yyyy-mm-dd) ใช้ตัดรอบยอดงานรายวัน
+// วันที่ปัจจุบันตามรอบทำงาน (yyyy-mm-dd) ใช้ตัดรอบยอดงานรายวัน
 function todayKey() {
   return bkkParts().day;
 }
@@ -129,9 +131,10 @@ function formatBkkHm(ms) {
   if (!n) return null;
   const fullMs = n < 1e12 ? n * 1000 : n;
   const d = new Date(fullMs + 7 * 3600 * 1000);
-  const yyyy = d.getUTCFullYear();
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const cutoffDate = new Date(fullMs + (7 - DAY_CUTOFF_HOUR) * 3600 * 1000);
+  const yyyy = cutoffDate.getUTCFullYear();
+  const mm = String(cutoffDate.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(cutoffDate.getUTCDate()).padStart(2, "0");
   const hh = String(d.getUTCHours()).padStart(2, "0");
   const min = String(d.getUTCMinutes()).padStart(2, "0");
   return { day: yyyy + "-" + mm + "-" + dd, hm: hh + ":" + min, ms: fullMs };
@@ -234,7 +237,7 @@ function computeStats() {
 
   for (const id in store) {
     const d = store[id];
-    if (!d || d.jobsDay !== today) continue; // นับเฉพาะวันนี้ (ขึ้นวันใหม่เริ่ม 0)
+    if (!d || d.jobsDay !== today) continue; // นับเฉพาะรอบวันทำงานปัจจุบัน
     const n = Number(d.jobs) || 0;
     dayTotal += n;
     if (n > maxTotal) maxTotal = n;
