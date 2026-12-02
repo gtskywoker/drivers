@@ -17,31 +17,18 @@
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#16a34a;box-shadow:0 2px 8px rgba(0,0,0,.3)}
   #tg.busy{background:#ea7a0c}
-  .zone{background:#fffe;border-radius:12px;padding:5px 9px;text-align:center;
-        font:600 12px system-ui,'Noto Sans Thai',sans-serif;box-shadow:0 2px 7px rgba(0,0,0,.28);
-        position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,-50%);cursor:pointer}
-  .zone .zn{color:#27272a;font-weight:600}
-  .zone .zc{margin-top:2px}
-  .zone .g{color:#16a34a;margin-right:8px}
-  .zone .o{color:#ea7a0c}
-  .zone-avatars{display:flex;align-items:center;justify-content:center;margin-top:4px;min-height:22px}
-  .z-av{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;
-        font-size:12px;color:#fff;border:2px solid #fff;margin-left:-5px;box-shadow:0 1px 3px rgba(0,0,0,.25);position:relative}
-  .z-av:first-child{margin-left:0}
-  .z-av.free-av{background:#16a34a}
-  .z-av.busy-av{background:#ea7a0c}
-  .z-av.me-av{border-color:#2563eb;box-shadow:0 0 0 2px #93c5fd;z-index:20}
-  .z-more{background:#3f3f46;color:#fff;font-size:10px;font-weight:700}
+  .zone{background:#fffe;border-radius:10px;padding:4px 8px;text-align:center;font:600 12px system-ui,'Noto Sans Thai',sans-serif;
+        box-shadow:0 1px 5px #0005;position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,-50%);cursor:pointer}
+  .zone .zn{color:#3f3f46;font-weight:500}.zone .g{color:#16a34a;margin-right:8px}.zone .o{color:#ea7a0c}
 
   #gate{position:fixed;inset:0;z-index:3000;background:#18181b;color:#fff;display:flex;flex-direction:column;
-        align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
-  #gate h2{margin:0;font-size:22px}
-  #gate p{margin:0;color:#a1a1aa;max-width:340px;line-height:1.5;font-size:14px}
-  .gate-actions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px}
-  #gobtn{border:0;border-radius:14px;padding:15px 22px;font:600 17px inherit;background:#16a34a;color:#fff;cursor:pointer}
-  #openRegBtn{border:1px solid #52525b;border-radius:14px;padding:13px 20px;font:600 15px inherit;
+        align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
+  #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#a1a1aa;max-width:320px;line-height:1.5}
+  .gate-actions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px}
+  #gobtn{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#16a34a;color:#fff;cursor:pointer}
+  #openRegBtn{border:1px solid #52525b;border-radius:14px;padding:12px 18px;font:600 15px inherit;
               background:#27272a;color:#f4f4f5;cursor:pointer}
-  .reg-badge{font-size:12px;color:#a1a1aa;background:#27272a;padding:6px 12px;border-radius:999px}
+  .reg-badge{font-size:12px;color:#a1a1aa;background:#27272a;padding:5px 12px;border-radius:999px}
   .reg-badge.ok{color:#86efac;background:#14532d}
 
   #regModal{position:fixed;inset:0;z-index:4000;background:rgba(0,0,0,.72);display:none;
@@ -166,7 +153,6 @@ const MAX_PAIR_M = 1000;             // เครื่องคนขับท�
 const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
-const MAX_CARD_ICONS = 5;           // จำนวนไอคอนเล็กๆ สูงสุดที่เรียงบนการ์ดโซน
 const AVATAR_ICONS = [
   // ขับขี่ & ยานพาหนะ (20)
   "🛵", "🏍️", "🏁", "🚦", "⛽", "🔧", "🛞", "🪖",
@@ -201,6 +187,8 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 
 const layer = L.layerGroup().addTo(map);
+// โซนแบบกลุ่มพิกัด (points) ให้คำนวณจุดศูนย์กลางอัตโนมัติ แก้/เพิ่มจุดได้เรื่อยๆ
+// k = รหัสโซน ห้ามเปลี่ยนรหัสเดิม และต้องตรงกับ CONFIG.ZONES ใน Code.gs
 const RAW_ZONES = [
   {
     k: "z0",
@@ -237,8 +225,8 @@ const RAW_ZONES = [
     ]
   }
 ];
-const ZONE_MAX_KM = 3;
-const ZONE_WARN_MIN_M = 800;
+const ZONE_MAX_KM = 3; // ไกลเกินนี้จากทุกโซน = ไม่จัดเข้าโซนใด (กันนับผิดโซน)
+const ZONE_WARN_MIN_M = 800; // เกณฑ์แจ้งเตือนเมื่อจุดศูนย์กลาง 2 โซนอยู่ใกล้กันเกินไป
 
 function distM(la1, lo1, la2, lo2) {
   const R = 6371000, rad = d => d * Math.PI / 180;
@@ -264,6 +252,7 @@ function buildZonesFromPoints(rawList) {
 
 const ZONES = buildZonesFromPoints(RAW_ZONES);
 
+// เช็กระยะระหว่างจุดศูนย์กลางโซนใน console เพื่อดูว่าโซนไหนใกล้กันเกินไปไหม
 (function logZoneOverlapCheck() {
   for (let i = 0; i < ZONES.length; i++) {
     for (let j = i + 1; j < ZONES.length; j++) {
@@ -293,6 +282,7 @@ function zoneOf(lat, lon) {
   return z ? z.name : "นอกโซนที่กำหนด";
 }
 
+// เวลาปัจจุบันโซนเวลาไทย (Asia/Bangkok) + ตัดรอบวันทำงานตาม DAY_CUTOFF_HOUR
 function bkkParts(nowMs = Date.now()) {
   const d = new Date(nowMs + 7 * 3600 * 1000);
   const cutoffDate = new Date(nowMs + (7 - DAY_CUTOFF_HOUR) * 3600 * 1000);
@@ -308,6 +298,7 @@ function bkkParts(nowMs = Date.now()) {
   };
 }
 
+// วันที่ปัจจุบันตามรอบทำงาน (yyyy-mm-dd) ใช้ตัดรอบยอดงานรายวัน
 function todayKey() {
   return bkkParts().day;
 }
@@ -328,7 +319,7 @@ function formatBkkHm(ms) {
 
 function tsOf(d) {
   let ts = Number(d.ts);
-  if (ts < 1e12) ts *= 1000;
+  if (ts < 1e12) ts *= 1000; // รองรับวินาที/มิลลิวินาที
   return ts;
 }
 
@@ -398,9 +389,13 @@ function applyMapChange(targetObj, path, data, merge) {
   return targetObj;
 }
 
+function applyChange(path, data, merge) {
+  store = applyMapChange(store, path, data, merge);
+}
+
 function onData(e, merge) {
   const m = JSON.parse(e.data);
-  store = applyMapChange(store, m.path, m.data, merge);
+  applyChange(m.path, m.data, merge);
   gotData = true;
   refreshRegBadge();
   if (!unlocked) tryPair();
@@ -412,6 +407,12 @@ function onProfilesData(e, merge) {
   profiles = applyMapChange(profiles, m.path, m.data, merge);
   refreshRegBadge();
   if (unlocked) load();
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return await res.json();
 }
 
 async function syncProfilesOnce() {
@@ -439,8 +440,14 @@ function connect() {
 }
 
 function disconnect() {
-  if (es) { es.close(); es = null; }
-  if (pes) { pes.close(); pes = null; }
+  if (es) {
+    es.close();
+    es = null;
+  }
+  if (pes) {
+    pes.close();
+    pes = null;
+  }
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -449,7 +456,7 @@ document.addEventListener("visibilitychange", () => {
     connect();
     load();
   } else {
-    disconnect();
+    disconnect(); // ปิดหน้าจอ = หยุดรับ ประหยัดแบต
   }
 });
 
@@ -489,12 +496,6 @@ function showRegMessage(type, html) {
   const box = document.getElementById("regMsg");
   box.className = "reg-msg " + type;
   box.innerHTML = html;
-}
-
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  return await res.json();
 }
 
 async function openRegisterModal(presetDeviceId) {
@@ -630,11 +631,12 @@ function computeStats() {
 
   for (const id in store) {
     const d = store[id];
-    if (!d || d.jobsDay !== today) continue;
+    if (!d || d.jobsDay !== today) continue; // นับเฉพาะรอบวันทำงานปัจจุบัน
     const n = Number(d.jobs) || 0;
     dayTotal += n;
     if (n > maxTotal) maxTotal = n;
 
+    // เวลางานแรกของวัน (ภาพรวมทั้งระบบ)
     const fInfo = formatBkkHm(d.firstJobTs);
     if (fInfo && fInfo.day === today) {
       if (earliestMs === null || fInfo.ms < earliestMs) {
@@ -643,6 +645,7 @@ function computeStats() {
       }
     }
 
+    // เวลางานล่าสุดของวัน (เรียลไทม์ ภาพรวมทั้งระบบ)
     const lInfo = formatBkkHm(d.lastJobTs);
     if (lInfo && lInfo.day === today) {
       if (latestMs === null || lInfo.ms > latestMs) {
@@ -679,6 +682,7 @@ function computeStats() {
   };
 }
 
+// แสดงงานของฉัน + โซนงานออกมากที่สุด/รองลงมา ตามช่วง 1 ชม. ปัจจุบัน + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน + หมายเหตุตัดยอด
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
@@ -808,26 +812,13 @@ function load() {
       }
     }
 
-    for (const z of ZONES) {
+    for (const z of ZONES) { // วาดเป็นจำนวนต่อโซน ไม่โชว์ตำแหน่งจริง
       if (z.f + z.b === 0) continue;
-      const ordered = [...z.drivers].sort((a, b) => (b.isMe ? 1 : 0) - (a.isMe ? 1 : 0));
-      const shown = ordered.slice(0, MAX_CARD_ICONS);
-      const extra = ordered.length - shown.length;
-      const avatarsHtml = shown.map(drv => {
-        const cls = "z-av " + (drv.busy ? "busy-av" : "free-av") + (drv.isMe ? " me-av" : "");
-        return "<span class='" + cls + "'>" + escapeHtml(drv.icon) + "</span>";
-      }).join("") + (extra > 0 ? "<span class='z-av z-more'>+" + extra + "</span>" : "");
-
       const marker = L.marker([z.lat, z.lon], {
         icon: L.divIcon({
           className: "",
           iconSize: [0, 0],
-          html:
-            "<div class='zone'>" +
-              "<div class='zn'>" + escapeHtml(z.name) + "</div>" +
-              "<div class='zc'><span class='g'>ว่าง " + z.f + "</span><span class='o'>รับงาน " + z.b + "</span></div>" +
-              "<div class='zone-avatars'>" + avatarsHtml + "</div>" +
-            "</div>"
+          html: `<div class="zone"><div class="zn">${z.name}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
         })
       }).addTo(layer);
       marker.on("click", () => openZoneModal(z, true));
@@ -847,8 +838,9 @@ function load() {
   }
 }
 
-setInterval(load, 5000);
+setInterval(load, 5000); // เช็กคนหมดอายุ/เปลี่ยนชั่วโมง/ขึ้นวันใหม่ทุก 5 วินาที (ทำในเครื่อง ไม่ใช้เน็ต)
 
+// ===== ตำแหน่งของเครื่องที่เปิดดู (ไม่ส่งขึ้น Firebase) =====
 function setMeDot(lat, lon) {
   if (!meDot) {
     meDot = L.circleMarker([lat, lon], {
@@ -886,11 +878,12 @@ function startWatch() {
   if (watching) return;
   watching = true;
   navigator.geolocation.watchPosition(q => {
-    if (q.coords.accuracy > 500) return;
+    if (q.coords.accuracy > 500) return; // ข้ามค่าที่คลาดเคลื่อนเกิน 500 ม.
     onPosition(q);
   }, () => {}, {enableHighAccuracy: true, maximumAge: 15000});
 }
 
+// ===== จับคู่เครื่องที่เปิดเว็บกับเครื่องคนขับ (ต้องมีแอปติดตามส่งพิกัดอยู่) =====
 function finishUnlock() {
   unlocked = true;
   document.getElementById("gate").style.display = "none";
@@ -905,6 +898,7 @@ function tryPair() {
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
+  // เคยจับคู่ไว้แล้ว: ต้องยังมีข้อมูลของเครื่องนั้นและยังเปิด trackcar อยู่
   if (myId && store[myId]) {
     if (isTrackcarActive(store[myId], now)) {
       finishUnlock();
