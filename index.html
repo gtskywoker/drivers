@@ -66,20 +66,83 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 
 const layer = L.layerGroup().addTo(map);
-// โซนโดยประมาณ (พิกัดกลางโซน ปรับแก้ได้)
-// k = รหัสโซน ต้องตรงกับ CONFIG.ZONES ใน Code.gs (ใช้เก็บยอดงานแยกโซน)
-const ZONES = [
-  {k: "z0", name: "ท้องศาลา", lat: 9.718, lon: 99.984},
-  {k: "z1", name: "หินกอง", lat: 9.742, lon: 99.977},
-  {k: "z2", name: "มะเดื่อหวาน", lat: 9.749, lon: 100.005},
-  {k: "z3", name: "ศรีธนู/หาดยาว", lat: 9.758, lon: 99.964},
-  {k: "z4", name: "โฉลกหลำ/แม่หาด", lat: 9.790, lon: 100.005},
-  {k: "z5", name: "บ้านใต้", lat: 9.708, lon: 100.018},
-  {k: "z6", name: "บ้านในสวน", lat: 9.725, lon: 100.005},
-  {k: "z7", name: "หาดริ้น", lat: 9.680, lon: 100.062},
-  {k: "z8", name: "ทองนาง/ฝั่งตะวันออก", lat: 9.750, lon: 100.052}
+// โซนแบบกลุ่มพิกัด (points) ให้คำนวณจุดศูนย์กลางอัตโนมัติ แก้/เพิ่มจุดได้เรื่อยๆ
+// k = รหัสโซน ห้ามเปลี่ยนรหัสเดิม และต้องตรงกับ CONFIG.ZONES ใน Code.gs
+const RAW_ZONES = [
+  {
+    k: "z0",
+    name: "ท้องศาลา",
+    points: [
+      [9.719358, 99.996240],
+      [9.719358, 99.996240],
+      [9.708422, 100.004626]
+    ]
+  },
+  {k: "z1", name: "หินกอง", points: [[9.742, 99.977]]},
+  {k: "z2", name: "มะเดื่อหวาน", points: [[9.749, 100.005]]},
+  {k: "z3", name: "ศรีธนู/หาดยาว", points: [[9.758, 99.964]]},
+  {k: "z4", name: "โฉลกหลำ/แม่หาด", points: [[9.790, 100.005]]},
+  {k: "z5", name: "บ้านใต้", points: [[9.708, 100.018]]},
+  {
+    k: "z6",
+    name: "บ้านในสวน",
+    points: [
+      [9.724729, 99.999601],
+      [9.718271, 99.999732]
+    ]
+  },
+  {k: "z7", name: "หาดริ้น", points: [[9.680, 100.062]]},
+  {k: "z8", name: "ทองนาง/ฝั่งตะวันออก", points: [[9.750, 100.052]]},
+  {
+    k: "z9",
+    name: "วกตุ๋ม",
+    points: [
+      [9.716343, 99.987088],
+      [9.730088, 99.981152],
+      [9.735145, 99.992742],
+      [9.733346, 99.980576]
+    ]
+  }
 ];
 const ZONE_MAX_KM = 3; // ไกลเกินนี้จากทุกโซน = ไม่จัดเข้าโซนใด (กันนับผิดโซน)
+const ZONE_WARN_MIN_M = 800; // เกณฑ์แจ้งเตือนเมื่อจุดศูนย์กลาง 2 โซนอยู่ใกล้กันเกินไป
+
+function distM(la1, lo1, la2, lo2) {
+  const R = 6371000, rad = d => d * Math.PI / 180;
+  const dLat = rad(la2 - la1), dLon = rad(lo2 - lo1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(la1)) * Math.cos(rad(la2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function buildZonesFromPoints(rawList) {
+  return rawList.map(z => {
+    if (Array.isArray(z.points) && z.points.length) {
+      let sLat = 0, sLon = 0, cnt = 0;
+      for (const pt of z.points) {
+        const la = Number(Array.isArray(pt) ? pt[0] : pt.lat);
+        const lo = Number(Array.isArray(pt) ? pt[1] : pt.lon);
+        if (!isNaN(la) && !isNaN(lo)) { sLat += la; sLon += lo; cnt++; }
+      }
+      if (cnt > 0) return {k: z.k, name: z.name, lat: sLat / cnt, lon: sLon / cnt, f: 0, b: 0};
+    }
+    return {k: z.k, name: z.name, lat: Number(z.lat), lon: Number(z.lon), f: 0, b: 0};
+  });
+}
+
+const ZONES = buildZonesFromPoints(RAW_ZONES);
+
+// เช็กระยะระหว่างจุดศูนย์กลางโซนใน console เพื่อดูว่าโซนไหนใกล้กันเกินไปไหม
+(function logZoneOverlapCheck() {
+  for (let i = 0; i < ZONES.length; i++) {
+    for (let j = i + 1; j < ZONES.length; j++) {
+      const d = Math.round(distM(ZONES[i].lat, ZONES[i].lon, ZONES[j].lat, ZONES[j].lon));
+      if (d < ZONE_WARN_MIN_M) {
+        console.warn("[ZoneOverlap] " + ZONES[i].name + " (" + ZONES[i].k + ") <-> " +
+          ZONES[j].name + " (" + ZONES[j].k + ") ห่างกัน " + d + " ม.");
+      }
+    }
+  }
+})();
 
 function nearestZone(lat, lon) {
   let best = null, bd = ZONE_MAX_KM;
@@ -96,13 +159,6 @@ const onIsland = (la, lo) => la > 9.64 && la < 9.83 && lo > 99.93 && lo < 100.12
 function zoneOf(lat, lon) {
   const z = nearestZone(lat, lon);
   return z ? z.name : "นอกโซนที่กำหนด";
-}
-
-function distM(la1, lo1, la2, lo2) {
-  const R = 6371000, rad = d => d * Math.PI / 180;
-  const dLat = rad(la2 - la1), dLon = rad(lo2 - lo1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(la1)) * Math.cos(rad(la2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 // เวลาปัจจุบันโซนเวลาไทย (Asia/Bangkok) + ตัดรอบวันทำงานตาม DAY_CUTOFF_HOUR
