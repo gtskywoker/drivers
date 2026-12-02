@@ -57,7 +57,8 @@
   .btn-row{display:flex;gap:8px;margin-top:4px}
   .btn-primary{flex:1;border:0;border-radius:12px;padding:12px;font:600 15px inherit;background:#2563eb;color:#fff;cursor:pointer}
   .btn-save{flex:1;border:0;border-radius:12px;padding:12px;font:600 15px inherit;background:#16a34a;color:#fff;cursor:pointer}
-  .icon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:4px}
+  .icon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:4px;
+             max-height:168px;overflow-y:auto;padding:4px;border-radius:12px;background:#111113;border:1px solid #27272a}
   .icon-pick{height:38px;border-radius:10px;border:2px solid #3f3f46;background:#27272a;color:#fff;
              font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
   .icon-pick.active{border-color:#22c55e;background:#14532d}
@@ -127,7 +128,7 @@
       <label class="field-lbl" for="regName">ชื่อคนขับ (จะแสดงเมื่อคลิกดูในโซน)</label>
       <input class="txt-in" id="regName" type="text" maxlength="30" placeholder="เช่น บังมัด / พี่ต้อย">
 
-      <label class="field-lbl" style="margin-top:10px">เลือกรูป/ไอคอนประจำตัว</label>
+      <label class="field-lbl" style="margin-top:10px">เลือกรูป/ไอคอนประจำตัว (120 แบบ)</label>
       <div class="icon-grid" id="iconGrid"></div>
 
       <div class="btn-row" style="margin-top:12px">
@@ -159,6 +160,7 @@
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app"; // Firebase Realtime Database URL
 const SECRET = "";            // ถ้าตั้งรหัสอ่าน ใส่ที่นี่ (ไม่ใช้ก็ปล่อยว่าง)
 const TRACCAR_GUIDE_URL = "traccar-guide.html"; // ลิงก์หน้าคู่มือติดตั้งและตั้งค่า Traccar Client
+const MASK_OTHER_DRIVER_IDS = true; // true = เบลอรหัสของคนอื่นในลิสต์โซน, false = แสดงรหัสเต็ม
 // =============================
 const OFFLINE_MS = 10 * 60 * 1000;  // เกิน 10 นาที = ออฟไลน์
 const MAX_PAIR_M = 1000;             // เครื่องคนขับที่อยู่ห่างตำแหน่งเราไม่เกินนี้ ถือว่าเป็นเครื่องเรา
@@ -166,7 +168,32 @@ const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพา�
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
 const MAX_CARD_ICONS = 5;           // จำนวนไอคอนเล็กๆ สูงสุดที่เรียงบนการ์ดโซน
-const AVATAR_ICONS = ["🛵", "🏍️", "🧢", "⚡", "🔥", "😎", "🦁", "🐼", "🐢", "🚀", "⭐", "🧭"];
+const AVATAR_ICONS = [
+  // ขับขี่ & ยานพาหนะ (20)
+  "🛵", "🏍️", "🏁", "🚦", "⛽", "🔧", "🛞", "🪖",
+  "🚲", "🛴", "🚗", "🚕", "🚙", "🚌", "🚐", "🛻",
+  "🚚", "🚜", "🚤", "⛵",
+  // หน้าตา & ตัวตน (20)
+  "😎", "🤠", "🥳", "🤩", "😈", "🤡", "🥷", "🧑‍🚀",
+  "😜", "🤓", "🧐", "🫡", "🤖", "👾", "👻", "💀",
+  "🤠", "🦸", "🧙", "🧛",
+  // สัตว์บก (20)
+  "🦁", "🐯", "🐻", "🐼", "🦊", "🐺", "🐸", "🐵",
+  "🐮", "🐷", "🐭", "🐹", "🐰", "🐨", "🐗", "🐴",
+  "🦓", "🦒", "🦘", "🦔",
+  // สัตว์น้ำ นก & แมลง (20)
+  "🐢", "🦅", "🦈", "🐙", "🐉", "🦖", "🐝", "🦉",
+  "🐊", "🦎", "🐬", "🐳", "🦀", "🦞", "🦚", "🦜",
+  "🦢", "🦩", "🐞", "🦋",
+  // พลังงาน ธรรมชาติ & ฟ้า (20)
+  "⚡", "🔥", "💥", "🌟", "⭐", "🌙", "☀️", "🌈",
+  "🌊", "🌪️", "❄️", "🍀", "🌵", "🌴", "🍄", "🌋",
+  "🌸", "🌺", "🌻", "🍁",
+  // สัญลักษณ์ & ของเด่น (20)
+  "🚀", "🛸", "🎯", "🏆", "👑", "💎", "🧭", "📍",
+  "🎲", "🃏", "🎸", "🎧", "🕶️", "🔑", "🔔", "💣",
+  "📌", "🛡️", "⚙️", "🔋"
+];
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -317,6 +344,13 @@ function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
+}
+
+function formatDriverIdForList(id, isMe) {
+  const s = String(id || "");
+  if (isMe || !MASK_OTHER_DRIVER_IDS) return "รหัส " + s;
+  if (s.length <= 2) return "รหัส ••";
+  return "รหัส " + "•".repeat(Math.max(4, s.length - 2)) + s.slice(-2);
 }
 
 let fitted = false;
@@ -698,13 +732,14 @@ async function openZoneModal(zone, shouldSync = true) {
       const tagText = drv.busy ? "รับงานอยู่" : "ว่าง";
       const avClass = drv.busy ? "busy-av" : "free-av";
       const meTag = drv.isMe ? " · เครื่องของคุณ" : "";
+      const idText = formatDriverIdForList(drv.id, drv.isMe);
       return (
         "<div class='drv-row'>" +
           "<div class='drv-left'>" +
             "<div class='drv-av " + avClass + "'>" + escapeHtml(drv.icon) + "</div>" +
             "<div>" +
               "<div class='drv-name'>" + escapeHtml(drv.displayName) + "</div>" +
-              "<div class='drv-sub'>รหัส " + escapeHtml(drv.id) + meTag + "</div>" +
+              "<div class='drv-sub'>" + escapeHtml(idText) + meTag + "</div>" +
             "</div>" +
           "</div>" +
           "<span class='st-tag " + tagClass + "'>" + tagText + "</span>" +
@@ -775,7 +810,7 @@ function load() {
           busy: busy,
           isMe: isMe,
           icon: prof.icon || (isMe ? "🛵" : "👤"),
-          displayName: cleanName || (isMe ? "เครื่องของคุณ" : ("เครื่อง #" + id))
+          displayName: cleanName || (isMe ? "เครื่องของคุณ" : "คนขับออนไลน์")
         });
       }
     }
