@@ -288,7 +288,7 @@ function computeStats() {
   };
 }
 
-// แสดงงานของฉัน + โซนงานออกมากที่สุด/รองลงมา ตามช่วง 1 ชม. ปัจจุบัน + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
+// แสดงงานของฉัน + โซนงานออกมากที่สุด/รองลงมา ตามช่วง 1 ชม. ปัจจุบัน + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน + หมายเหตุตัดยอด
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
@@ -312,6 +312,7 @@ function renderMine() {
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
   html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
+  html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น.</span>";
   el.innerHTML = html;
   el.style.display = "block";
 }
