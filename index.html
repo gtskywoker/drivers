@@ -1,3 +1,4 @@
+html  เดิม
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -17,61 +18,12 @@
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#16a34a;box-shadow:0 2px 8px rgba(0,0,0,.3)}
   #tg.busy{background:#ea7a0c}
-  .zone{background:#fffe;border-radius:10px;padding:4px 8px;text-align:center;font:600 12px system-ui,'Noto Sans Thai',sans-serif;
-        box-shadow:0 1px 5px #0005;position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,-50%);cursor:pointer}
+  .zone{background:#fffe;border-radius:10px;padding:4px 8px;text-align:center;font:600 12px system-ui,'Noto Sans Thai',sans-serif;box-shadow:0 1px 5px #0005;position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,-50%)}
   .zone .zn{color:#3f3f46;font-weight:500}.zone .g{color:#16a34a;margin-right:8px}.zone .o{color:#ea7a0c}
-
   #gate{position:fixed;inset:0;z-index:3000;background:#18181b;color:#fff;display:flex;flex-direction:column;
-        align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
+        align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
   #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#a1a1aa;max-width:320px;line-height:1.5}
-  .gate-actions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px}
-  #gobtn{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#16a34a;color:#fff;cursor:pointer}
-  #openRegBtn{border:1px solid #52525b;border-radius:14px;padding:12px 18px;font:600 15px inherit;
-              background:#27272a;color:#f4f4f5;cursor:pointer}
-  .reg-badge{font-size:12px;color:#a1a1aa;background:#27272a;padding:5px 12px;border-radius:999px}
-  .reg-badge.ok{color:#86efac;background:#14532d}
-
-  #regModal{position:fixed;inset:0;z-index:4000;background:rgba(0,0,0,.72);display:none;
-            align-items:center;justify-content:center;padding:18px}
-  .modal-card{background:#18181b;color:#fff;border:1px solid #3f3f46;border-radius:18px;
-              width:100%;max-width:380px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px}
-  .modal-head{display:flex;justify-content:space-between;align-items:center}
-  .modal-head h3{margin:0;font-size:18px}
-  .close-x{background:#27272a;color:#e4e4e7;border:0;border-radius:10px;padding:6px 10px;font-size:14px;cursor:pointer}
-  .field-lbl{font-size:13px;color:#d4d4d8;display:block;margin-bottom:5px;text-align:left}
-  .txt-in{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:11px;border:1px solid #52525b;
-          background:#27272a;color:#fff;font-size:15px}
-  .btn-row{display:flex;gap:8px;margin-top:4px}
-  .btn-primary{flex:1;border:0;border-radius:12px;padding:12px;font:600 15px inherit;background:#2563eb;color:#fff;cursor:pointer}
-  .btn-save{flex:1;border:0;border-radius:12px;padding:12px;font:600 15px inherit;background:#16a34a;color:#fff;cursor:pointer}
-  .icon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:4px;
-             max-height:168px;overflow-y:auto;padding:4px;border-radius:12px;background:#111113;border:1px solid #27272a}
-  .icon-pick{height:38px;border-radius:10px;border:2px solid #3f3f46;background:#27272a;color:#fff;
-             font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-  .icon-pick.active{border-color:#22c55e;background:#14532d}
-  .reg-msg{font-size:13px;line-height:1.45;padding:10px 12px;border-radius:11px;display:none;text-align:left}
-  .reg-msg.err{display:block;background:#450a0a;color:#fca5a5;border:1px solid #991b1b}
-  .reg-msg.ok{display:block;background:#052e16;color:#86efac;border:1px solid #166534}
-  .guide-link{display:inline-block;margin-top:6px;color:#93c5fd;font-weight:600;text-decoration:underline}
-
-  #zoneModal{position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.55);display:none;
-             align-items:flex-end;justify-content:center;padding:14px}
-  .zone-sheet{background:#fff;color:#18181b;border-radius:18px;width:100%;max-width:420px;
-              max-height:72vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.35)}
-  .zone-sheet-head{padding:14px 16px;border-bottom:1px solid #e4e4e7;display:flex;justify-content:space-between;align-items:center}
-  .zone-sheet-head h3{margin:0;font-size:17px}
-  .zone-list{padding:12px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-  .drv-row{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:12px;background:#f4f4f5}
-  .drv-left{display:flex;align-items:center;gap:10px}
-  .drv-av{width:32px;height:32px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
-  .drv-av.free-av{background:#16a34a}
-  .drv-av.busy-av{background:#ea7a0c}
-  .drv-name{font-weight:700;font-size:14px}
-  .drv-sub{font-size:11px;color:#52525b}
-  .st-tag{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px}
-  .st-tag.free{background:#dcfce7;color:#15803d}
-  .st-tag.busy{background:#ffedd5;color:#c2410c}
-
+  #gate button{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#16a34a;color:#fff;cursor:pointer}
   #info{position:absolute;z-index:1000;top:80px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 20px)}
   #me,#mine{font-size:13px;background:#fffd;padding:3px 9px;border-radius:8px}
   #mine{font-weight:600;line-height:1.5}
@@ -86,54 +38,10 @@
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 <div id="gate">
   <h2>แชร์ตำแหน่งก่อนดูข้อมูล</h2>
-  <p>ต้องเปิดแอปติดตามค้างไว้ และแชร์ตำแหน่งของคุณ ระบบจะตรวจว่าเป็นเครื่องคนขับที่ลงทะเบียนอยู่ จึงจะเห็นข้อมูลได้</p>
-  <div id="regStatusBadge" class="reg-badge">ยังไม่ได้ลงทะเบียนรหัส Traccar</div>
-  <div class="gate-actions">
-    <button id="openRegBtn" type="button">ลงทะเบียนรหัส Traccar / ตั้งชื่อ</button>
-    <button id="gobtn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
-  </div>
+  <p>ต้องเปิดแอปติดตามค้างไว้ และแชร์ตำแหน่งของคุณ ระบบจะตรวจว่าเป็นเครื่องคนขับที่ลงทะเบียนอยู่ จึงจะเห็นข้อมูลได้ ข้อมูลของคุณจะแสดงเป็นจำนวนในโซนเท่านั้น ไม่มีชื่อ</p>
+  <button id="gobtn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
   <p id="gerr" style="color:#fca5a5"></p>
 </div>
-
-<div id="regModal">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3>ลงทะเบียนเครื่องคนขับ</h3>
-      <button class="close-x" id="closeRegBtn" type="button">ปิด</button>
-    </div>
-    <div>
-      <label class="field-lbl" for="regDeviceId">รหัสอุปกรณ์ของ Traccar (Device ID)</label>
-      <input class="txt-in" id="regDeviceId" type="text" placeholder="เช่น 98396812" autocomplete="off">
-    </div>
-    <div class="btn-row">
-      <button class="btn-primary" id="checkDeviceBtn" type="button">ตรวจสอบรหัสในระบบ</button>
-    </div>
-    <div id="regMsg" class="reg-msg"></div>
-
-    <div id="regProfileBox" style="display:none;border-top:1px solid #27272a;padding-top:10px">
-      <label class="field-lbl" for="regName">ชื่อคนขับ (จะแสดงเมื่อคลิกดูในโซน)</label>
-      <input class="txt-in" id="regName" type="text" maxlength="30" placeholder="เช่น บังมัด / พี่ต้อย">
-
-      <label class="field-lbl" style="margin-top:10px">เลือกรูป/ไอคอนประจำตัว (120 แบบ)</label>
-      <div class="icon-grid" id="iconGrid"></div>
-
-      <div class="btn-row" style="margin-top:12px">
-        <button class="btn-save" id="saveProfileBtn" type="button">บันทึกลงฐานข้อมูล</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="zoneModal">
-  <div class="zone-sheet">
-    <div class="zone-sheet-head">
-      <h3 id="zoneModalTitle">รายชื่อในโซน</h3>
-      <button class="close-x" id="closeZoneBtn" type="button" style="background:#e4e4e7;color:#18181b">ปิด</button>
-    </div>
-    <div class="zone-list" id="zoneModalList"></div>
-  </div>
-</div>
-
 <div id="info">
   <div id="me" style="display:none"></div>
   <div id="mine" style="display:none"></div>
@@ -142,43 +50,15 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-// ====== แก้ตรงนี้ ======
+// ====== แก้ 2 บรรทัดนี้ ======
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app"; // Firebase Realtime Database URL
 const SECRET = "";            // ถ้าตั้งรหัสอ่าน ใส่ที่นี่ (ไม่ใช้ก็ปล่อยว่าง)
-const TRACCAR_GUIDE_URL = "traccar-guide.html"; // ลิงก์หน้าคู่มือติดตั้งและตั้งค่า Traccar Client
-const MASK_OTHER_DRIVER_IDS = true; // true = เบลอรหัสของคนอื่นในลิสต์โซน, false = แสดงรหัสเต็ม
 // =============================
 const OFFLINE_MS = 10 * 60 * 1000;  // เกิน 10 นาที = ออฟไลน์
 const MAX_PAIR_M = 1000;             // เครื่องคนขับที่อยู่ห่างตำแหน่งเราไม่เกินนี้ ถือว่าเป็นเครื่องเรา
 const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
-const AVATAR_ICONS = [
-  // ขับขี่ & ยานพาหนะ (20)
-  "🛵", "🏍️", "🏁", "🚦", "⛽", "🔧", "🛞", "🪖",
-  "🚲", "🛴", "🚗", "🚕", "🚙", "🚌", "🚐", "🛻",
-  "🚚", "🚜", "🚤", "⛵",
-  // หน้าตา & ตัวตน (20)
-  "😎", "🤠", "🥳", "🤩", "😈", "🤡", "🥷", "🧑‍🚀",
-  "😜", "🤓", "🧐", "🫡", "🤖", "👾", "👻", "💀",
-  "🤠", "🦸", "🧙", "🧛",
-  // สัตว์บก (20)
-  "🦁", "🐯", "🐻", "🐼", "🦊", "🐺", "🐸", "🐵",
-  "🐮", "🐷", "🐭", "🐹", "🐰", "🐨", "🐗", "🐴",
-  "🦓", "🦒", "🦘", "🦔",
-  // สัตว์น้ำ นก & แมลง (20)
-  "🐢", "🦅", "🦈", "🐙", "🐉", "🦖", "🐝", "🦉",
-  "🐊", "🦎", "🐬", "🐳", "🦀", "🦞", "🦚", "🦜",
-  "🦢", "🦩", "🐞", "🦋",
-  // พลังงาน ธรรมชาติ & ฟ้า (20)
-  "⚡", "🔥", "💥", "🌟", "⭐", "🌙", "☀️", "🌈",
-  "🌊", "🌪️", "❄️", "🍀", "🌵", "🌴", "🍄", "🌋",
-  "🌸", "🌺", "🌻", "🍁",
-  // สัญลักษณ์ & ของเด่น (20)
-  "🚀", "🛸", "🎯", "🏆", "👑", "💎", "🧭", "📍",
-  "🎲", "🃏", "🎸", "🎧", "🕶️", "🔑", "🔔", "💣",
-  "📌", "🛡️", "⚙️", "🔋"
-];
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -244,9 +124,9 @@ function buildZonesFromPoints(rawList) {
         const lo = Number(Array.isArray(pt) ? pt[1] : pt.lon);
         if (!isNaN(la) && !isNaN(lo)) { sLat += la; sLon += lo; cnt++; }
       }
-      if (cnt > 0) return {k: z.k, name: z.name, lat: sLat / cnt, lon: sLon / cnt, f: 0, b: 0, drivers: []};
+      if (cnt > 0) return {k: z.k, name: z.name, lat: sLat / cnt, lon: sLon / cnt, f: 0, b: 0};
     }
-    return {k: z.k, name: z.name, lat: Number(z.lat), lon: Number(z.lon), f: 0, b: 0, drivers: []};
+    return {k: z.k, name: z.name, lat: Number(z.lat), lon: Number(z.lon), f: 0, b: 0};
   });
 }
 
@@ -330,33 +210,15 @@ function isTrackcarActive(d, now) {
   return !!(ts && now - ts <= PAIR_FRESH_MS);
 }
 
-function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[c]));
-}
-
-function formatDriverIdForList(id, isMe) {
-  const s = String(id || "");
-  if (isMe || !MASK_OTHER_DRIVER_IDS) return "รหัส " + s;
-  if (s.length <= 2) return "รหัส ••";
-  return "รหัส " + "•".repeat(Math.max(4, s.length - 2)) + s.slice(-2);
-}
-
 let fitted = false;
 let unlocked = false;
 let gotData = false;
 let store = {}, es = null;
-let profiles = {}, pes = null;
 let myPos = null;
 let meDot = null;
 let watching = false;
 let myId = null;
-let selectedIcon = AVATAR_ICONS[0];
-let verifiedDeviceId = null;
-let activeZoneInModal = null;
 try { myId = localStorage.getItem("drvId"); } catch (e) {}
-
 let stats = {
   today: todayKey(),
   hh: bkkParts().hh,
@@ -369,16 +231,13 @@ let stats = {
   lastJobTime: null
 };
 
-function authQuery() {
-  return SECRET ? "?auth=" + encodeURIComponent(SECRET) : "";
-}
-
-function applyMapChange(targetObj, path, data, merge) {
+function applyChange(path, data, merge) {
   const parts = (path || "").split("/").filter(Boolean);
   if (!parts.length) {
-    return merge ? Object.assign(targetObj, data || {}) : (data || {});
+    store = merge ? Object.assign(store, data || {}) : (data || {});
+    return;
   }
-  let o = targetObj;
+  let o = store;
   for (let i = 0; i < parts.length - 1; i++) {
     o = o[parts[i]] = o[parts[i]] || {};
   }
@@ -386,67 +245,27 @@ function applyMapChange(targetObj, path, data, merge) {
   if (data === null) delete o[k];
   else if (merge && typeof data === "object") o[k] = Object.assign(o[k] || {}, data);
   else o[k] = data;
-  return targetObj;
-}
-
-function applyChange(path, data, merge) {
-  store = applyMapChange(store, path, data, merge);
 }
 
 function onData(e, merge) {
   const m = JSON.parse(e.data);
   applyChange(m.path, m.data, merge);
   gotData = true;
-  refreshRegBadge();
   if (!unlocked) tryPair();
   load();
 }
 
-function onProfilesData(e, merge) {
-  const m = JSON.parse(e.data);
-  profiles = applyMapChange(profiles, m.path, m.data, merge);
-  refreshRegBadge();
-  if (unlocked) load();
-}
-
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  return await res.json();
-}
-
-async function syncProfilesOnce() {
-  try {
-    const pData = await fetchJson(DB_URL + "/driverProfiles.json" + authQuery());
-    if (pData && typeof pData === "object") {
-      profiles = pData;
-      refreshRegBadge();
-    }
-  } catch (e) {}
-}
-
 function connect() {
-  if (!es) {
-    es = new EventSource(DB_URL + "/drivers.json" + authQuery());
-    es.addEventListener("put", e => onData(e, false));
-    es.addEventListener("patch", e => onData(e, true));
-  }
-  if (!pes) {
-    pes = new EventSource(DB_URL + "/driverProfiles.json" + authQuery());
-    pes.addEventListener("put", e => onProfilesData(e, false));
-    pes.addEventListener("patch", e => onProfilesData(e, true));
-  }
-  syncProfilesOnce();
+  if (es) return;
+  es = new EventSource(DB_URL + "/drivers.json" + (SECRET ? "?auth=" + SECRET : ""));
+  es.addEventListener("put", e => onData(e, false));
+  es.addEventListener("patch", e => onData(e, true));
 }
 
 function disconnect() {
   if (es) {
     es.close();
     es = null;
-  }
-  if (pes) {
-    pes.close();
-    pes = null;
   }
 }
 
@@ -459,162 +278,6 @@ document.addEventListener("visibilitychange", () => {
     disconnect(); // ปิดหน้าจอ = หยุดรับ ประหยัดแบต
   }
 });
-
-function refreshRegBadge() {
-  const badge = document.getElementById("regStatusBadge");
-  if (!badge) return;
-  const prof = myId && profiles[myId] ? profiles[myId] : null;
-  if (myId && prof && prof.name) {
-    badge.className = "reg-badge ok";
-    badge.textContent = (prof.icon || "🛵") + " ลงทะเบียนแล้ว: " + prof.name + " (" + myId + ")";
-  } else if (myId) {
-    badge.className = "reg-badge";
-    badge.textContent = "รหัสเครื่องที่จำไว้: " + myId + " (ยังไม่ได้ตั้งชื่อ)";
-  } else {
-    badge.className = "reg-badge";
-    badge.textContent = "ยังไม่ได้ลงทะเบียนรหัส Traccar";
-  }
-}
-
-function renderIconPicker() {
-  const grid = document.getElementById("iconGrid");
-  grid.innerHTML = "";
-  AVATAR_ICONS.forEach(ic => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "icon-pick" + (ic === selectedIcon ? " active" : "");
-    b.textContent = ic;
-    b.onclick = () => {
-      selectedIcon = ic;
-      renderIconPicker();
-    };
-    grid.appendChild(b);
-  });
-}
-
-function showRegMessage(type, html) {
-  const box = document.getElementById("regMsg");
-  box.className = "reg-msg " + type;
-  box.innerHTML = html;
-}
-
-async function openRegisterModal(presetDeviceId) {
-  renderIconPicker();
-  verifiedDeviceId = null;
-  document.getElementById("regProfileBox").style.display = "none";
-  document.getElementById("regMsg").style.display = "none";
-  const targetId = String(presetDeviceId || myId || "").trim();
-  document.getElementById("regDeviceId").value = targetId;
-  document.getElementById("regModal").style.display = "flex";
-
-  try {
-    const [dData, pData] = await Promise.all([
-      fetchJson(DB_URL + "/drivers.json" + authQuery()),
-      fetchJson(DB_URL + "/driverProfiles.json" + authQuery())
-    ]);
-    if (dData && typeof dData === "object") { store = dData; gotData = true; }
-    if (pData && typeof pData === "object") { profiles = pData; }
-  } catch (e) {}
-
-  if (targetId && store && Object.prototype.hasOwnProperty.call(store, targetId) && store[targetId]) {
-    document.getElementById("checkDeviceBtn").click();
-  }
-}
-
-document.getElementById("openRegBtn").onclick = () => openRegisterModal();
-document.getElementById("closeRegBtn").onclick = () => {
-  document.getElementById("regModal").style.display = "none";
-};
-
-document.getElementById("checkDeviceBtn").onclick = async () => {
-  const devId = document.getElementById("regDeviceId").value.trim();
-  verifiedDeviceId = null;
-  document.getElementById("regProfileBox").style.display = "none";
-
-  if (!devId) {
-    showRegMessage("err", "กรุณากรอกรหัสอุปกรณ์ของ Traccar ก่อนครับ");
-    return;
-  }
-
-  try {
-    const [dData, pData] = await Promise.all([
-      fetchJson(DB_URL + "/drivers.json" + authQuery()),
-      fetchJson(DB_URL + "/driverProfiles.json" + authQuery())
-    ]);
-    if (dData && typeof dData === "object") { store = dData; gotData = true; }
-    if (pData && typeof pData === "object") { profiles = pData; }
-  } catch (e) {}
-
-  const exists = !!(store && Object.prototype.hasOwnProperty.call(store, devId) && store[devId]);
-  if (!exists) {
-    showRegMessage(
-      "err",
-      "ไม่พบรหัสอุปกรณ์ <b>" + escapeHtml(devId) + "</b> ในระบบ จึงยังลงทะเบียนชื่อและรูปไม่ได้<br>" +
-      "กรุณาติดตั้งและตั้งค่าแอป Traccar Client ให้ส่งข้อมูลเข้าสู่ระบบให้ผ่านก่อน<br>" +
-      "<a class='guide-link' href='" + escapeHtml(TRACCAR_GUIDE_URL) + "' target='_blank' rel='noopener'>ดูวิธีติดตั้งและตั้งค่า Traccar Client →</a>"
-    );
-    return;
-  }
-
-  verifiedDeviceId = devId;
-  const existingProf = profiles && profiles[devId] ? profiles[devId] : null;
-  document.getElementById("regName").value = existingProf && existingProf.name ? existingProf.name : "";
-  if (existingProf && existingProf.icon && AVATAR_ICONS.includes(existingProf.icon)) {
-    selectedIcon = existingProf.icon;
-  }
-  renderIconPicker();
-  document.getElementById("regProfileBox").style.display = "block";
-  showRegMessage("ok", "พบรหัสอุปกรณ์ <b>" + escapeHtml(devId) + "</b> ในระบบแล้ว กรอกชื่อและเลือกรูปได้เลย");
-};
-
-document.getElementById("saveProfileBtn").onclick = async () => {
-  const devId = (verifiedDeviceId || document.getElementById("regDeviceId").value).trim();
-  const name = document.getElementById("regName").value.trim();
-  if (!devId) {
-    showRegMessage("err", "กรุณาตรวจสอบรหัสอุปกรณ์ Traccar ก่อนครับ");
-    return;
-  }
-  if (!name) {
-    showRegMessage("err", "กรุณากรอกชื่อคนขับก่อนบันทึกครับ");
-    return;
-  }
-  if (!(store && Object.prototype.hasOwnProperty.call(store, devId) && store[devId])) {
-    showRegMessage("err", "ไม่พบรหัสอุปกรณ์นี้ในระบบ ลงทะเบียนไม่ได้");
-    return;
-  }
-
-  const payload = {
-    name: name,
-    icon: selectedIcon,
-    updatedAt: Date.now()
-  };
-
-  try {
-    const res = await fetch(
-      DB_URL + "/driverProfiles/" + encodeURIComponent(devId) + ".json" + authQuery(),
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      }
-    );
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    profiles[devId] = payload;
-    myId = devId;
-    try { localStorage.setItem("drvId", myId); } catch (e) {}
-    refreshRegBadge();
-    showRegMessage("ok", "บันทึกชื่อ \"" + escapeHtml(name) + "\" (" + escapeHtml(selectedIcon) + ") ลงฐานข้อมูลเรียบร้อยแล้ว!");
-    if (unlocked) {
-      load();
-      if (activeZoneInModal) {
-        const updatedZone = ZONES.find(z => z.name === activeZoneInModal);
-        if (updatedZone) openZoneModal(updatedZone, false);
-      }
-    }
-  } catch (e) {
-    showRegMessage("err", "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง (" + escapeHtml(e.message) + ")");
-  }
-};
 
 function computeStats() {
   const p = bkkParts();
@@ -711,53 +374,6 @@ function renderMine() {
   el.style.display = "block";
 }
 
-async function openZoneModal(zone, shouldSync = true) {
-  activeZoneInModal = zone.name;
-  if (shouldSync) {
-    await syncProfilesOnce();
-    load();
-  }
-  const freshZone = ZONES.find(z => z.name === zone.name) || zone;
-  document.getElementById("zoneModalTitle").textContent =
-    freshZone.name + " (ว่าง " + freshZone.f + " · รับงาน " + freshZone.b + ")";
-  const listEl = document.getElementById("zoneModalList");
-  if (!freshZone.drivers || !freshZone.drivers.length) {
-    listEl.innerHTML = "<div style='color:#71717a;font-size:14px'>ไม่มีคนขับในโซนนี้ตอนนี้</div>";
-  } else {
-    listEl.innerHTML = freshZone.drivers.map(drv => {
-      const tagClass = drv.busy ? "busy" : "free";
-      const tagText = drv.busy ? "รับงานอยู่" : "ว่าง";
-      const avClass = drv.busy ? "busy-av" : "free-av";
-      const meTag = drv.isMe ? " · เครื่องของคุณ" : "";
-      const idText = formatDriverIdForList(drv.id, drv.isMe);
-      return (
-        "<div class='drv-row'>" +
-          "<div class='drv-left'>" +
-            "<div class='drv-av " + avClass + "'>" + escapeHtml(drv.icon) + "</div>" +
-            "<div>" +
-              "<div class='drv-name'>" + escapeHtml(drv.displayName) + "</div>" +
-              "<div class='drv-sub'>" + escapeHtml(idText) + meTag + "</div>" +
-            "</div>" +
-          "</div>" +
-          "<span class='st-tag " + tagClass + "'>" + tagText + "</span>" +
-        "</div>"
-      );
-    }).join("");
-  }
-  document.getElementById("zoneModal").style.display = "flex";
-}
-
-document.getElementById("closeZoneBtn").onclick = () => {
-  activeZoneInModal = null;
-  document.getElementById("zoneModal").style.display = "none";
-};
-document.getElementById("zoneModal").onclick = e => {
-  if (e.target.id === "zoneModal") {
-    activeZoneInModal = null;
-    e.target.style.display = "none";
-  }
-};
-
 function lockToGate(msg) {
   unlocked = false;
   layer.clearLayers();
@@ -767,7 +383,6 @@ function lockToGate(msg) {
   document.getElementById("mine").style.display = "none";
   document.getElementById("gate").style.display = "flex";
   document.getElementById("gerr").textContent = msg;
-  refreshRegBadge();
 }
 
 function load() {
@@ -786,7 +401,7 @@ function load() {
     layer.clearLayers();
     let nf = 0, nb = 0;
     const pts = [];
-    ZONES.forEach(z => { z.f = 0; z.b = 0; z.drivers = []; });
+    ZONES.forEach(z => { z.f = 0; z.b = 0; });
 
     for (const id in data) {
       const d = data[id];
@@ -797,31 +412,18 @@ function load() {
       const busy = d.status === "busy";
       busy ? nb++ : nf++;
       const zz = nearestZone(d.lat, d.lon);
-      if (zz) {
-        zz[busy ? "b" : "f"]++;
-        const prof = profiles[id] || {};
-        const isMe = id === myId;
-        const cleanName = prof.name && String(prof.name).trim() ? String(prof.name).trim() : null;
-        zz.drivers.push({
-          id: id,
-          busy: busy,
-          isMe: isMe,
-          icon: prof.icon || (isMe ? "🛵" : "👤"),
-          displayName: cleanName || (isMe ? "เครื่องของคุณ" : "คนขับออนไลน์")
-        });
-      }
+      if (zz) zz[busy ? "b" : "f"]++;
     }
 
     for (const z of ZONES) { // วาดเป็นจำนวนต่อโซน ไม่โชว์ตำแหน่งจริง
       if (z.f + z.b === 0) continue;
-      const marker = L.marker([z.lat, z.lon], {
+      L.marker([z.lat, z.lon], {
         icon: L.divIcon({
           className: "",
           iconSize: [0, 0],
           html: `<div class="zone"><div class="zn">${z.name}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
         })
       }).addTo(layer);
-      marker.on("click", () => openZoneModal(z, true));
     }
 
     document.getElementById("nf").textContent = nf;
@@ -923,7 +525,6 @@ function tryPair() {
   if (near.length >= 1) {
     myId = near[0];
     try { localStorage.setItem("drvId", myId); } catch (e) {}
-    refreshRegBadge();
     finishUnlock();
   } else {
     err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
@@ -956,8 +557,6 @@ document.getElementById("gobtn").onclick = () => {
   );
 };
 
-refreshRegBadge();
-syncProfilesOnce();
 try { navigator.wakeLock.request("screen"); } catch (e) {}
 </script>
 </body>
