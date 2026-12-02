@@ -683,12 +683,10 @@ function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
   const d = store[myId];
-  const prof = profiles[myId] || {};
   const isToday = !!(d && d.jobsDay === stats.today);
   const mine = isToday ? (Number(d.jobs) || 0) : 0;
   const pct = stats.maxTotal > 0 ? Math.round(mine / stats.maxTotal * 100) : 0;
-  const whoLabel = prof.name ? ((prof.icon || "🛵") + " " + escapeHtml(prof.name)) : "คุณ";
-  let html = whoLabel + " · งานวันนี้ " + mine + " งาน · " + pct + "%";
+  let html = "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%";
   const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
   if (z) {
     const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
