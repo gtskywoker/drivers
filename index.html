@@ -104,9 +104,24 @@ function distM(la1, lo1, la2, lo2) {
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+// เวลาปัจจุบันโซนเวลาไทย (Asia/Bangkok)
+function bkkParts(nowMs = Date.now()) {
+  const d = new Date(nowMs + 7 * 3600 * 1000);
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const nextHh = String((d.getUTCHours() + 1) % 24).padStart(2, "0");
+  return {
+    day: yyyy + "-" + mm + "-" + dd,
+    hh: hh,
+    slotLabel: hh + ".00-" + nextHh + ".00"
+  };
+}
+
 // วันที่ปัจจุบันเวลาไทย (yyyy-mm-dd) ใช้ตัดรอบยอดงานรายวัน
 function todayKey() {
-  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  return bkkParts().day;
 }
 
 function tsOf(d) {
@@ -131,7 +146,7 @@ let meDot = null;
 let watching = false;
 let myId = null;
 try { myId = localStorage.getItem("drvId"); } catch (e) {}
-let stats = {today: todayKey(), maxTotal: 0, zoneMax: {}};
+let stats = {today: todayKey(), hh: bkkParts().hh, slotLabel: bkkParts().slotLabel, maxTotal: 0, zoneMax: {}, hourTopZones: []};
 
 function applyChange(path, data, merge) {
   const parts = (path || "").split("/").filter(Boolean);
@@ -182,9 +197,12 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function computeStats() {
-  const today = todayKey();
+  const p = bkkParts();
+  const today = p.day;
+  const hh = p.hh;
   let maxTotal = 0;
   const zoneMax = {};
+  const hourZoneSum = {};
   for (const id in store) {
     const d = store[id];
     if (!d || d.jobsDay !== today) continue; // นับเฉพาะวันนี้ (ขึ้นวันใหม่เริ่ม 0)
@@ -195,11 +213,27 @@ function computeStats() {
       const c = Number(jz[k]) || 0;
       if (c > (zoneMax[k] || 0)) zoneMax[k] = c;
     }
+    const hMap = (d.hz && d.hz[hh]) ? d.hz[hh] : {};
+    for (const k in hMap) {
+      hourZoneSum[k] = (hourZoneSum[k] || 0) + (Number(hMap[k]) || 0);
+    }
   }
-  stats = {today: today, maxTotal: maxTotal, zoneMax: zoneMax};
+  const hourTopZones = ZONES
+    .map(z => ({name: z.name, count: hourZoneSum[z.k] || 0}))
+    .filter(x => x.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 2);
+  stats = {
+    today: today,
+    hh: hh,
+    slotLabel: p.slotLabel,
+    maxTotal: maxTotal,
+    zoneMax: zoneMax,
+    hourTopZones: hourTopZones
+  };
 }
 
-// แสดงงานของฉัน: % รวมทั้งวัน และ % ในโซนที่ฉันอยู่ตอนนี้ (คนได้มากสุด = 100%)
+// แสดงงานของฉัน + โซนงานออกมากที่สุด/รองลงมา ตามช่วง 1 ชม. ปัจจุบัน (ค้างไว้ตลอด ไม่ว่าจะอยู่โซนไหน)
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
@@ -215,6 +249,10 @@ function renderMine() {
     html += "<br>ในโซน " + z.name + ": " + zMine + " งาน · " +
       (zMax > 0 ? Math.round(zMine / zMax * 100) + "%" : "ยังไม่มีใครได้งาน");
   }
+  const tz = stats.hourTopZones || [];
+  html += "<br>งานออก (" + stats.slotLabel + "): " + (tz.length
+    ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
+    : "ยังไม่มีงานในช่วงนี้");
   el.innerHTML = html;
   el.style.display = "block";
 }
@@ -285,7 +323,7 @@ function load() {
   }
 }
 
-setInterval(load, 5000); // เช็กคนหมดอายุ/ขึ้นวันใหม่ทุก 5 วินาที (ทำในเครื่อง ไม่ใช้เน็ต)
+setInterval(load, 5000); // เช็กคนหมดอายุ/เปลี่ยนชั่วโมง/ขึ้นวันใหม่ทุก 5 วินาที (ทำในเครื่อง ไม่ใช้เน็ต)
 
 // ===== ตำแหน่งของเครื่องที่เปิดดู (ไม่ส่งขึ้น Firebase) =====
 function setMeDot(lat, lon) {
