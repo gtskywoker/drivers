@@ -87,6 +87,7 @@
   #info{position:absolute;z-index:1000;top:80px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 20px)}
   #me,#mine{font-size:13px;background:#fffd;padding:3px 9px;border-radius:8px}
   #mine{font-weight:600;line-height:1.5}
+  .edit-prof-btn{margin-top:4px;border:0;border-radius:8px;padding:4px 9px;background:#27272a;color:#fff;font-size:12px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -174,8 +175,6 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 
 const layer = L.layerGroup().addTo(map);
-// โซนแบบกลุ่มพิกัด (points) ให้คำนวณจุดศูนย์กลางอัตโนมัติ แก้/เพิ่มจุดได้เรื่อยๆ
-// k = รหัสโซน ห้ามเปลี่ยนรหัสเดิม และต้องตรงกับ CONFIG.ZONES ใน Code.gs
 const RAW_ZONES = [
   {
     k: "z0",
@@ -212,8 +211,8 @@ const RAW_ZONES = [
     ]
   }
 ];
-const ZONE_MAX_KM = 3; // ไกลเกินนี้จากทุกโซน = ไม่จัดเข้าโซนใด (กันนับผิดโซน)
-const ZONE_WARN_MIN_M = 800; // เกณฑ์แจ้งเตือนเมื่อจุดศูนย์กลาง 2 โซนอยู่ใกล้กันเกินไป
+const ZONE_MAX_KM = 3;
+const ZONE_WARN_MIN_M = 800;
 
 function distM(la1, lo1, la2, lo2) {
   const R = 6371000, rad = d => d * Math.PI / 180;
@@ -239,7 +238,6 @@ function buildZonesFromPoints(rawList) {
 
 const ZONES = buildZonesFromPoints(RAW_ZONES);
 
-// เช็กระยะระหว่างจุดศูนย์กลางโซนใน console เพื่อดูว่าโซนไหนใกล้กันเกินไปไหม
 (function logZoneOverlapCheck() {
   for (let i = 0; i < ZONES.length; i++) {
     for (let j = i + 1; j < ZONES.length; j++) {
@@ -269,7 +267,6 @@ function zoneOf(lat, lon) {
   return z ? z.name : "นอกโซนที่กำหนด";
 }
 
-// เวลาปัจจุบันโซนเวลาไทย (Asia/Bangkok) + ตัดรอบวันทำงานตาม DAY_CUTOFF_HOUR
 function bkkParts(nowMs = Date.now()) {
   const d = new Date(nowMs + 7 * 3600 * 1000);
   const cutoffDate = new Date(nowMs + (7 - DAY_CUTOFF_HOUR) * 3600 * 1000);
@@ -285,7 +282,6 @@ function bkkParts(nowMs = Date.now()) {
   };
 }
 
-// วันที่ปัจจุบันตามรอบทำงาน (yyyy-mm-dd) ใช้ตัดรอบยอดงานรายวัน
 function todayKey() {
   return bkkParts().day;
 }
@@ -306,7 +302,7 @@ function formatBkkHm(ms) {
 
 function tsOf(d) {
   let ts = Number(d.ts);
-  if (ts < 1e12) ts *= 1000; // รองรับวินาที/มิลลิวินาที
+  if (ts < 1e12) ts *= 1000;
   return ts;
 }
 
@@ -334,7 +330,9 @@ let watching = false;
 let myId = null;
 let selectedIcon = AVATAR_ICONS[0];
 let verifiedDeviceId = null;
+let activeZoneInModal = null;
 try { myId = localStorage.getItem("drvId"); } catch (e) {}
+
 let stats = {
   today: todayKey(),
   hh: bkkParts().hh,
@@ -383,6 +381,16 @@ function onProfilesData(e, merge) {
   if (unlocked) load();
 }
 
+async function syncProfilesOnce() {
+  try {
+    const pData = await fetchJson(DB_URL + "/driverProfiles.json" + authQuery());
+    if (pData && typeof pData === "object") {
+      profiles = pData;
+      refreshRegBadge();
+    }
+  } catch (e) {}
+}
+
 function connect() {
   if (!es) {
     es = new EventSource(DB_URL + "/drivers.json" + authQuery());
@@ -394,17 +402,12 @@ function connect() {
     pes.addEventListener("put", e => onProfilesData(e, false));
     pes.addEventListener("patch", e => onProfilesData(e, true));
   }
+  syncProfilesOnce();
 }
 
 function disconnect() {
-  if (es) {
-    es.close();
-    es = null;
-  }
-  if (pes) {
-    pes.close();
-    pes = null;
-  }
+  if (es) { es.close(); es = null; }
+  if (pes) { pes.close(); pes = null; }
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -413,7 +416,7 @@ document.addEventListener("visibilitychange", () => {
     connect();
     load();
   } else {
-    disconnect(); // ปิดหน้าจอ = หยุดรับ ประหยัดแบต
+    disconnect();
   }
 });
 
@@ -461,12 +464,13 @@ async function fetchJson(url) {
   return await res.json();
 }
 
-async function openRegisterModal() {
+async function openRegisterModal(presetDeviceId) {
   renderIconPicker();
   verifiedDeviceId = null;
   document.getElementById("regProfileBox").style.display = "none";
   document.getElementById("regMsg").style.display = "none";
-  document.getElementById("regDeviceId").value = myId || "";
+  const targetId = String(presetDeviceId || myId || "").trim();
+  document.getElementById("regDeviceId").value = targetId;
   document.getElementById("regModal").style.display = "flex";
 
   try {
@@ -477,9 +481,13 @@ async function openRegisterModal() {
     if (dData && typeof dData === "object") { store = dData; gotData = true; }
     if (pData && typeof pData === "object") { profiles = pData; }
   } catch (e) {}
+
+  if (targetId && store && Object.prototype.hasOwnProperty.call(store, targetId) && store[targetId]) {
+    document.getElementById("checkDeviceBtn").click();
+  }
 }
 
-document.getElementById("openRegBtn").onclick = openRegisterModal;
+document.getElementById("openRegBtn").onclick = () => openRegisterModal();
 document.getElementById("closeRegBtn").onclick = () => {
   document.getElementById("regModal").style.display = "none";
 };
@@ -495,8 +503,12 @@ document.getElementById("checkDeviceBtn").onclick = async () => {
   }
 
   try {
-    const dData = await fetchJson(DB_URL + "/drivers.json" + authQuery());
+    const [dData, pData] = await Promise.all([
+      fetchJson(DB_URL + "/drivers.json" + authQuery()),
+      fetchJson(DB_URL + "/driverProfiles.json" + authQuery())
+    ]);
     if (dData && typeof dData === "object") { store = dData; gotData = true; }
+    if (pData && typeof pData === "object") { profiles = pData; }
   } catch (e) {}
 
   const exists = !!(store && Object.prototype.hasOwnProperty.call(store, devId) && store[devId]);
@@ -557,8 +569,14 @@ document.getElementById("saveProfileBtn").onclick = async () => {
     myId = devId;
     try { localStorage.setItem("drvId", myId); } catch (e) {}
     refreshRegBadge();
-    showRegMessage("ok", "บันทึกเรียบร้อยแล้ว! สามารถกดปุ่มแชร์ตำแหน่งแล้วเข้าดูได้เลย");
-    if (unlocked) load();
+    showRegMessage("ok", "บันทึกชื่อ \"" + escapeHtml(name) + "\" (" + escapeHtml(selectedIcon) + ") ลงฐานข้อมูลเรียบร้อยแล้ว!");
+    if (unlocked) {
+      load();
+      if (activeZoneInModal) {
+        const updatedZone = ZONES.find(z => z.name === activeZoneInModal);
+        if (updatedZone) openZoneModal(updatedZone, false);
+      }
+    }
   } catch (e) {
     showRegMessage("err", "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง (" + escapeHtml(e.message) + ")");
   }
@@ -579,12 +597,11 @@ function computeStats() {
 
   for (const id in store) {
     const d = store[id];
-    if (!d || d.jobsDay !== today) continue; // นับเฉพาะรอบวันทำงานปัจจุบัน
+    if (!d || d.jobsDay !== today) continue;
     const n = Number(d.jobs) || 0;
     dayTotal += n;
     if (n > maxTotal) maxTotal = n;
 
-    // เวลางานแรกของวัน (ภาพรวมทั้งระบบ)
     const fInfo = formatBkkHm(d.firstJobTs);
     if (fInfo && fInfo.day === today) {
       if (earliestMs === null || fInfo.ms < earliestMs) {
@@ -593,7 +610,6 @@ function computeStats() {
       }
     }
 
-    // เวลางานล่าสุดของวัน (เรียลไทม์ ภาพรวมทั้งระบบ)
     const lInfo = formatBkkHm(d.lastJobTs);
     if (lInfo && lInfo.day === today) {
       if (latestMs === null || lInfo.ms > latestMs) {
@@ -630,15 +646,16 @@ function computeStats() {
   };
 }
 
-// แสดงงานของฉัน + โซนงานออกมากที่สุด/รองลงมา ตามช่วง 1 ชม. ปัจจุบัน + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน + หมายเหตุตัดยอด
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
   const d = store[myId];
+  const prof = profiles[myId] || {};
   const isToday = !!(d && d.jobsDay === stats.today);
   const mine = isToday ? (Number(d.jobs) || 0) : 0;
   const pct = stats.maxTotal > 0 ? Math.round(mine / stats.maxTotal * 100) : 0;
-  let html = "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%";
+  const whoLabel = prof.name ? ((prof.icon || "🛵") + " " + escapeHtml(prof.name)) : "คุณ";
+  let html = whoLabel + " · งานวันนี้ " + mine + " งาน · " + pct + "%";
   const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
   if (z) {
     const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
@@ -655,18 +672,28 @@ function renderMine() {
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
   html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
   html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น.</span>";
+  html += "<br><button class='edit-prof-btn' id='editMyProfBtn' type='button'>" +
+    (prof.name ? "แก้ชื่อ/ไอคอน" : "ตั้งชื่อ/ไอคอนเครื่องนี้") + "</button>";
   el.innerHTML = html;
   el.style.display = "block";
+  const editBtn = document.getElementById("editMyProfBtn");
+  if (editBtn) editBtn.onclick = () => openRegisterModal(myId);
 }
 
-function openZoneModal(zone) {
+async function openZoneModal(zone, shouldSync = true) {
+  activeZoneInModal = zone.name;
+  if (shouldSync) {
+    await syncProfilesOnce();
+    load();
+  }
+  const freshZone = ZONES.find(z => z.name === zone.name) || zone;
   document.getElementById("zoneModalTitle").textContent =
-    zone.name + " (ว่าง " + zone.f + " · รับงาน " + zone.b + ")";
+    freshZone.name + " (ว่าง " + freshZone.f + " · รับงาน " + freshZone.b + ")";
   const listEl = document.getElementById("zoneModalList");
-  if (!zone.drivers || !zone.drivers.length) {
+  if (!freshZone.drivers || !freshZone.drivers.length) {
     listEl.innerHTML = "<div style='color:#71717a;font-size:14px'>ไม่มีคนขับในโซนนี้ตอนนี้</div>";
   } else {
-    listEl.innerHTML = zone.drivers.map(drv => {
+    listEl.innerHTML = freshZone.drivers.map(drv => {
       const tagClass = drv.busy ? "busy" : "free";
       const tagText = drv.busy ? "รับงานอยู่" : "ว่าง";
       const avClass = drv.busy ? "busy-av" : "free-av";
@@ -689,10 +716,14 @@ function openZoneModal(zone) {
 }
 
 document.getElementById("closeZoneBtn").onclick = () => {
+  activeZoneInModal = null;
   document.getElementById("zoneModal").style.display = "none";
 };
 document.getElementById("zoneModal").onclick = e => {
-  if (e.target.id === "zoneModal") e.target.style.display = "none";
+  if (e.target.id === "zoneModal") {
+    activeZoneInModal = null;
+    e.target.style.display = "none";
+  }
 };
 
 function lockToGate(msg) {
@@ -738,17 +769,18 @@ function load() {
         zz[busy ? "b" : "f"]++;
         const prof = profiles[id] || {};
         const isMe = id === myId;
+        const cleanName = prof.name && String(prof.name).trim() ? String(prof.name).trim() : null;
         zz.drivers.push({
           id: id,
           busy: busy,
           isMe: isMe,
           icon: prof.icon || (isMe ? "🛵" : "👤"),
-          displayName: prof.name || (isMe ? "เครื่องของคุณ" : ("เครื่อง #" + id))
+          displayName: cleanName || (isMe ? "เครื่องของคุณ" : ("เครื่อง #" + id))
         });
       }
     }
 
-    for (const z of ZONES) { // วาดเป็นจำนวนต่อโซน + ไอคอนเล็กๆ เรียงติดกัน ไม่โชว์ชื่อบนการ์ด
+    for (const z of ZONES) {
       if (z.f + z.b === 0) continue;
       const ordered = [...z.drivers].sort((a, b) => (b.isMe ? 1 : 0) - (a.isMe ? 1 : 0));
       const shown = ordered.slice(0, MAX_CARD_ICONS);
@@ -770,7 +802,7 @@ function load() {
             "</div>"
         })
       }).addTo(layer);
-      marker.on("click", () => openZoneModal(z));
+      marker.on("click", () => openZoneModal(z, true));
     }
 
     document.getElementById("nf").textContent = nf;
@@ -787,9 +819,8 @@ function load() {
   }
 }
 
-setInterval(load, 5000); // เช็กคนหมดอายุ/เปลี่ยนชั่วโมง/ขึ้นวันใหม่ทุก 5 วินาที (ทำในเครื่อง ไม่ใช้เน็ต)
+setInterval(load, 5000);
 
-// ===== ตำแหน่งของเครื่องที่เปิดดู (ไม่ส่งขึ้น Firebase) =====
 function setMeDot(lat, lon) {
   if (!meDot) {
     meDot = L.circleMarker([lat, lon], {
@@ -827,12 +858,11 @@ function startWatch() {
   if (watching) return;
   watching = true;
   navigator.geolocation.watchPosition(q => {
-    if (q.coords.accuracy > 500) return; // ข้ามค่าที่คลาดเคลื่อนเกิน 500 ม.
+    if (q.coords.accuracy > 500) return;
     onPosition(q);
   }, () => {}, {enableHighAccuracy: true, maximumAge: 15000});
 }
 
-// ===== จับคู่เครื่องที่เปิดเว็บกับเครื่องคนขับ (ต้องมีแอปติดตามส่งพิกัดอยู่) =====
 function finishUnlock() {
   unlocked = true;
   document.getElementById("gate").style.display = "none";
@@ -847,7 +877,6 @@ function tryPair() {
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
-  // เคยจับคู่ไว้แล้ว: ต้องยังมีข้อมูลของเครื่องนั้นและยังเปิด trackcar อยู่
   if (myId && store[myId]) {
     if (isTrackcarActive(store[myId], now)) {
       finishUnlock();
@@ -906,6 +935,7 @@ document.getElementById("gobtn").onclick = () => {
 };
 
 refreshRegBadge();
+syncProfilesOnce();
 try { navigator.wakeLock.request("screen"); } catch (e) {}
 </script>
 </body>
