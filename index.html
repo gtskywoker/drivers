@@ -124,6 +124,19 @@ function todayKey() {
   return bkkParts().day;
 }
 
+function formatBkkHm(ms) {
+  const n = Number(ms);
+  if (!n) return null;
+  const fullMs = n < 1e12 ? n * 1000 : n;
+  const d = new Date(fullMs + 7 * 3600 * 1000);
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const min = String(d.getUTCMinutes()).padStart(2, "0");
+  return { day: yyyy + "-" + mm + "-" + dd, hm: hh + ":" + min, ms: fullMs };
+}
+
 function tsOf(d) {
   let ts = Number(d.ts);
   if (ts < 1e12) ts *= 1000; // รองรับวินาที/มิลลิวินาที
@@ -146,7 +159,17 @@ let meDot = null;
 let watching = false;
 let myId = null;
 try { myId = localStorage.getItem("drvId"); } catch (e) {}
-let stats = {today: todayKey(), hh: bkkParts().hh, slotLabel: bkkParts().slotLabel, maxTotal: 0, dayTotal: 0, zoneMax: {}, hourTopZones: []};
+let stats = {
+  today: todayKey(),
+  hh: bkkParts().hh,
+  slotLabel: bkkParts().slotLabel,
+  maxTotal: 0,
+  dayTotal: 0,
+  zoneMax: {},
+  hourTopZones: [],
+  firstJobTime: null,
+  lastJobTime: null
+};
 
 function applyChange(path, data, merge) {
   const parts = (path || "").split("/").filter(Boolean);
@@ -204,12 +227,36 @@ function computeStats() {
   let dayTotal = 0;
   const zoneMax = {};
   const hourZoneSum = {};
+  let earliestMs = null;
+  let latestMs = null;
+  let firstJobTime = null;
+  let lastJobTime = null;
+
   for (const id in store) {
     const d = store[id];
     if (!d || d.jobsDay !== today) continue; // นับเฉพาะวันนี้ (ขึ้นวันใหม่เริ่ม 0)
     const n = Number(d.jobs) || 0;
     dayTotal += n;
     if (n > maxTotal) maxTotal = n;
+
+    // เวลางานแรกของวัน (ภาพรวมทั้งระบบ)
+    const fInfo = formatBkkHm(d.firstJobTs);
+    if (fInfo && fInfo.day === today) {
+      if (earliestMs === null || fInfo.ms < earliestMs) {
+        earliestMs = fInfo.ms;
+        firstJobTime = fInfo.hm;
+      }
+    }
+
+    // เวลางานล่าสุดของวัน (เรียลไทม์ ภาพรวมทั้งระบบ)
+    const lInfo = formatBkkHm(d.lastJobTs);
+    if (lInfo && lInfo.day === today) {
+      if (latestMs === null || lInfo.ms > latestMs) {
+        latestMs = lInfo.ms;
+        lastJobTime = lInfo.hm;
+      }
+    }
+
     const jz = d.jz || {};
     for (const k in jz) {
       const c = Number(jz[k]) || 0;
@@ -232,11 +279,13 @@ function computeStats() {
     maxTotal: maxTotal,
     dayTotal: dayTotal,
     zoneMax: zoneMax,
-    hourTopZones: hourTopZones
+    hourTopZones: hourTopZones,
+    firstJobTime: firstJobTime,
+    lastJobTime: lastJobTime
   };
 }
 
-// แสดงงานของฉัน + โซนงานออกมากที่สุด/รองลงมา ตามช่วง 1 ชม. ปัจจุบัน + งานรวมทั้งวัน (ค้างไว้ตลอด ไม่ว่าจะอยู่โซนไหน)
+// แสดงงานของฉัน + โซนงานออกมากที่สุด/รองลงมา ตามช่วง 1 ชม. ปัจจุบัน + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
@@ -256,6 +305,9 @@ function renderMine() {
   html += "<br>งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
     : "ยังไม่มีงานในช่วงนี้");
+  html += "<br>" + (stats.firstJobTime
+    ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
+    : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
   html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
   el.innerHTML = html;
   el.style.display = "block";
