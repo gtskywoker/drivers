@@ -59,8 +59,8 @@ const SECRET = "";            // ถ้าตั้งรหัสอ่าน �
 const OFFLINE_MS = 15 * 60 * 1000;  // เกิน 15 นาที = ออฟไลน์
 const NEAR_PAIR_M = 250;             // ด่าน 1: หาระยะใกล้ก่อน (250 ม.)
 const FAR_PAIR_M = 3000;             // ด่าน 2: ไม่เจอในระยะใกล้ค่อยขยายไปถึง (3,000 ม.)
-const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
-const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
+const PAIR_FRESH_MS = 5 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
+const MAX_PAIR_ACC_M = 200;         // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
 const DRV_STORAGE_KEY = "drvId_v6";
 const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
@@ -267,11 +267,45 @@ function onData(e, merge) {
   load();
 }
 
-function connect() {
-  if (es) return;
-  es = new EventSource(DB_URL + "/drivers.json" + (SECRET ? "?auth=" + SECRET : ""));
-  es.addEventListener("put", e => onData(e, false));
-  es.addEventListener("patch", e => onData(e, true));
+function dbJsonUrl() {
+  const sep = SECRET ? "&" : "?";
+  return DB_URL + "/drivers.json" + (SECRET ? "?auth=" + SECRET : "") + sep + "_t=" + Date.now();
+}
+
+function fetchSnapshot() {
+  return fetch(dbJsonUrl(), {cache: "no-store"})
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data && typeof data === "object") {
+        store = data;
+        gotData = true;
+        if (!unlocked) tryPair();
+        load();
+      }
+      return data;
+    })
+    .catch(() => null);
+}
+
+function connect(forceReconnect = false) {
+  if (forceReconnect && es) {
+    es.close();
+    es = null;
+  }
+  if (!es) {
+    es = new EventSource(DB_URL + "/drivers.json" + (SECRET ? "?auth=" + SECRET : ""));
+    es.addEventListener("put", e => onData(e, false));
+    es.addEventListener("patch", e => onData(e, true));
+    es.onerror = () => {
+      if (es) {
+        es.close();
+        es = null;
+      }
+    };
+  }
+  if (forceReconnect) {
+    fetchSnapshot();
+  }
 }
 
 function disconnect() {
@@ -284,7 +318,7 @@ function disconnect() {
 document.addEventListener("visibilitychange", () => {
   if (!unlocked) return;
   if (document.visibilityState === "visible") {
-    connect();
+    connect(true);
     load();
   } else {
     disconnect();
@@ -492,7 +526,8 @@ function startWatch() {
   navigator.geolocation.watchPosition(q => {
     if (q.coords.accuracy > 500) return;
     onPosition(q);
-  }, () => {}, {enableHighAccuracy: true, maximumAge: 15000});
+    if (!unlocked && gotData) tryPair();
+  }, () => {}, {enableHighAccuracy: true, maximumAge: 10000});
 }
 
 function saveMyIdAndUnlock(id) {
@@ -584,26 +619,31 @@ document.getElementById("gobtn").onclick = () => {
     err.textContent = "เครื่องนี้ไม่รองรับการแชร์ตำแหน่ง";
     return;
   }
+  err.textContent = "กำลังดึงข้อมูลล่าสุดและตรวจสอบตำแหน่ง…";
+  connect(true);
   navigator.geolocation.getCurrentPosition(
     p => {
       onPosition(p);
       startWatch();
-      connect();
-      if (gotData) {
-        tryPair();
-      } else {
-        err.textContent = "กำลังตรวจสอบสถานะ Trackcar…" + REFRESH_HINT;
-        setTimeout(() => {
-          if (!unlocked && !gotData) err.textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง" + REFRESH_HINT;
-        }, 10000);
-      }
+      fetchSnapshot().then(() => {
+        if (!unlocked) tryPair();
+      });
+      setTimeout(() => {
+        if (!unlocked) {
+          if (!gotData) {
+            err.textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง" + REFRESH_HINT;
+          } else {
+            tryPair();
+          }
+        }
+      }, 3500);
     },
     () => { err.textContent = "ต้องอนุญาตตำแหน่งจึงจะเข้าดูได้ ตรวจสอบการตั้งค่าเบราว์เซอร์แล้วลองใหม่" + REFRESH_HINT; },
     {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}
   );
 };
 
-connect();
+connect(true);
 try { navigator.wakeLock.request("screen"); } catch (e) {}
 </script>
 </body>
