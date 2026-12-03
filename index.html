@@ -67,14 +67,37 @@ const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิ
 
 // ===== ยืนยันเครื่อง (ไม่ให้เห็นงานของคนอื่น) =====
 const SOLO_RADIUS_M = 60;   // เครื่อง Trackcar ต้องอยู่ห่างมือถือไม่เกินนี้
-const SOLO_CLEAR_M = 300;   // และต้องไม่มีเครื่องอื่นในระยะนี้
+const SOLO_CLEAR_M = 80;    // และต้องไม่มีเครื่องอื่นในระยะนี้
 const SOLO_MAX_ACC_M = 50;  // GPS มือถือต้องแม่นกว่านี้ถึงจะยืนยัน
 
-const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
+const ISLAND_BOUNDS = [[9.66, 99.94], [9.81, 100.09]];
+const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: "© OpenStreetMap"
 }).addTo(map);
+
+function getOverlayClearance() {
+  const infoEl = document.getElementById("info");
+  const infoRect = (infoEl && infoEl.offsetHeight > 0) ? infoEl.getBoundingClientRect() : null;
+  const topPad = infoRect ? Math.max(96, Math.round(infoRect.bottom + 14)) : 96;
+  return {
+    topPad: topPad,
+    paddingTopLeft: [20, topPad],
+    paddingBottomRight: [20, 44]
+  };
+}
+
+function fitMapClearOfBox(animate = false) {
+  const pad = getOverlayClearance();
+  map.fitBounds(ISLAND_BOUNDS, {
+    paddingTopLeft: pad.paddingTopLeft,
+    paddingBottomRight: pad.paddingBottomRight,
+    animate: animate
+  });
+}
+
+fitMapClearOfBox(false);
 
 const layer = L.layerGroup().addTo(map);
 // โซนแบบกลุ่มพิกัด (points) ให้คำนวณจุดศูนย์กลางอัตโนมัติ แก้/เพิ่มจุดได้เรื่อยๆ
@@ -248,6 +271,7 @@ function isTrackcarActive(d, now) {
 }
 
 let fitted = false;
+let lastInfoHeight = 0;
 let unlocked = false;
 let gotData = false;
 let store = {}, es = null;
@@ -504,7 +528,73 @@ function renderMine() {
   html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น.</span>";
   el.innerHTML = html;
   el.style.display = "block";
+
+  const infoEl = document.getElementById("info");
+  const curH = infoEl ? infoEl.offsetHeight : 0;
+  if (!fitted || Math.abs(curH - lastInfoHeight) > 6) {
+    lastInfoHeight = curH;
+    fitted = true;
+    fitMapClearOfBox(true);
+  }
 }
+
+function autoSpreadZoneMarkers() {
+  const clearTop = getOverlayClearance().topPad + 22;
+  const bottomLimit = map.getSize().y - 44;
+  const markers = layer.getLayers();
+  const items = [];
+
+  for (const m of markers) {
+    const el = m.getElement ? m.getElement() : null;
+    const card = el ? el.querySelector(".zone") : null;
+    if (!card) continue;
+    const pt = map.latLngToContainerPoint(m.getLatLng());
+    const w = Math.max(card.offsetWidth || 96, 84);
+    const h = Math.max(card.offsetHeight || 38, 34);
+    let x = pt.x;
+    let y = pt.y;
+    if (y - h / 2 < clearTop) y = clearTop + h / 2;
+    if (y + h / 2 > bottomLimit) y = bottomLimit - h / 2;
+    items.push({card, x, y, w, h});
+  }
+
+  for (let iter = 0; iter < 18; iter++) {
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i], b = items[j];
+        const minX = (a.w + b.w) / 2 + 6;
+        const minY = (a.h + b.h) / 2 + 5;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        if (absX < minX && absY < minY) {
+          const pushY = (minY - absY) / 2 + 1;
+          const dirY = dy >= 0 ? 1 : -1;
+          a.y -= dirY * pushY;
+          b.y += dirY * pushY;
+          if (absX < minX * 0.75) {
+            const pushX = (minX - absX) / 2 + 1;
+            const dirX = dx >= 0 ? 1 : -1;
+            a.x -= dirX * pushX;
+            b.x += dirX * pushX;
+          }
+        }
+      }
+      const it = items[i];
+      if (it.y - it.h / 2 < clearTop) it.y = clearTop + it.h / 2;
+      if (it.y + it.h / 2 > bottomLimit) it.y = bottomLimit - it.h / 2;
+    }
+  }
+
+  for (const it of items) {
+    it.card.style.left = it.x + "px";
+    it.card.style.top = it.y + "px";
+    it.card.style.transform = "translate(-50%,-50%)";
+  }
+}
+
+map.on("moveend zoomend", autoSpreadZoneMarkers);
 
 function lockToGate(msg) {
   unlocked = false;
@@ -535,7 +625,6 @@ function load() {
 
     layer.clearLayers();
     let nf = 0, nb = 0;
-    const pts = [];
     ZONES.forEach(z => { z.f = 0; z.b = 0; });
 
     for (const id in data) {
@@ -563,12 +652,9 @@ function load() {
 
     document.getElementById("nf").textContent = nf;
     document.getElementById("nb").textContent = nb;
-    if (!fitted && pts.length) {
-      map.fitBounds(pts, {padding: [60, 60], maxZoom: 14});
-      fitted = true;
-    }
     computeStats();
     renderMine();
+    requestAnimationFrame(autoSpreadZoneMarkers);
     st.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH");
   } catch (e) {
     st.textContent = "โหลดไม่ได้ ตรวจสอบ DB_URL";
@@ -622,7 +708,7 @@ function startWatch() {
 
 // ============================================================
 // ยืนยันเครื่องแบบไม่ให้เห็นงานของคนอื่น
-// - ยืนยันได้เฉพาะตอน "มีเครื่องเดียวใกล้มือถือ" (≤60 ม. และไม่มีคันอื่นใน 300 ม.)
+// - ยืนยันได้เฉพาะตอน "มีเครื่องเดียวใกล้มือถือ" (≤60 ม. และไม่มีคันอื่นใน 80 ม.)
 // - ยืนยันได้แล้วจำไว้ในเครื่อง ครั้งต่อไปนั่งรวมกลุ่มก็เห็นของตัวเองทันที
 // ============================================================
 function setMyId(id) {
@@ -668,6 +754,10 @@ function unlockView() {
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
   load();
+  setTimeout(() => {
+    fitMapClearOfBox(true);
+    autoSpreadZoneMarkers();
+  }, 60);
 }
 
 function tryPair() {
