@@ -402,8 +402,10 @@ function load() {
     const data = store || {};
     const now = Date.now();
 
-    if (!myId || !data[myId]) {
-      st.textContent = "รอข้อมูลเครื่อง (" + nowDateTimeTh() + ")";
+    if (!myId || !isTrackcarActive(data[myId], now)) {
+      lockToGate("ตรวจพบว่า Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง");
+      st.textContent = "Trackcar ปิดอยู่";
+      return;
     }
 
     layer.clearLayers();
@@ -442,15 +444,10 @@ function load() {
     }
     computeStats();
     renderMine();
-    const activeOk = myId && isTrackcarActive(data[myId], now);
-    st.textContent = (activeOk ? "อัปเดต " : "อัปเดต (รอกำลังส่งพิกัด) ") + new Date().toLocaleTimeString("th-TH");
+    st.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH");
   } catch (e) {
     st.textContent = "โหลดไม่ได้ ตรวจสอบ DB_URL";
   }
-}
-
-function nowDateTimeTh() {
-  return new Date().toLocaleTimeString("th-TH");
 }
 
 setInterval(load, 5000);
