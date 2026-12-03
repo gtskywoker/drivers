@@ -53,12 +53,13 @@
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app"; // Firebase Realtime Database URL
 const SECRET = "";            // ถ้าตั้งรหัสอ่าน ใส่ที่นี่ (ไม่ใช้ก็ปล่อยว่าง)
 // =============================
-const OFFLINE_MS = 10 * 60 * 1000;  // เกิน 10 นาที = ออฟไลน์
-const MAX_PAIR_M = 3000;             // รัศมีค้นหาเครื่องคนขับตอนจับคู่ครั้งแรก (3 กม.)
+const OFFLINE_MS = 15 * 60 * 1000;  // เกิน 15 นาที = ออฟไลน์
+const NEAR_PAIR_M = 250;             // ด่าน 1: หาระยะใกล้ก่อน (250 ม.)
+const FAR_PAIR_M = 3000;             // ด่าน 2: ไม่เจอในระยะใกล้ค่อยขยายไปถึง (3,000 ม.)
 const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
-const DRV_STORAGE_KEY = "drvId_v5";
+const DRV_STORAGE_KEY = "drvId_v6";
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -491,6 +492,19 @@ function finishUnlock() {
   load();
 }
 
+function findNearestDriver(maxDistM, now) {
+  const candidates = [];
+  for (const id in store) {
+    const d = store[id];
+    if (!isTrackcarActive(d, now)) continue;
+    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
+    if (dist <= maxDistM) candidates.push({id: id, dist: dist});
+  }
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => a.dist - b.dist);
+  return candidates[0].id;
+}
+
 function tryPair() {
   const err = document.getElementById("gerr");
   if (unlocked || !myPos || !gotData) return;
@@ -510,18 +524,11 @@ function tryPair() {
     return;
   }
 
-  // รวบรวมเครื่องที่อยู่ในรัศมี MAX_PAIR_M แล้วเรียงจาก "ใกล้ตัวเรามากที่สุด" ก่อน
-  const near = [];
-  for (const id in store) {
-    const d = store[id];
-    if (!isTrackcarActive(d, now)) continue;
-    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
-    if (dist <= MAX_PAIR_M) near.push({id: id, dist: dist});
-  }
+  // ด่าน 1: หาในระยะใกล้ (250 ม.) ก่อน ไม่เจอค่อยขยายไประยะไกล (3,000 ม.)
+  const matchedId = findNearestDriver(NEAR_PAIR_M, now) || findNearestDriver(FAR_PAIR_M, now);
 
-  if (near.length >= 1) {
-    near.sort((a, b) => a.dist - b.dist);
-    myId = near[0].id;
+  if (matchedId) {
+    myId = matchedId;
     try { localStorage.setItem(DRV_STORAGE_KEY, myId); } catch (e) {}
     finishUnlock();
   } else {
