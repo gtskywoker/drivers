@@ -1,3 +1,5 @@
+html เดิม
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -8,26 +10,26 @@
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
   #map{position:absolute;inset:0}
-  #bar{position:absolute;z-index:1000;top:8px;left:8px;right:8px;display:flex;gap:6px;pointer-events:none}
-  .pill{pointer-events:auto;flex:1;max-width:155px;padding:8px 12px;border-radius:12px;color:#fff;font-weight:600;
-        box-shadow:0 2px 8px rgba(0,0,0,.28);display:flex;justify-content:space-between;align-items:baseline}
-  .pill b{font-size:22px;line-height:1}
+  #bar{position:absolute;z-index:1000;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}
+  .pill{pointer-events:auto;flex:1;max-width:160px;padding:10px 14px;border-radius:14px;color:#fff;font-weight:600;
+        box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;justify-content:space-between;align-items:baseline}
+  .pill b{font-size:26px}
   #free{background:#16a34a}#busy{background:#ea7a0c}
-  #switchBtn{pointer-events:auto;border:0;border-radius:12px;padding:8px 11px;background:#27272a;color:#fff;
-              font:600 12px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.28);cursor:pointer;white-space:nowrap}
-  #status{position:absolute;z-index:1000;bottom:6px;left:8px;font-size:11px;background:#ffffffd9;padding:2px 7px;border-radius:7px}
-  #tg{position:absolute;z-index:1000;bottom:34px;left:8px;right:8px;padding:16px;border:0;border-radius:16px;
+  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:10px 12px;background:#27272a;color:#fff;
+              font:600 13px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+  #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#fffc;padding:3px 8px;border-radius:8px}
+  #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#16a34a;box-shadow:0 2px 8px rgba(0,0,0,.3)}
   #tg.busy{background:#ea7a0c}
-  .zone{background:#ffffffee;border-radius:9px;padding:3px 7px;text-align:center;font:600 11px system-ui,'Noto Sans Thai',sans-serif;box-shadow:0 1px 4px #0004;position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,-50%)}
-  .zone .zn{color:#3f3f46;font-weight:500}.zone .g{color:#16a34a;margin-right:6px}.zone .o{color:#ea7a0c}
+  .zone{background:#fffe;border-radius:10px;padding:4px 8px;text-align:center;font:600 12px system-ui,'Noto Sans Thai',sans-serif;box-shadow:0 1px 5px #0005;position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,-50%)}
+  .zone .zn{color:#3f3f46;font-weight:500}.zone .g{color:#16a34a;margin-right:8px}.zone .o{color:#ea7a0c}
   #gate{position:fixed;inset:0;z-index:3000;background:#18181b;color:#fff;display:flex;flex-direction:column;
         align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
   #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#a1a1aa;max-width:320px;line-height:1.5}
   #gate button{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#16a34a;color:#fff;cursor:pointer}
-  #info{position:absolute;z-index:1000;top:60px;left:8px;right:8px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
-  #me,#mine{pointer-events:auto;font-size:11.5px;background:#ffffffea;padding:4px 8px;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.15);color:#18181b}
-  #mine{font-weight:600;line-height:1.35;max-width:calc(100vw - 16px)}
+  #info{position:absolute;z-index:1000;top:80px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 20px)}
+  #me,#mine{font-size:13px;background:#fffd;padding:3px 9px;border-radius:8px}
+  #mine{font-weight:600;line-height:1.5}
 </style>
 </head>
 <body>
@@ -145,12 +147,6 @@ function buildZonesFromPoints(rawList) {
 }
 
 const ZONES = buildZonesFromPoints(RAW_ZONES);
-const ZONE_NAME_MAP = {};
-ZONES.forEach(z => { ZONE_NAME_MAP[z.k] = z.name; });
-
-function zoneNameByKey(k) {
-  return (k && ZONE_NAME_MAP[k]) ? ZONE_NAME_MAP[k] : "นอกโซน";
-}
 
 (function logZoneOverlapCheck() {
   for (let i = 0; i < ZONES.length; i++) {
@@ -214,14 +210,6 @@ function formatBkkHm(ms) {
   return { day: yyyy + "-" + mm + "-" + dd, hm: hh + ":" + min, ms: fullMs };
 }
 
-function formatGapTh(ms) {
-  const sec = Math.max(0, Math.round(Number(ms) / 1000));
-  if (sec < 60) return sec + " วิ";
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return s > 0 ? (m + " นาที " + s + " วิ") : (m + " นาที");
-}
-
 function tsOf(d) {
   let ts = Number(d.ts);
   if (ts < 1e12) ts *= 1000;
@@ -255,10 +243,7 @@ let stats = {
   hourTopZones: [],
   myTopZone: null,
   firstJobTime: null,
-  lastJobTime: null,
-  latestSeq: null,
-  daySeqList: [],
-  bestDaySeq: null
+  lastJobTime: null
 };
 
 function applyChange(path, data, merge) {
@@ -355,10 +340,6 @@ function computeStats() {
   let latestMs = null;
   let firstJobTime = null;
   let lastJobTime = null;
-  let latestSeq = null;
-  let latestSeqMs = -1;
-  const daySeqList = [];
-  let bestDaySeq = null;
 
   for (const id in store) {
     const d = store[id];
@@ -392,38 +373,6 @@ function computeStats() {
     for (const k in hMap) {
       hourZoneSum[k] = (hourZoneSum[k] || 0) + (Number(hMap[k]) || 0);
     }
-
-    if (d.lastSeq && typeof d.lastSeq.gapMs === "number") {
-      const atInfo = formatBkkHm(d.lastSeq.atTs);
-      if (atInfo && atInfo.day === today) {
-        const item = {
-          gapMs: d.lastSeq.gapMs,
-          fromZone: d.lastSeq.fromZone || null,
-          toZone: d.lastSeq.toZone || null,
-          hm: atInfo.hm,
-          ms: atInfo.ms
-        };
-        daySeqList.push(item);
-        if (item.ms > latestSeqMs) {
-          latestSeqMs = item.ms;
-          latestSeq = item;
-        }
-      }
-    }
-
-    if (d.bestSeqDay && typeof d.bestSeqDay.gapMs === "number") {
-      const bInfo = formatBkkHm(d.bestSeqDay.atTs);
-      if (!bInfo || bInfo.day === today) {
-        if (!bestDaySeq || d.bestSeqDay.gapMs < bestDaySeq.gapMs) {
-          bestDaySeq = {
-            gapMs: d.bestSeqDay.gapMs,
-            fromZone: d.bestSeqDay.fromZone || null,
-            toZone: d.bestSeqDay.toZone || null,
-            hm: bInfo ? bInfo.hm : "-"
-          };
-        }
-      }
-    }
   }
 
   let myTopZone = null;
@@ -454,24 +403,11 @@ function computeStats() {
     hourTopZones: hourTopZones,
     myTopZone: myTopZone,
     firstJobTime: firstJobTime,
-    lastJobTime: lastJobTime,
-    latestSeq: latestSeq,
-    daySeqList: daySeqList,
-    bestDaySeq: bestDaySeq
+    lastJobTime: lastJobTime
   };
 }
 
-function bestSeqForZone(zoneKey) {
-  if (!zoneKey) return null;
-  let best = null;
-  for (const item of (stats.daySeqList || [])) {
-    if (item.fromZone === zoneKey || item.toZone === zoneKey) {
-      if (!best || item.gapMs < best.gapMs) best = item;
-    }
-  }
-  return best;
-}
-
+// แสดงงานของฉัน + คุณอยู่ในโซน + โซนที่คุณได้งานเยอะสุด + โซนงานออกมากที่สุด/รองลงมา + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
@@ -495,40 +431,11 @@ function renderMine() {
   html += "<br>งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
     : "ยังไม่มีงานในช่วงนี้");
-
-  const lSeq = stats.latestSeq;
-  html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด: " + (lSeq
-    ? "รับงานมาจากโซน " + zoneNameByKey(lSeq.fromZone) +
-      " ได้งานใหม่ที่โซน " + zoneNameByKey(lSeq.toZone) +
-      " ใช้เวลาห่างกัน " + formatGapTh(lSeq.gapMs) +
-      " ได้งานใหม่เวลา " + lSeq.hm
-    : "ยังไม่มีข้อมูลรับงานต่อเนื่องวันนี้");
-
-  if (z) {
-    const zSeq = bestSeqForZone(z.k);
-    html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด (โซน " + z.name + "): " + (zSeq
-      ? "รับงานมาจากโซน " + zoneNameByKey(zSeq.fromZone) +
-        " ได้งานใหม่ที่โซน " + zoneNameByKey(zSeq.toZone) +
-        " ใช้เวลาห่างกัน " + formatGapTh(zSeq.gapMs) +
-        " เวลาได้งานใหม่เวลา " + zSeq.hm
-      : "ยังไม่มีสถิติในโซนนี้วันนี้");
-  } else {
-    html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด (นอกโซนที่กำหนด): ยังไม่ได้อยู่ในโซนที่กำหนด";
-  }
-
-  const bSeq = stats.bestDaySeq;
-  html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด: " + (bSeq
-    ? "รับงานมาจากโซน " + zoneNameByKey(bSeq.fromZone) +
-      " ได้งานใหม่ที่โซน " + zoneNameByKey(bSeq.toZone) +
-      " ใช้เวลาห่างกัน " + formatGapTh(bSeq.gapMs) +
-      " ณ เวลาที่ได้รับงานใหม่ " + bSeq.hm
-    : "ยังไม่มีสถิติรับงานต่อเนื่องวันนี้");
-
   html += "<br>" + (stats.firstJobTime
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
   html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
-  html += "<br><span style='font-size:10.5px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
+  html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
   el.innerHTML = html;
   el.style.display = "block";
 }
