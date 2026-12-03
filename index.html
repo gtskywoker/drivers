@@ -1,4 +1,3 @@
-html  เดิม
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -14,6 +13,8 @@ html  เดิม
         box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;justify-content:space-between;align-items:baseline}
   .pill b{font-size:26px}
   #free{background:#16a34a}#busy{background:#ea7a0c}
+  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:10px 12px;background:#27272a;color:#fff;
+              font:600 13px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
   #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#fffc;padding:3px 8px;border-radius:8px}
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#16a34a;box-shadow:0 2px 8px rgba(0,0,0,.3)}
@@ -34,6 +35,7 @@ html  เดิม
 <div id="bar">
   <div class="pill" id="free"><span>ว่าง</span><b id="nf">0</b></div>
   <div class="pill" id="busy"><span>รับงานอยู่</span><b id="nb">0</b></div>
+  <button id="switchBtn" type="button" style="display:none">สุ่มรหัสใหม่</button>
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 <div id="gate">
@@ -54,11 +56,13 @@ html  เดิม
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app"; // Firebase Realtime Database URL
 const SECRET = "";            // ถ้าตั้งรหัสอ่าน ใส่ที่นี่ (ไม่ใช้ก็ปล่อยว่าง)
 // =============================
-const OFFLINE_MS = 10 * 60 * 1000;  // เกิน 10 นาที = ออฟไลน์
-const MAX_PAIR_M = 1000;             // เครื่องคนขับที่อยู่ห่างตำแหน่งเราไม่เกินนี้ ถือว่าเป็นเครื่องเรา
+const OFFLINE_MS = 15 * 60 * 1000;  // เกิน 15 นาที = ออฟไลน์
+const NEAR_PAIR_M = 250;             // ด่าน 1: หาระยะใกล้ก่อน (250 ม.)
+const FAR_PAIR_M = 3000;             // ด่าน 2: ไม่เจอในระยะใกล้ค่อยขยายไปถึง (3,000 ม.)
 const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
+const DRV_STORAGE_KEY = "drvId_v6";
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -132,7 +136,6 @@ function buildZonesFromPoints(rawList) {
 
 const ZONES = buildZonesFromPoints(RAW_ZONES);
 
-// เช็กระยะระหว่างจุดศูนย์กลางโซนใน console เพื่อดูว่าโซนไหนใกล้กันเกินไปไหม
 (function logZoneOverlapCheck() {
   for (let i = 0; i < ZONES.length; i++) {
     for (let j = i + 1; j < ZONES.length; j++) {
@@ -162,7 +165,6 @@ function zoneOf(lat, lon) {
   return z ? z.name : "นอกโซนที่กำหนด";
 }
 
-// เวลาปัจจุบันโซนเวลาไทย (Asia/Bangkok) + ตัดรอบวันทำงานตาม DAY_CUTOFF_HOUR
 function bkkParts(nowMs = Date.now()) {
   const d = new Date(nowMs + 7 * 3600 * 1000);
   const cutoffDate = new Date(nowMs + (7 - DAY_CUTOFF_HOUR) * 3600 * 1000);
@@ -178,7 +180,6 @@ function bkkParts(nowMs = Date.now()) {
   };
 }
 
-// วันที่ปัจจุบันตามรอบทำงาน (yyyy-mm-dd) ใช้ตัดรอบยอดงานรายวัน
 function todayKey() {
   return bkkParts().day;
 }
@@ -199,7 +200,7 @@ function formatBkkHm(ms) {
 
 function tsOf(d) {
   let ts = Number(d.ts);
-  if (ts < 1e12) ts *= 1000; // รองรับวินาที/มิลลิวินาที
+  if (ts < 1e12) ts *= 1000;
   return ts;
 }
 
@@ -217,8 +218,9 @@ let store = {}, es = null;
 let myPos = null;
 let meDot = null;
 let watching = false;
+let excludedId = null;
 let myId = null;
-try { myId = localStorage.getItem("drvId"); } catch (e) {}
+try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 let stats = {
   today: todayKey(),
   hh: bkkParts().hh,
@@ -275,7 +277,7 @@ document.addEventListener("visibilitychange", () => {
     connect();
     load();
   } else {
-    disconnect(); // ปิดหน้าจอ = หยุดรับ ประหยัดแบต
+    disconnect();
   }
 });
 
@@ -294,12 +296,11 @@ function computeStats() {
 
   for (const id in store) {
     const d = store[id];
-    if (!d || d.jobsDay !== today) continue; // นับเฉพาะรอบวันทำงานปัจจุบัน
+    if (!d || d.jobsDay !== today) continue;
     const n = Number(d.jobs) || 0;
     dayTotal += n;
     if (n > maxTotal) maxTotal = n;
 
-    // เวลางานแรกของวัน (ภาพรวมทั้งระบบ)
     const fInfo = formatBkkHm(d.firstJobTs);
     if (fInfo && fInfo.day === today) {
       if (earliestMs === null || fInfo.ms < earliestMs) {
@@ -308,7 +309,6 @@ function computeStats() {
       }
     }
 
-    // เวลางานล่าสุดของวัน (เรียลไทม์ ภาพรวมทั้งระบบ)
     const lInfo = formatBkkHm(d.lastJobTs);
     if (lInfo && lInfo.day === today) {
       if (latestMs === null || lInfo.ms > latestMs) {
@@ -345,7 +345,7 @@ function computeStats() {
   };
 }
 
-// แสดงงานของฉัน + โซนงานออกมากที่สุด/รองลงมา ตามช่วง 1 ชม. ปัจจุบัน + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน + หมายเหตุตัดยอด
+// แสดงงานของฉัน + ในโซนของฉัน + โซนงานออกมากที่สุด/รองลงมา + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
@@ -377,6 +377,7 @@ function renderMine() {
 function lockToGate(msg) {
   unlocked = false;
   layer.clearLayers();
+  document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
   document.getElementById("me").style.display = "none";
@@ -392,10 +393,8 @@ function load() {
     const data = store || {};
     const now = Date.now();
 
-    if (!myId || !isTrackcarActive(data[myId], now)) {
-      lockToGate("ตรวจพบว่า Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง");
-      st.textContent = "Trackcar ปิดอยู่";
-      return;
+    if (!myId || !data[myId]) {
+      st.textContent = "รอข้อมูลเครื่อง (" + nowDateTimeTh() + ")";
     }
 
     layer.clearLayers();
@@ -415,7 +414,7 @@ function load() {
       if (zz) zz[busy ? "b" : "f"]++;
     }
 
-    for (const z of ZONES) { // วาดเป็นจำนวนต่อโซน ไม่โชว์ตำแหน่งจริง
+    for (const z of ZONES) {
       if (z.f + z.b === 0) continue;
       L.marker([z.lat, z.lon], {
         icon: L.divIcon({
@@ -434,15 +433,19 @@ function load() {
     }
     computeStats();
     renderMine();
-    st.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH");
+    const activeOk = myId && isTrackcarActive(data[myId], now);
+    st.textContent = (activeOk ? "อัปเดต " : "อัปเดต (รอกำลังส่งพิกัด) ") + new Date().toLocaleTimeString("th-TH");
   } catch (e) {
     st.textContent = "โหลดไม่ได้ ตรวจสอบ DB_URL";
   }
 }
 
-setInterval(load, 5000); // เช็กคนหมดอายุ/เปลี่ยนชั่วโมง/ขึ้นวันใหม่ทุก 5 วินาที (ทำในเครื่อง ไม่ใช้เน็ต)
+function nowDateTimeTh() {
+  return new Date().toLocaleTimeString("th-TH");
+}
 
-// ===== ตำแหน่งของเครื่องที่เปิดดู (ไม่ส่งขึ้น Firebase) =====
+setInterval(load, 5000);
+
 function setMeDot(lat, lon) {
   if (!meDot) {
     meDot = L.circleMarker([lat, lon], {
@@ -480,19 +483,42 @@ function startWatch() {
   if (watching) return;
   watching = true;
   navigator.geolocation.watchPosition(q => {
-    if (q.coords.accuracy > 500) return; // ข้ามค่าที่คลาดเคลื่อนเกิน 500 ม.
+    if (q.coords.accuracy > 500) return;
     onPosition(q);
   }, () => {}, {enableHighAccuracy: true, maximumAge: 15000});
 }
 
-// ===== จับคู่เครื่องที่เปิดเว็บกับเครื่องคนขับ (ต้องมีแอปติดตามส่งพิกัดอยู่) =====
-function finishUnlock() {
+function saveMyIdAndUnlock(id) {
+  myId = id;
+  excludedId = null;
+  try { localStorage.setItem(DRV_STORAGE_KEY, myId); } catch (e) {}
   unlocked = true;
   document.getElementById("gate").style.display = "none";
   document.getElementById("gerr").textContent = "";
+  document.getElementById("switchBtn").style.display = "block";
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
   load();
+}
+
+function findNextDriver(now) {
+  const getPool = maxDistM => {
+    const list = [];
+    for (const id in store) {
+      if (excludedId && id === excludedId) continue;
+      const d = store[id];
+      if (!isTrackcarActive(d, now)) continue;
+      const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
+      if (dist <= maxDistM) list.push({id: id, dist: dist});
+    }
+    list.sort((a, b) => a.dist - b.dist);
+    return list;
+  };
+  const near = getPool(NEAR_PAIR_M);
+  if (near.length) return near[0].id;
+  const far = getPool(FAR_PAIR_M);
+  if (far.length) return far[0].id;
+  return null;
 }
 
 function tryPair() {
@@ -500,10 +526,9 @@ function tryPair() {
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
-  // เคยจับคู่ไว้แล้ว: ต้องยังมีข้อมูลของเครื่องนั้นและยังเปิด trackcar อยู่
   if (myId && store[myId]) {
     if (isTrackcarActive(store[myId], now)) {
-      finishUnlock();
+      saveMyIdAndUnlock(myId);
     } else {
       err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
     }
@@ -515,21 +540,35 @@ function tryPair() {
     return;
   }
 
-  const near = [];
-  for (const id in store) {
-    const d = store[id];
-    if (!isTrackcarActive(d, now)) continue;
-    if (distM(myPos.lat, myPos.lon, d.lat, d.lon) <= MAX_PAIR_M) near.push(id);
-  }
-
-  if (near.length >= 1) {
-    myId = near[0];
-    try { localStorage.setItem("drvId", myId); } catch (e) {}
-    finishUnlock();
+  const matchedId = findNextDriver(now);
+  if (matchedId) {
+    saveMyIdAndUnlock(matchedId);
   } else {
     err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
   }
 }
+
+document.getElementById("switchBtn").onclick = () => {
+  excludedId = myId;
+  myId = null;
+  try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
+  const now = Date.now();
+  if (myPos && gotData) {
+    const nextId = findNextDriver(now);
+    if (nextId) {
+      saveMyIdAndUnlock(nextId);
+      load();
+      return;
+    }
+  }
+  unlocked = false;
+  layer.clearLayers();
+  document.getElementById("switchBtn").style.display = "none";
+  document.getElementById("me").style.display = "none";
+  document.getElementById("mine").style.display = "none";
+  document.getElementById("gate").style.display = "flex";
+  document.getElementById("gerr").textContent = "กำลังค้นหารหัสเครื่องถัดไป กดแชร์ตำแหน่งเพื่อลองใหม่";
+};
 
 document.getElementById("gobtn").onclick = () => {
   const err = document.getElementById("gerr");
@@ -557,6 +596,7 @@ document.getElementById("gobtn").onclick = () => {
   );
 };
 
+connect();
 try { navigator.wakeLock.request("screen"); } catch (e) {}
 </script>
 </body>
