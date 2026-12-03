@@ -13,6 +13,8 @@
         box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;justify-content:space-between;align-items:baseline}
   .pill b{font-size:26px}
   #free{background:#16a34a}#busy{background:#ea7a0c}
+  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:10px 12px;background:#27272a;color:#fff;
+              font:600 13px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
   #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#fffc;padding:3px 8px;border-radius:8px}
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#16a34a;box-shadow:0 2px 8px rgba(0,0,0,.3)}
@@ -33,6 +35,7 @@
 <div id="bar">
   <div class="pill" id="free"><span>ว่าง</span><b id="nf">0</b></div>
   <div class="pill" id="busy"><span>รับงานอยู่</span><b id="nb">0</b></div>
+  <button id="switchBtn" type="button" style="display:none">รีเฟรสข้อมูล</button>
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 <div id="gate">
@@ -215,6 +218,7 @@ let store = {}, es = null;
 let myPos = null;
 let meDot = null;
 let watching = false;
+let excludedId = null;
 let myId = null;
 try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 let stats = {
@@ -365,7 +369,7 @@ function renderMine() {
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
   html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
-  html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น.</span>";
+  html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
   el.innerHTML = html;
   el.style.display = "block";
 }
@@ -373,6 +377,7 @@ function renderMine() {
 function lockToGate(msg) {
   unlocked = false;
   layer.clearLayers();
+  document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
   document.getElementById("me").style.display = "none";
@@ -483,26 +488,37 @@ function startWatch() {
   }, () => {}, {enableHighAccuracy: true, maximumAge: 15000});
 }
 
-function finishUnlock() {
+function saveMyIdAndUnlock(id) {
+  myId = id;
+  excludedId = null;
+  try { localStorage.setItem(DRV_STORAGE_KEY, myId); } catch (e) {}
   unlocked = true;
   document.getElementById("gate").style.display = "none";
   document.getElementById("gerr").textContent = "";
+  document.getElementById("switchBtn").style.display = "block";
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
   load();
 }
 
-function findNearestDriver(maxDistM, now) {
-  const candidates = [];
-  for (const id in store) {
-    const d = store[id];
-    if (!isTrackcarActive(d, now)) continue;
-    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
-    if (dist <= maxDistM) candidates.push({id: id, dist: dist});
-  }
-  if (!candidates.length) return null;
-  candidates.sort((a, b) => a.dist - b.dist);
-  return candidates[0].id;
+function findNextDriver(now) {
+  const getPool = maxDistM => {
+    const list = [];
+    for (const id in store) {
+      if (excludedId && id === excludedId) continue;
+      const d = store[id];
+      if (!isTrackcarActive(d, now)) continue;
+      const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
+      if (dist <= maxDistM) list.push({id: id, dist: dist});
+    }
+    list.sort((a, b) => a.dist - b.dist);
+    return list;
+  };
+  const near = getPool(NEAR_PAIR_M);
+  if (near.length) return near[0].id;
+  const far = getPool(FAR_PAIR_M);
+  if (far.length) return far[0].id;
+  return null;
 }
 
 function tryPair() {
@@ -512,7 +528,7 @@ function tryPair() {
 
   if (myId && store[myId]) {
     if (isTrackcarActive(store[myId], now)) {
-      finishUnlock();
+      saveMyIdAndUnlock(myId);
     } else {
       err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
     }
@@ -524,17 +540,35 @@ function tryPair() {
     return;
   }
 
-  // ด่าน 1: หาในระยะใกล้ (250 ม.) ก่อน ไม่เจอค่อยขยายไประยะไกล (3,000 ม.)
-  const matchedId = findNearestDriver(NEAR_PAIR_M, now) || findNearestDriver(FAR_PAIR_M, now);
-
+  const matchedId = findNextDriver(now);
   if (matchedId) {
-    myId = matchedId;
-    try { localStorage.setItem(DRV_STORAGE_KEY, myId); } catch (e) {}
-    finishUnlock();
+    saveMyIdAndUnlock(matchedId);
   } else {
     err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
   }
 }
+
+document.getElementById("switchBtn").onclick = () => {
+  excludedId = myId;
+  myId = null;
+  try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
+  const now = Date.now();
+  if (myPos && gotData) {
+    const nextId = findNextDriver(now);
+    if (nextId) {
+      saveMyIdAndUnlock(nextId);
+      load();
+      return;
+    }
+  }
+  unlocked = false;
+  layer.clearLayers();
+  document.getElementById("switchBtn").style.display = "none";
+  document.getElementById("me").style.display = "none";
+  document.getElementById("mine").style.display = "none";
+  document.getElementById("gate").style.display = "flex";
+  document.getElementById("gerr").textContent = "กำลังค้นหารหัสเครื่องถัดไป กดแชร์ตำแหน่งเพื่อลองใหม่";
+};
 
 document.getElementById("gobtn").onclick = () => {
   const err = document.getElementById("gerr");
@@ -562,6 +596,7 @@ document.getElementById("gobtn").onclick = () => {
   );
 };
 
+connect();
 try { navigator.wakeLock.request("screen"); } catch (e) {}
 </script>
 </body>
