@@ -145,6 +145,12 @@ function buildZonesFromPoints(rawList) {
 }
 
 const ZONES = buildZonesFromPoints(RAW_ZONES);
+const ZONE_NAME_MAP = {};
+ZONES.forEach(z => { ZONE_NAME_MAP[z.k] = z.name; });
+
+function zoneNameByKey(k) {
+  return (k && ZONE_NAME_MAP[k]) ? ZONE_NAME_MAP[k] : "นอกโซนที่กำหนด";
+}
 
 (function logZoneOverlapCheck() {
   for (let i = 0; i < ZONES.length; i++) {
@@ -208,6 +214,14 @@ function formatBkkHm(ms) {
   return { day: yyyy + "-" + mm + "-" + dd, hm: hh + ":" + min, ms: fullMs };
 }
 
+function formatGapTh(ms) {
+  const sec = Math.max(0, Math.round(Number(ms) / 1000));
+  if (sec < 60) return sec + " วินาที";
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return s > 0 ? (m + " นาที " + s + " วินาที") : (m + " นาที");
+}
+
 function tsOf(d) {
   let ts = Number(d.ts);
   if (ts < 1e12) ts *= 1000;
@@ -241,7 +255,10 @@ let stats = {
   hourTopZones: [],
   myTopZone: null,
   firstJobTime: null,
-  lastJobTime: null
+  lastJobTime: null,
+  latestSeq: null,
+  daySeqList: [],
+  bestDaySeq: null
 };
 
 function applyChange(path, data, merge) {
@@ -338,6 +355,10 @@ function computeStats() {
   let latestMs = null;
   let firstJobTime = null;
   let lastJobTime = null;
+  let latestSeq = null;
+  let latestSeqMs = -1;
+  const daySeqList = [];
+  let bestDaySeq = null;
 
   for (const id in store) {
     const d = store[id];
@@ -371,6 +392,40 @@ function computeStats() {
     for (const k in hMap) {
       hourZoneSum[k] = (hourZoneSum[k] || 0) + (Number(hMap[k]) || 0);
     }
+
+    // คู่รับงานต่อเนื่องล่าสุดของเครื่องนี้ในวันนี้ (สำหรับบรรทัด 1: run ต่อคิวตามคนได้ล่าสุด)
+    if (d.lastSeq && typeof d.lastSeq.gapMs === "number") {
+      const atInfo = formatBkkHm(d.lastSeq.atTs);
+      if (atInfo && atInfo.day === today) {
+        const item = {
+          gapMs: d.lastSeq.gapMs,
+          fromZone: d.lastSeq.fromZone || null,
+          toZone: d.lastSeq.toZone || null,
+          hm: atInfo.hm,
+          ms: atInfo.ms
+        };
+        daySeqList.push(item);
+        if (item.ms > latestSeqMs) {
+          latestSeqMs = item.ms;
+          latestSeq = item;
+        }
+      }
+    }
+
+    // แชมป์รับงานต่อเนื่องเร็วสุดทั้งวัน (สำหรับบรรทัด 3: ค้างไว้จนกว่าจะถูกทำลายสถิติ)
+    if (d.bestSeqDay && typeof d.bestSeqDay.gapMs === "number") {
+      const bInfo = formatBkkHm(d.bestSeqDay.atTs);
+      if (!bInfo || bInfo.day === today) {
+        if (!bestDaySeq || d.bestSeqDay.gapMs < bestDaySeq.gapMs) {
+          bestDaySeq = {
+            gapMs: d.bestSeqDay.gapMs,
+            fromZone: d.bestSeqDay.fromZone || null,
+            toZone: d.bestSeqDay.toZone || null,
+            hm: bInfo ? bInfo.hm : "-"
+          };
+        }
+      }
+    }
   }
 
   let myTopZone = null;
@@ -401,11 +456,25 @@ function computeStats() {
     hourTopZones: hourTopZones,
     myTopZone: myTopZone,
     firstJobTime: firstJobTime,
-    lastJobTime: lastJobTime
+    lastJobTime: lastJobTime,
+    latestSeq: latestSeq,
+    daySeqList: daySeqList,
+    bestDaySeq: bestDaySeq
   };
 }
 
-// แสดงงานของฉัน + คุณอยู่ในโซน + โซนที่คุณได้งานเยอะสุด + โซนงานออกมากที่สุด/รองลงมา + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
+function bestSeqForZone(zoneKey) {
+  if (!zoneKey) return null;
+  let best = null;
+  for (const item of (stats.daySeqList || [])) {
+    if (item.fromZone === zoneKey || item.toZone === zoneKey) {
+      if (!best || item.gapMs < best.gapMs) best = item;
+    }
+  }
+  return best;
+}
+
+// แสดงงานของฉัน + คุณอยู่ในโซน + โซนที่คุณได้งานเยอะสุด + โซนงานออกมากที่สุด/รองลงมา + ระยะการรับงานต่อเนื่อง 3 บรรทัด + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
@@ -429,6 +498,38 @@ function renderMine() {
   html += "<br>งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
     : "ยังไม่มีงานในช่วงนี้");
+
+  // บรรทัดที่ 1: run ต่อคิวไปเรื่อยๆ เปลี่ยนตามคนได้งานใหม่ล่าสุด
+  const lSeq = stats.latestSeq;
+  html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด: " + (lSeq
+    ? "รับงานมาจากโซน " + zoneNameByKey(lSeq.fromZone) +
+      " ได้งานใหม่ที่โซน " + zoneNameByKey(lSeq.toZone) +
+      " ใช้เวลาห่างกัน " + formatGapTh(lSeq.gapMs) +
+      " ได้งานใหม่เวลา " + lSeq.hm
+    : "ยังไม่มีข้อมูลรับงานต่อเนื่องวันนี้");
+
+  // บรรทัดที่ 2: เฉพาะโซนที่ตัวเองอยู่ เปลี่ยนตามโซน เอาที่เร็วที่สุดค่าเดียว
+  if (z) {
+    const zSeq = bestSeqForZone(z.k);
+    html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด (โซน " + z.name + "): " + (zSeq
+      ? "รับงานมาจากโซน " + zoneNameByKey(zSeq.fromZone) +
+        " ได้งานใหม่ที่โซน " + zoneNameByKey(zSeq.toZone) +
+        " ใช้เวลาห่างกัน " + formatGapTh(zSeq.gapMs) +
+        " เวลาได้งานใหม่เวลา " + zSeq.hm
+      : "ยังไม่มีสถิติในโซนนี้วันนี้");
+  } else {
+    html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด (นอกโซนที่กำหนด): ยังไม่ได้อยู่ในโซนที่กำหนด";
+  }
+
+  // บรรทัดที่ 3: สถิติเร็วสุดทั้งวัน ค้างไว้จนกว่าจะถูกทำลายสถิติ
+  const bSeq = stats.bestDaySeq;
+  html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด: " + (bSeq
+    ? "รับงานมาจากโซน " + zoneNameByKey(bSeq.fromZone) +
+      " ได้งานใหม่ที่โซน " + zoneNameByKey(bSeq.toZone) +
+      " ใช้เวลาห่างกัน " + formatGapTh(bSeq.gapMs) +
+      " ณ เวลาที่ได้รับงานใหม่ " + bSeq.hm
+    : "ยังไม่มีสถิติรับงานต่อเนื่องวันนี้");
+
   html += "<br>" + (stats.firstJobTime
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
