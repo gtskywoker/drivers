@@ -54,11 +54,11 @@ const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedat
 const SECRET = "";            // ถ้าตั้งรหัสอ่าน ใส่ที่นี่ (ไม่ใช้ก็ปล่อยว่าง)
 // =============================
 const OFFLINE_MS = 10 * 60 * 1000;  // เกิน 10 นาที = ออฟไลน์
-const MAX_PAIR_M = 250;              // ลดระยะจับคู่ให้แคบลง เพื่อลดโอกาสไปหยิบรหัสคนอื่นตอนอยู่ใกล้กัน
+const MAX_PAIR_M = 3000;             // รัศมีค้นหาเครื่องคนขับตอนจับคู่ครั้งแรก (3 กม.)
 const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
-const DRV_STORAGE_KEY = "drvId_v3";
+const DRV_STORAGE_KEY = "drvId_v5";
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -132,7 +132,6 @@ function buildZonesFromPoints(rawList) {
 
 const ZONES = buildZonesFromPoints(RAW_ZONES);
 
-// เช็กระยะระหว่างจุดศูนย์กลางโซนใน console เพื่อดูว่าโซนไหนใกล้กันเกินไปไหม
 (function logZoneOverlapCheck() {
   for (let i = 0; i < ZONES.length; i++) {
     for (let j = i + 1; j < ZONES.length; j++) {
@@ -162,7 +161,6 @@ function zoneOf(lat, lon) {
   return z ? z.name : "นอกโซนที่กำหนด";
 }
 
-// เวลาปัจจุบันโซนเวลาไทย (Asia/Bangkok) + ตัดรอบวันทำงานตาม DAY_CUTOFF_HOUR
 function bkkParts(nowMs = Date.now()) {
   const d = new Date(nowMs + 7 * 3600 * 1000);
   const cutoffDate = new Date(nowMs + (7 - DAY_CUTOFF_HOUR) * 3600 * 1000);
@@ -178,7 +176,6 @@ function bkkParts(nowMs = Date.now()) {
   };
 }
 
-// วันที่ปัจจุบันตามรอบทำงาน (yyyy-mm-dd) ใช้ตัดรอบยอดงานรายวัน
 function todayKey() {
   return bkkParts().day;
 }
@@ -199,7 +196,7 @@ function formatBkkHm(ms) {
 
 function tsOf(d) {
   let ts = Number(d.ts);
-  if (ts < 1e12) ts *= 1000; // รองรับวินาที/มิลลิวินาที
+  if (ts < 1e12) ts *= 1000;
   return ts;
 }
 
@@ -275,7 +272,7 @@ document.addEventListener("visibilitychange", () => {
     connect();
     load();
   } else {
-    disconnect(); // ปิดหน้าจอ = หยุดรับ ประหยัดแบต
+    disconnect();
   }
 });
 
@@ -294,12 +291,11 @@ function computeStats() {
 
   for (const id in store) {
     const d = store[id];
-    if (!d || d.jobsDay !== today) continue; // นับเฉพาะรอบวันทำงานปัจจุบัน
+    if (!d || d.jobsDay !== today) continue;
     const n = Number(d.jobs) || 0;
     dayTotal += n;
     if (n > maxTotal) maxTotal = n;
 
-    // เวลางานแรกของวัน (ภาพรวมทั้งระบบ)
     const fInfo = formatBkkHm(d.firstJobTs);
     if (fInfo && fInfo.day === today) {
       if (earliestMs === null || fInfo.ms < earliestMs) {
@@ -308,7 +304,6 @@ function computeStats() {
       }
     }
 
-    // เวลางานล่าสุดของวัน (เรียลไทม์ ภาพรวมทั้งระบบ)
     const lInfo = formatBkkHm(d.lastJobTs);
     if (lInfo && lInfo.day === today) {
       if (latestMs === null || lInfo.ms > latestMs) {
@@ -345,7 +340,7 @@ function computeStats() {
   };
 }
 
-// แสดงงานของฉัน + โซนงานออกมากที่สุด/รองลงมา ตามช่วง 1 ชม. ปัจจุบัน + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน + หมายเหตุตัดยอด
+// แสดงงานของฉัน + ในโซนของฉัน + โซนงานออกมากที่สุด/รองลงมา + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
@@ -392,8 +387,6 @@ function load() {
     const data = store || {};
     const now = Date.now();
 
-    // เมื่อปลดล็อกเข้าดูแล้ว ไม่เด้งล็อกกลับไปหน้าจอดำอัตโนมัติระหว่างกำลังดู
-    // เพื่อไม่ให้ขัดจังหวะตอนวิ่งงานหรือช่วงส่งพิกัดเว้นระยะ
     if (!myId || !data[myId]) {
       st.textContent = "รอข้อมูลเครื่อง (" + nowDateTimeTh() + ")";
     }
@@ -415,7 +408,7 @@ function load() {
       if (zz) zz[busy ? "b" : "f"]++;
     }
 
-    for (const z of ZONES) { // วาดเป็นจำนวนต่อโซน ไม่โชว์ตำแหน่งจริง
+    for (const z of ZONES) {
       if (z.f + z.b === 0) continue;
       L.marker([z.lat, z.lon], {
         icon: L.divIcon({
@@ -445,9 +438,8 @@ function nowDateTimeTh() {
   return new Date().toLocaleTimeString("th-TH");
 }
 
-setInterval(load, 5000); // เช็กคนหมดอายุ/เปลี่ยนชั่วโมง/ขึ้นวันใหม่ทุก 5 วินาที (ทำในเครื่อง ไม่ใช้เน็ต)
+setInterval(load, 5000);
 
-// ===== ตำแหน่งของเครื่องที่เปิดดู (ไม่ส่งขึ้น Firebase) =====
 function setMeDot(lat, lon) {
   if (!meDot) {
     meDot = L.circleMarker([lat, lon], {
@@ -485,12 +477,11 @@ function startWatch() {
   if (watching) return;
   watching = true;
   navigator.geolocation.watchPosition(q => {
-    if (q.coords.accuracy > 500) return; // ข้ามค่าที่คลาดเคลื่อนเกิน 500 ม.
+    if (q.coords.accuracy > 500) return;
     onPosition(q);
   }, () => {}, {enableHighAccuracy: true, maximumAge: 15000});
 }
 
-// ===== จับคู่เครื่องที่เปิดเว็บกับเครื่องคนขับ (ต้องมีแอปติดตามส่งพิกัดอยู่) =====
 function finishUnlock() {
   unlocked = true;
   document.getElementById("gate").style.display = "none";
@@ -505,7 +496,6 @@ function tryPair() {
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
-  // เคยจับคู่ไว้แล้ว: ต้องยังมีข้อมูลของเครื่องนั้นและยังเปิด trackcar อยู่
   if (myId && store[myId]) {
     if (isTrackcarActive(store[myId], now)) {
       finishUnlock();
@@ -520,15 +510,18 @@ function tryPair() {
     return;
   }
 
+  // รวบรวมเครื่องที่อยู่ในรัศมี MAX_PAIR_M แล้วเรียงจาก "ใกล้ตัวเรามากที่สุด" ก่อน
   const near = [];
   for (const id in store) {
     const d = store[id];
     if (!isTrackcarActive(d, now)) continue;
-    if (distM(myPos.lat, myPos.lon, d.lat, d.lon) <= MAX_PAIR_M) near.push(id);
+    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
+    if (dist <= MAX_PAIR_M) near.push({id: id, dist: dist});
   }
 
   if (near.length >= 1) {
-    myId = near[0];
+    near.sort((a, b) => a.dist - b.dist);
+    myId = near[0].id;
     try { localStorage.setItem(DRV_STORAGE_KEY, myId); } catch (e) {}
     finishUnlock();
   } else {
