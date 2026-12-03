@@ -239,6 +239,7 @@ let stats = {
   dayTotal: 0,
   zoneMax: {},
   hourTopZones: [],
+  myTopZone: null,
   firstJobTime: null,
   lastJobTime: null
 };
@@ -371,6 +372,20 @@ function computeStats() {
       hourZoneSum[k] = (hourZoneSum[k] || 0) + (Number(hMap[k]) || 0);
     }
   }
+
+  let myTopZone = null;
+  const curDriver = myId ? store[myId] : null;
+  if (curDriver && curDriver.jobsDay === today && curDriver.jz && typeof curDriver.jz === "object") {
+    let bestCnt = 0;
+    for (const z of ZONES) {
+      const c = Number(curDriver.jz[z.k]) || 0;
+      if (c > bestCnt) {
+        bestCnt = c;
+        myTopZone = { name: z.name, count: c };
+      }
+    }
+  }
+
   const hourTopZones = ZONES
     .map(z => ({name: z.name, count: hourZoneSum[z.k] || 0}))
     .filter(x => x.count > 0)
@@ -384,12 +399,13 @@ function computeStats() {
     dayTotal: dayTotal,
     zoneMax: zoneMax,
     hourTopZones: hourTopZones,
+    myTopZone: myTopZone,
     firstJobTime: firstJobTime,
     lastJobTime: lastJobTime
   };
 }
 
-// แสดงงานของฉัน + ในโซนของฉัน + โซนงานออกมากที่สุด/รองลงมา + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
+// แสดงงานของฉัน + คุณอยู่ในโซน + โซนที่คุณได้งานเยอะสุด + โซนงานออกมากที่สุด/รองลงมา + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked || !myId) { el.style.display = "none"; return; }
@@ -402,9 +418,13 @@ function renderMine() {
   if (z) {
     const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
     const zMax = stats.zoneMax[z.k] || 0;
-    html += "<br>ในโซน " + z.name + ": " + zMine + " งาน · " +
+    html += "<br>คุณอยู่ในโซน " + z.name + ": " + zMine + " งาน · " +
       (zMax > 0 ? Math.round(zMine / zMax * 100) + "%" : "ยังไม่มีใครได้งาน");
   }
+  html += "<br>โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
+    ? stats.myTopZone.name + " (" + stats.myTopZone.count + " งาน · " +
+      (mine > 0 ? Math.round(stats.myTopZone.count / mine * 100) + "%" : "0%") + ")"
+    : "ยังไม่มี");
   const tz = stats.hourTopZones || [];
   html += "<br>งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
