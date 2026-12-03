@@ -25,19 +25,9 @@
         align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
   #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#a1a1aa;max-width:320px;line-height:1.5}
   #gate button{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#16a34a;color:#fff;cursor:pointer}
-  #info{position:absolute;z-index:1000;top:62px;left:8px;right:8px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
-  #me,#mine{pointer-events:auto;background:#ffffffe6;backdrop-filter:blur(4px);border-radius:9px;box-shadow:0 1px 6px rgba(0,0,0,.16)}
-  #me{font-size:11.5px;padding:3px 8px;color:#18181b;font-weight:500}
-  #mine{font-size:11.5px;font-weight:600;line-height:1.38;padding:5px 8px;max-width:380px;width:fit-content;color:#18181b}
-  .mine-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
-  .mine-title{font-size:11px;color:#3f3f46;font-weight:600}
-  .mine-toggle{border:0;background:#e4e4e7;color:#18181b;border-radius:6px;padding:1px 6px;font:600 10.5px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer}
-  .mine-row{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mine-sub{font-size:10.5px;font-weight:400;color:#52525b;margin-top:2px;line-height:1.25}
-  @media (max-width:420px){
-    .mine-row{white-space:normal;line-height:1.32;margin-bottom:1px}
-    #mine{max-width:calc(100vw - 16px)}
-  }
+  #info{position:absolute;z-index:1000;top:60px;left:8px;right:8px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+  #me,#mine{pointer-events:auto;font-size:11.5px;background:#ffffffea;padding:4px 8px;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.15);color:#18181b}
+  #mine{font-weight:600;line-height:1.35;max-width:calc(100vw - 16px)}
 </style>
 </head>
 <body>
@@ -75,7 +65,7 @@ const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงา�
 const DRV_STORAGE_KEY = "drvId_v6";
 const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
 
-const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.645, 99.935], [9.815, 100.095]], {padding: [20, 20]}); // เกาะพะงัน
+const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: "© OpenStreetMap"
@@ -248,7 +238,6 @@ function isTrackcarActive(d, now) {
 let fitted = false;
 let unlocked = false;
 let gotData = false;
-let mineCollapsed = false;
 let store = {}, es = null;
 let myPos = null;
 let meDot = null;
@@ -490,68 +479,58 @@ function renderMine() {
   const isToday = !!(d && d.jobsDay === stats.today);
   const mine = isToday ? (Number(d.jobs) || 0) : 0;
   const pct = stats.maxTotal > 0 ? Math.round(mine / stats.maxTotal * 100) : 0;
+  let html = "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%";
   const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
-  const zMine = (z && isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
-  const zMax = z ? (stats.zoneMax[z.k] || 0) : 0;
-  const zPct = zMax > 0 ? Math.round(zMine / zMax * 100) + "%" : "0%";
+  if (z) {
+    const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
+    const zMax = stats.zoneMax[z.k] || 0;
+    html += "<br>คุณอยู่ในโซน " + z.name + ": " + zMine + " งาน · " +
+      (zMax > 0 ? Math.round(zMine / zMax * 100) + "%" : "ยังไม่มีใครได้งาน");
+  }
+  html += "<br>โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
+    ? stats.myTopZone.name + " (" + stats.myTopZone.count + " งาน · " +
+      (mine > 0 ? Math.round(stats.myTopZone.count / mine * 100) + "%" : "0%") + ")"
+    : "ยังไม่มี");
   const tz = stats.hourTopZones || [];
+  html += "<br>งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
+    ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
+    : "ยังไม่มีงานในช่วงนี้");
 
   const lSeq = stats.latestSeq;
-  const line1 = lSeq
-    ? "ต่อเนื่องล่าสุด: " + zoneNameByKey(lSeq.fromZone) + " → " + zoneNameByKey(lSeq.toZone) +
-      " · ห่าง " + formatGapTh(lSeq.gapMs) + " · เวลา " + lSeq.hm
-    : "ต่อเนื่องล่าสุด: ยังไม่มีข้อมูลวันนี้";
+  html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด: " + (lSeq
+    ? "รับงานมาจากโซน " + zoneNameByKey(lSeq.fromZone) +
+      " ได้งานใหม่ที่โซน " + zoneNameByKey(lSeq.toZone) +
+      " ใช้เวลาห่างกัน " + formatGapTh(lSeq.gapMs) +
+      " ได้งานใหม่เวลา " + lSeq.hm
+    : "ยังไม่มีข้อมูลรับงานต่อเนื่องวันนี้");
 
-  const zSeq = z ? bestSeqForZone(z.k) : null;
-  const line2 = z
-    ? (zSeq
-        ? "โซน " + z.name + " เร็วสุด: " + zoneNameByKey(zSeq.fromZone) + " → " + zoneNameByKey(zSeq.toZone) +
-          " · ห่าง " + formatGapTh(zSeq.gapMs) + " · เวลา " + zSeq.hm
-        : "โซน " + z.name + " เร็วสุด: ยังไม่มีสถิติวันนี้")
-    : "โซนปัจจุบันเร็วสุด: นอกโซนที่กำหนด";
+  if (z) {
+    const zSeq = bestSeqForZone(z.k);
+    html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด (โซน " + z.name + "): " + (zSeq
+      ? "รับงานมาจากโซน " + zoneNameByKey(zSeq.fromZone) +
+        " ได้งานใหม่ที่โซน " + zoneNameByKey(zSeq.toZone) +
+        " ใช้เวลาห่างกัน " + formatGapTh(zSeq.gapMs) +
+        " เวลาได้งานใหม่เวลา " + zSeq.hm
+      : "ยังไม่มีสถิติในโซนนี้วันนี้");
+  } else {
+    html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด (นอกโซนที่กำหนด): ยังไม่ได้อยู่ในโซนที่กำหนด";
+  }
 
   const bSeq = stats.bestDaySeq;
-  const line3 = bSeq
-    ? "เร็วสุดทั้งวัน: " + zoneNameByKey(bSeq.fromZone) + " → " + zoneNameByKey(bSeq.toZone) +
-      " · ห่าง " + formatGapTh(bSeq.gapMs) + " · เวลา " + bSeq.hm
-    : "เร็วสุดทั้งวัน: ยังไม่มีสถิติวันนี้";
+  html += "<br>ระยะการรับงานต่อเนื่องเร็วสุด: " + (bSeq
+    ? "รับงานมาจากโซน " + zoneNameByKey(bSeq.fromZone) +
+      " ได้งานใหม่ที่โซน " + zoneNameByKey(bSeq.toZone) +
+      " ใช้เวลาห่างกัน " + formatGapTh(bSeq.gapMs) +
+      " ณ เวลาที่ได้รับงานใหม่ " + bSeq.hm
+    : "ยังไม่มีสถิติรับงานต่อเนื่องวันนี้");
 
-  const topStr = tz.length
-    ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + "(" + x.count + ")").join(" ")
-    : "ไม่มี";
-  const timeStr = stats.firstJobTime
-    ? "แรก " + stats.firstJobTime + " · ล่าสุด " + stats.lastJobTime
-    : "แรก - · ล่าสุด -";
-
-  let html = `<div class="mine-hd">` +
-    `<span class="mine-title">คุณ ${mine} งาน (${pct}%) · รวมวัน ${stats.dayTotal}</span>` +
-    `<button type="button" class="mine-toggle" id="toggleMineBtn">${mineCollapsed ? "ดูเพิ่ม" : "พับ"}</button>` +
-    `</div>`;
-
-  if (!mineCollapsed) {
-    html += `<div class="mine-row">${line1}</div>`;
-    html += `<div class="mine-row">${line2}</div>`;
-    html += `<div class="mine-row">${line3}</div>`;
-    if (z) {
-      html += `<div class="mine-row">โซน ${z.name}: ${zMine} งาน (${zPct}) · ฮิตสุด (${stats.slotLabel}): ${topStr}</div>`;
-    } else {
-      html += `<div class="mine-row">ฮิตสุด (${stats.slotLabel}): ${topStr}</div>`;
-    }
-    html += `<div class="mine-row">${timeStr}` +
-      (stats.myTopZone ? ` · ถนัด ${stats.myTopZone.name}(${stats.myTopZone.count})` : "") +
-      `</div>`;
-    html += `<div class="mine-sub">ตัดยอด 05.00 น. · ไม่ตรงกดรีเฟรสข้อมูล</div>`;
-  }
-
+  html += "<br>" + (stats.firstJobTime
+    ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
+    : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
+  html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
+  html += "<br><span style='font-size:10.5px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
   el.innerHTML = html;
   el.style.display = "block";
-  const btn = document.getElementById("toggleMineBtn");
-  if (btn) {
-    btn.onclick = () => {
-      mineCollapsed = !mineCollapsed;
-      renderMine();
-    };
-  }
 }
 
 function lockToGate(msg) {
