@@ -35,7 +35,7 @@
 <div id="bar">
   <div class="pill" id="free"><span>ว่าง</span><b id="nf">0</b></div>
   <div class="pill" id="busy"><span>รับงานอยู่</span><b id="nb">0</b></div>
-  <button id="switchBtn" type="button" style="display:none">สุ่มรหัสใหม่</button>
+  <button id="switchBtn" type="button" style="display:none">รีเฟรสข้อมูล</button>
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 <div id="gate">
@@ -369,7 +369,7 @@ function renderMine() {
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
   html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
-  html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น.</span>";
+  html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
   el.innerHTML = html;
   el.style.display = "block";
 }
