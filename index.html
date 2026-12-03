@@ -505,12 +505,10 @@ function renderMine() {
   const zSeq = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
   html += "<br>" + (z
     ? (zSeq
-        ? "รับงานมาจากโซน " + zoneNameByKey(zSeq.fromZone) +
-          " ได้งานใหม่ที่โซน " + zoneNameByKey(zSeq.toZone) +
-          " ใช้เวลาห่างกัน " + formatGapTh(zSeq.gapMs) +
-          " เวลาได้งานใหม่เวลา " + zSeq.hm
-        : "โซน " + z.name + ": ยังไม่มีสถิติรับงานต่อเนื่องวันนี้")
-    : "นอกโซนที่กำหนด: ยังไม่มีสถิติรับงานต่อเนื่อง");
+        ? "ได้งานในโซน" + z.name + "ต่อเนื่อง · มาจาก" + zoneNameByKey(zSeq.fromZone) +
+          " ไวสุด " + formatGapTh(zSeq.gapMs) + " (เวลา " + zSeq.hm + ")"
+        : "โซน" + z.name + " · ยังไม่มีสถิติได้งานต่อเนื่องวันนี้")
+    : "นอกโซนที่กำหนด · ยังไม่มีสถิติได้งานต่อเนื่อง");
 
   html += "<br>" + (stats.firstJobTime
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
