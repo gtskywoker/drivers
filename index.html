@@ -54,11 +54,11 @@ const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedat
 const SECRET = "";            // ถ้าตั้งรหัสอ่าน ใส่ที่นี่ (ไม่ใช้ก็ปล่อยว่าง)
 // =============================
 const OFFLINE_MS = 10 * 60 * 1000;  // เกิน 10 นาที = ออฟไลน์
-const MAX_PAIR_M = 1000;             // เครื่องคนขับที่อยู่ห่างตำแหน่งเราไม่เกินนี้ ถือว่าเป็นเครื่องเรา
+const MAX_PAIR_M = 250;              // ลดระยะจับคู่ให้แคบลง เพื่อลดโอกาสไปหยิบรหัสคนอื่นตอนอยู่ใกล้กัน
 const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
-const DRV_STORAGE_KEY = "drvId_v2";
+const DRV_STORAGE_KEY = "drvId_v3";
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -392,10 +392,10 @@ function load() {
     const data = store || {};
     const now = Date.now();
 
-    if (!myId || !isTrackcarActive(data[myId], now)) {
-      lockToGate("ตรวจพบว่า Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง");
-      st.textContent = "Trackcar ปิดอยู่";
-      return;
+    // เมื่อปลดล็อกเข้าดูแล้ว ไม่เด้งล็อกกลับไปหน้าจอดำอัตโนมัติระหว่างกำลังดู
+    // เพื่อไม่ให้ขัดจังหวะตอนวิ่งงานหรือช่วงส่งพิกัดเว้นระยะ
+    if (!myId || !data[myId]) {
+      st.textContent = "รอข้อมูลเครื่อง (" + nowDateTimeTh() + ")";
     }
 
     layer.clearLayers();
@@ -434,10 +434,15 @@ function load() {
     }
     computeStats();
     renderMine();
-    st.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH");
+    const activeOk = myId && isTrackcarActive(data[myId], now);
+    st.textContent = (activeOk ? "อัปเดต " : "อัปเดต (รอกำลังส่งพิกัด) ") + new Date().toLocaleTimeString("th-TH");
   } catch (e) {
     st.textContent = "โหลดไม่ได้ ตรวจสอบ DB_URL";
   }
+}
+
+function nowDateTimeTh() {
+  return new Date().toLocaleTimeString("th-TH");
 }
 
 setInterval(load, 5000); // เช็กคนหมดอายุ/เปลี่ยนชั่วโมง/ขึ้นวันใหม่ทุก 5 วินาที (ทำในเครื่อง ไม่ใช้เน็ต)
