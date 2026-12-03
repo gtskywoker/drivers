@@ -29,6 +29,8 @@
   #info{position:absolute;z-index:1000;top:80px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 20px)}
   #me,#mine{font-size:13px;background:#fffd;padding:3px 9px;border-radius:8px}
   #mine{font-weight:600;line-height:1.5}
+  .my-st-free{color:#16a34a;font-weight:700}
+  .my-st-busy{color:#dc2626;font-weight:700}
 </style>
 </head>
 <body>
@@ -460,7 +462,11 @@ function renderMine() {
     const isToday = !!(d && d.jobsDay === stats.today);
     const mine = isToday ? (Number(d.jobs) || 0) : 0;
     const pct = stats.maxTotal > 0 ? Math.round(mine / stats.maxTotal * 100) : 0;
-    html += "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%";
+    const isBusy = d && d.status === "busy";
+    const stBadge = isBusy
+      ? "<span class='my-st-busy'>รับงานอยู่</span>"
+      : "<span class='my-st-free'>ว่าง</span>";
+    html += "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "% · " + stBadge;
     if (z) {
       const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
       const zMax = stats.zoneMax[z.k] || 0;
