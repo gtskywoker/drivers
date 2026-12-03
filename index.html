@@ -58,6 +58,7 @@ const MAX_PAIR_M = 1000;             // เครื่องคนขับท�
 const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
+const DRV_STORAGE_KEY = "drvId_v2";
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -217,7 +218,7 @@ let myPos = null;
 let meDot = null;
 let watching = false;
 let myId = null;
-try { myId = localStorage.getItem("drvId"); } catch (e) {}
+try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 let stats = {
   today: todayKey(),
   hh: bkkParts().hh,
@@ -523,7 +524,7 @@ function tryPair() {
 
   if (near.length >= 1) {
     myId = near[0];
-    try { localStorage.setItem("drvId", myId); } catch (e) {}
+    try { localStorage.setItem(DRV_STORAGE_KEY, myId); } catch (e) {}
     finishUnlock();
   } else {
     err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
