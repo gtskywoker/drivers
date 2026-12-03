@@ -1,5 +1,3 @@
-html เดิม
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -17,6 +15,7 @@ html เดิม
   #free{background:#16a34a}#busy{background:#ea7a0c}
   #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:10px 12px;background:#27272a;color:#fff;
               font:600 13px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+  #switchBtn:disabled{opacity:.6}
   #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#fffc;padding:3px 8px;border-radius:8px}
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#16a34a;box-shadow:0 2px 8px rgba(0,0,0,.3)}
@@ -59,13 +58,15 @@ const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedat
 const SECRET = "";            // ถ้าตั้งรหัสอ่าน ใส่ที่นี่ (ไม่ใช้ก็ปล่อยว่าง)
 // =============================
 const OFFLINE_MS = 15 * 60 * 1000;  // เกิน 15 นาที = ออฟไลน์
-const NEAR_PAIR_M = 250;             // ด่าน 1: หาระยะใกล้ก่อน (250 ม.)
-const FAR_PAIR_M = 20000;            // ด่าน 2: ไม่เจอในระยะใกล้ค่อยขยายไปถึง (20,000 ม.)
 const PAIR_FRESH_MS = 5 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
-const MAX_PAIR_ACC_M = 200;         // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
-const DRV_STORAGE_KEY = "drvId_v6";
+const DRV_STORAGE_KEY = "drvId_v7"; // เปลี่ยนจาก v6 -> ล้างรหัสเก่าที่อาจจับคู่ผิดไว้
 const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
+
+// ===== ยืนยันเครื่อง (ไม่ให้เห็นงานของคนอื่น) =====
+const SOLO_RADIUS_M = 60;   // เครื่อง Trackcar ต้องอยู่ห่างมือถือไม่เกินนี้
+const SOLO_CLEAR_M = 300;   // และต้องไม่มีเครื่องอื่นในระยะนี้
+const SOLO_MAX_ACC_M = 50;  // GPS มือถือต้องแม่นกว่านี้ถึงจะยืนยัน
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -230,8 +231,8 @@ let store = {}, es = null;
 let myPos = null;
 let meDot = null;
 let watching = false;
-let excludedId = null;
 let myId = null;
+let pairHint = null; // ข้อความแนะนำตอนยังยืนยันเครื่องไม่ได้
 try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 let stats = {
   today: todayKey(),
@@ -407,26 +408,34 @@ function computeStats() {
   };
 }
 
-// แสดงงานของฉัน + คุณอยู่ในโซน + โซนที่คุณได้งานเยอะสุด + โซนงานออกมากที่สุด/รองลงมา + เวลางานแรก/ล่าสุด + งานรวมทั้งวัน
+// แสดงงานของฉัน (เฉพาะเมื่อยืนยันเครื่องแล้ว) + ข้อมูลรวมที่ทุกคนเห็นเหมือนกัน
 function renderMine() {
   const el = document.getElementById("mine");
-  if (!unlocked || !myId) { el.style.display = "none"; return; }
-  const d = store[myId];
-  const isToday = !!(d && d.jobsDay === stats.today);
-  const mine = isToday ? (Number(d.jobs) || 0) : 0;
-  const pct = stats.maxTotal > 0 ? Math.round(mine / stats.maxTotal * 100) : 0;
-  let html = "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%";
-  const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
-  if (z) {
-    const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
-    const zMax = stats.zoneMax[z.k] || 0;
-    html += "<br>คุณอยู่ในโซน " + z.name + ": " + zMine + " งาน · " +
-      (zMax > 0 ? Math.round(zMine / zMax * 100) + "%" : "ยังไม่มีใครได้งาน");
+  if (!unlocked) { el.style.display = "none"; return; }
+  let html = "";
+
+  if (myId) {
+    const d = store[myId];
+    const isToday = !!(d && d.jobsDay === stats.today);
+    const mine = isToday ? (Number(d.jobs) || 0) : 0;
+    const pct = stats.maxTotal > 0 ? Math.round(mine / stats.maxTotal * 100) : 0;
+    html += "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%";
+    const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
+    if (z) {
+      const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
+      const zMax = stats.zoneMax[z.k] || 0;
+      html += "<br>คุณอยู่ในโซน " + z.name + ": " + zMine + " งาน · " +
+        (zMax > 0 ? Math.round(zMine / zMax * 100) + "%" : "ยังไม่มีใครได้งาน");
+    }
+    html += "<br>โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
+      ? stats.myTopZone.name + " (" + stats.myTopZone.count + " งาน · " +
+        (mine > 0 ? Math.round(stats.myTopZone.count / mine * 100) + "%" : "0%") + ")"
+      : "ยังไม่มี");
+  } else {
+    html += "<span style='color:#b45309'>🔒 ยังไม่แสดงงานของคุณ</span><br>" +
+      "<span style='font-weight:400'>" + (pairHint || "กำลังตรวจสอบเครื่องของคุณ…") + "</span>";
   }
-  html += "<br>โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
-    ? stats.myTopZone.name + " (" + stats.myTopZone.count + " งาน · " +
-      (mine > 0 ? Math.round(stats.myTopZone.count / mine * 100) + "%" : "0%") + ")"
-    : "ยังไม่มี");
+
   const tz = stats.hourTopZones || [];
   html += "<br>งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
@@ -435,7 +444,7 @@ function renderMine() {
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
   html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
-  html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
+  html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น.</span>";
   el.innerHTML = html;
   el.style.display = "block";
 }
@@ -459,7 +468,9 @@ function load() {
     const data = store || {};
     const now = Date.now();
 
-    if (!myId || !isTrackcarActive(data[myId], now)) {
+    // ยังไม่ยืนยันเครื่อง -> ลองยืนยันอัตโนมัติ (ไม่แสดงงานของใครจนกว่าจะแน่ใจ)
+    if (!myId) autoConfirm(now);
+    if (myId && !isTrackcarActive(data[myId], now)) {
       lockToGate("ตรวจพบว่า Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
       st.textContent = "Trackcar ปิดอยู่";
       return;
@@ -552,10 +563,47 @@ function startWatch() {
   }, () => {}, {enableHighAccuracy: true, maximumAge: 10000});
 }
 
-function saveMyIdAndUnlock(id) {
+// ============================================================
+// ยืนยันเครื่องแบบไม่ให้เห็นงานของคนอื่น
+// - ยืนยันได้เฉพาะตอน "มีเครื่องเดียวใกล้มือถือ" (≤60 ม. และไม่มีคันอื่นใน 300 ม.)
+// - ยืนยันได้แล้วจำไว้ในเครื่อง ครั้งต่อไปนั่งรวมกลุ่มก็เห็นของตัวเองทันที
+// ============================================================
+function setMyId(id) {
   myId = id;
-  excludedId = null;
-  try { localStorage.setItem(DRV_STORAGE_KEY, myId); } catch (e) {}
+  try { localStorage.setItem(DRV_STORAGE_KEY, id); } catch (e) {}
+}
+
+function checkSolo(now) {
+  if (!myPos) return {state: "gps"};
+  const near = [];
+  let anyActive = false;
+  for (const id in store) {
+    const d = store[id];
+    if (!isTrackcarActive(d, now)) continue;
+    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
+    if (dist <= 2000) anyActive = true;
+    if (dist <= SOLO_CLEAR_M) near.push({id: id, dist: dist});
+  }
+  if (!anyActive) return {state: "none"};
+  if (lastAcc === null || lastAcc > SOLO_MAX_ACC_M) return {state: "gps"};
+  if (near.length === 1 && near[0].dist <= SOLO_RADIUS_M) return {state: "solo", id: near[0].id};
+  if (near.length > 1) return {state: "crowd", n: near.length};
+  return {state: "far"};
+}
+
+function hintFor(r) {
+  if (r.state === "crowd") return "มีรถจอดใกล้คุณ " + r.n + " คัน ระบบยังแยกไม่ได้ว่าคันไหนของคุณ<br>👉 ขับออกจากกลุ่มแล้วกด «รีเฟรสข้อมูล» (หรือรอ ระบบเช็กให้เอง)";
+  if (r.state === "gps") return "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
+  return "ยังหาเครื่องของคุณไม่เจอ ตรวจว่าเปิด Trackcar แล้วกด «รีเฟรสข้อมูล»";
+}
+
+function autoConfirm(now) {
+  const r = checkSolo(now);
+  if (r.state === "solo") { setMyId(r.id); pairHint = null; }
+  else pairHint = hintFor(r);
+}
+
+function unlockView() {
   unlocked = true;
   document.getElementById("gate").style.display = "none";
   document.getElementById("gerr").textContent = "";
@@ -565,73 +613,49 @@ function saveMyIdAndUnlock(id) {
   load();
 }
 
-function findNextDriver(now) {
-  const getPool = maxDistM => {
-    const list = [];
-    for (const id in store) {
-      if (excludedId && id === excludedId) continue;
-      const d = store[id];
-      if (!isTrackcarActive(d, now)) continue;
-      const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
-      if (dist <= maxDistM) list.push({id: id, dist: dist});
-    }
-    list.sort((a, b) => a.dist - b.dist);
-    return list;
-  };
-  const near = getPool(NEAR_PAIR_M);
-  if (near.length) return near[0].id;
-  const far = getPool(FAR_PAIR_M);
-  if (far.length) return far[0].id;
-  return null;
-}
-
 function tryPair() {
   const err = document.getElementById("gerr");
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
-  if (myId && store[myId]) {
-    if (isTrackcarActive(store[myId], now)) {
-      saveMyIdAndUnlock(myId);
-    } else {
-      err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
-    }
+  // เคยยืนยันแล้ว -> เข้าได้เลย
+  if (myId) {
+    if (isTrackcarActive(store[myId], now)) unlockView();
+    else err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
     return;
   }
 
-  if (lastAcc !== null && lastAcc > MAX_PAIR_ACC_M) {
-    err.textContent = "สัญญาณ GPS ยังไม่แม่น (±" + Math.round(lastAcc) + " ม.) รอสักครู่แล้วกดลองอีกครั้ง" + REFRESH_HINT;
-    return;
-  }
-
-  const matchedId = findNextDriver(now);
-  if (matchedId) {
-    saveMyIdAndUnlock(matchedId);
-  } else {
+  const r = checkSolo(now);
+  if (r.state === "none") {
     err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
+    return;
   }
+  if (r.state === "solo") { setMyId(r.id); pairHint = null; }
+  else pairHint = hintFor(r);
+  unlockView(); // เข้าหน้าแผนที่ได้ แต่ถ้ายังไม่ยืนยันจะไม่แสดงงานส่วนตัว
 }
 
+// ปุ่ม "รีเฟรสข้อมูล": อ่าน GPS ใหม่ + ดึงข้อมูลใหม่ ไม่สลับไปเครื่องคนอื่นตอนนั่งรวมกลุ่ม
 document.getElementById("switchBtn").onclick = () => {
-  excludedId = myId;
-  myId = null;
-  try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
-  const now = Date.now();
-  if (myPos && gotData) {
-    const nextId = findNextDriver(now);
-    if (nextId) {
-      saveMyIdAndUnlock(nextId);
+  const btn = document.getElementById("switchBtn");
+  btn.disabled = true;
+  btn.textContent = "กำลังเช็ก…";
+  const done = () => { btn.disabled = false; btn.textContent = "รีเฟรสข้อมูล"; };
+  if (!navigator.geolocation) { done(); return; }
+  navigator.geolocation.getCurrentPosition(p => {
+    onPosition(p);
+    fetchSnapshot().then(() => {
+      const now = Date.now();
+      const r = checkSolo(now);
+      // เครื่องที่จำไว้ยังอยู่ใกล้มือถือ -> ไม่เปลี่ยน
+      const mineNear = myId && store[myId] && isTrackcarActive(store[myId], now) &&
+        distM(myPos.lat, myPos.lon, store[myId].lat, store[myId].lon) <= SOLO_CLEAR_M;
+      if (r.state === "solo" && !mineNear) { setMyId(r.id); pairHint = null; }
+      else if (!myId) pairHint = hintFor(r);
+      done();
       load();
-      return;
-    }
-  }
-  unlocked = false;
-  layer.clearLayers();
-  document.getElementById("switchBtn").style.display = "none";
-  document.getElementById("me").style.display = "none";
-  document.getElementById("mine").style.display = "none";
-  document.getElementById("gate").style.display = "flex";
-  document.getElementById("gerr").textContent = "กำลังค้นหารหัสเครื่องถัดไป กดแชร์ตำแหน่งเพื่อลองใหม่" + REFRESH_HINT;
+    });
+  }, () => done(), {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
 };
 
 document.getElementById("gobtn").onclick = () => {
