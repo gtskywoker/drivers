@@ -63,6 +63,7 @@ const PAIR_FRESH_MS = 3 * 60 * 1000; // ใช้จับคู่เฉพา�
 const MAX_PAIR_ACC_M = 80;          // GPS ของเครื่องที่เปิดเว็บต้องแม่นกว่านี้ถึงจะจับคู่
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
 const DRV_STORAGE_KEY = "drvId_v6";
+const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
 
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}).fitBounds([[9.66, 99.94], [9.81, 100.09]], {padding: [24, 24]}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -403,7 +404,7 @@ function load() {
     const now = Date.now();
 
     if (!myId || !isTrackcarActive(data[myId], now)) {
-      lockToGate("ตรวจพบว่า Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง");
+      lockToGate("ตรวจพบว่า Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
       st.textContent = "Trackcar ปิดอยู่";
       return;
     }
@@ -536,13 +537,13 @@ function tryPair() {
     if (isTrackcarActive(store[myId], now)) {
       saveMyIdAndUnlock(myId);
     } else {
-      err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
+      err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
     }
     return;
   }
 
   if (lastAcc !== null && lastAcc > MAX_PAIR_ACC_M) {
-    err.textContent = "สัญญาณ GPS ยังไม่แม่น (±" + Math.round(lastAcc) + " ม.) รอสักครู่แล้วกดลองอีกครั้ง";
+    err.textContent = "สัญญาณ GPS ยังไม่แม่น (±" + Math.round(lastAcc) + " ม.) รอสักครู่แล้วกดลองอีกครั้ง" + REFRESH_HINT;
     return;
   }
 
@@ -550,7 +551,7 @@ function tryPair() {
   if (matchedId) {
     saveMyIdAndUnlock(matchedId);
   } else {
-    err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง";
+    err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
   }
 }
 
@@ -573,7 +574,7 @@ document.getElementById("switchBtn").onclick = () => {
   document.getElementById("me").style.display = "none";
   document.getElementById("mine").style.display = "none";
   document.getElementById("gate").style.display = "flex";
-  document.getElementById("gerr").textContent = "กำลังค้นหารหัสเครื่องถัดไป กดแชร์ตำแหน่งเพื่อลองใหม่";
+  document.getElementById("gerr").textContent = "กำลังค้นหารหัสเครื่องถัดไป กดแชร์ตำแหน่งเพื่อลองใหม่" + REFRESH_HINT;
 };
 
 document.getElementById("gobtn").onclick = () => {
@@ -591,13 +592,13 @@ document.getElementById("gobtn").onclick = () => {
       if (gotData) {
         tryPair();
       } else {
-        err.textContent = "กำลังตรวจสอบสถานะ Trackcar…";
+        err.textContent = "กำลังตรวจสอบสถานะ Trackcar…" + REFRESH_HINT;
         setTimeout(() => {
-          if (!unlocked && !gotData) err.textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง";
+          if (!unlocked && !gotData) err.textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง" + REFRESH_HINT;
         }, 10000);
       }
     },
-    () => { err.textContent = "ต้องอนุญาตตำแหน่งจึงจะเข้าดูได้ ตรวจสอบการตั้งค่าเบราว์เซอร์แล้วลองใหม่"; },
+    () => { err.textContent = "ต้องอนุญาตตำแหน่งจึงจะเข้าดูได้ ตรวจสอบการตั้งค่าเบราว์เซอร์แล้วลองใหม่" + REFRESH_HINT; },
     {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}
   );
 };
