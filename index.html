@@ -403,6 +403,7 @@ let stats = {
   zoneMax: {},
   zoneBestSeqMap: {},
   zoneLatestSeqMap: {},
+  islandBestGapMs: null,
   hourTopZones: [],
   myTopZone: null,
   firstJobTime: null,
@@ -584,6 +585,14 @@ function computeStats() {
     }
   }
 
+  let islandBestGapMs = null;
+  for (const zk in zoneBestSeqMap) {
+    const g = zoneBestSeqMap[zk] && zoneBestSeqMap[zk].gapMs;
+    if (typeof g === "number" && g >= MIN_SEQ_GAP_MS) {
+      if (islandBestGapMs === null || g < islandBestGapMs) islandBestGapMs = g;
+    }
+  }
+
   let myTopZone = null;
   const curDriver = myId ? store[myId] : null;
   if (curDriver && curDriver.jobsDay === today && curDriver.jz && typeof curDriver.jz === "object") {
@@ -611,6 +620,7 @@ function computeStats() {
     zoneMax: zoneMax,
     zoneBestSeqMap: zoneBestSeqMap,
     zoneLatestSeqMap: zoneLatestSeqMap,
+    islandBestGapMs: islandBestGapMs,
     hourTopZones: hourTopZones,
     myTopZone: myTopZone,
     firstJobTime: firstJobTime,
@@ -659,13 +669,24 @@ function renderMine() {
   const zBest = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
   const zLatest = z ? (stats.zoneLatestSeqMap[z.k] || null) : null;
   if (z) {
+    const speedPct = (zBest && typeof stats.islandBestGapMs === "number" && zBest.gapMs > 0)
+      ? Math.round(stats.islandBestGapMs / zBest.gapMs * 100)
+      : null;
     const bestLine = zBest
       ? "เร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
-        " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
+        " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm +
+        (speedPct !== null ? " · " + speedPct + "% ของโซนเร็วสุด" : "")
       : "เร็วสุด: " + z.name + " · ยังไม่มีสถิติวันนี้";
+    const isSameAsBest = !!(
+      zBest && zLatest &&
+      (zLatest.toZone || z.k) === (zBest.toZone || z.k) &&
+      zLatest.gapMs === zBest.gapMs &&
+      zLatest.hm === zBest.hm
+    );
     const latestLine = zLatest
       ? "งานล่าสุด: " + zoneNameByKey(zLatest.toZone || z.k) +
-        " รองานใหม่ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm
+        " รองานใหม่ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
+        (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
       : "งานล่าสุด: ยังไม่มี";
     html += "<br>" + bestLine + "<br>" + latestLine;
   } else {
