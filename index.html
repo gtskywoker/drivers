@@ -9,10 +9,9 @@
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
   #map{position:absolute;inset:0}
   #bar{position:absolute;z-index:1000;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}
-  .pill{pointer-events:auto;flex:1;max-width:170px;min-width:0;padding:10px 12px;border-radius:14px;color:#fff;font-weight:600;
-        box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-  .pill b{font-size:26px;flex-shrink:0}
-  #freeLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  .pill{pointer-events:auto;flex:1;max-width:160px;padding:10px 14px;border-radius:14px;color:#fff;font-weight:600;
+        box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;justify-content:space-between;align-items:baseline}
+  .pill b{font-size:26px}
   #free{background:#16a34a}#busy{background:#ea7a0c}
   #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:10px 12px;background:#27272a;color:#fff;
               font:600 13px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
@@ -37,7 +36,7 @@
 <body>
 <div id="map"></div>
 <div id="bar">
-  <div class="pill" id="free"><span id="freeLabel">ว่าง</span><b id="nf">0</b></div>
+  <div class="pill" id="free"><span>ว่าง</span><b id="nf">0</b></div>
   <div class="pill" id="busy"><span>รับงานอยู่</span><b id="nb">0</b></div>
   <button id="switchBtn" type="button" style="display:none">รีเฟรสข้อมูล</button>
 </div>
@@ -347,34 +346,16 @@ function normalizeTsMs(rawTs) {
   return n < 1e12 ? n * 1000 : n;
 }
 
-// ตัวนับเวลาอิงตามอัลกอ status และ statusSinceTs ของคนขับแต่ละคน (แยกเครื่อง ไม่ตัดรอบตี 5)
-function formatFreeElapsed(sinceRaw, nowMs = Date.now()) {
+// ตัวนับเวลาต่อเนื่องตามอัลกอ status และ statusSinceTs ของคนขับแต่ละคน รูปแบบ 00:00 นาที
+function formatStatusCounter(sinceRaw, nowMs = Date.now()) {
   const sinceMs = normalizeTsMs(sinceRaw);
   if (!sinceMs) return null;
-  const totalMinutes = Math.max(0, Math.floor((nowMs - sinceMs) / 60000));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours > 0) return hours + " ชม. " + minutes + " น.";
-  return totalMinutes + " นาที";
-}
-
-function renderGreenStatusPill(nowMs = Date.now()) {
-  const labelEl = document.getElementById("freeLabel");
-  if (!labelEl) return;
-  if (!unlocked || !myId || !store || !store[myId]) {
-    labelEl.textContent = "ว่าง";
-    return;
-  }
-  const meDriver = store[myId];
-  const isBusy = meDriver.status === "busy";
-  if (isBusy) {
-    // เมื่อสถานะเปลี่ยนเป็นรับงานอยู่ ไม่แสดงเวลาว่างค้างไว้ (รอเริ่มนับรอบว่างใหม่เมื่อกลับมาว่าง)
-    labelEl.textContent = "ว่าง";
-    return;
-  }
-  const sinceTs = meDriver.statusSinceTs || meDriver.ts;
-  const elapsed = formatFreeElapsed(sinceTs, nowMs);
-  labelEl.textContent = elapsed ? ("ว่าง (" + elapsed + ")") : "ว่าง";
+  const totalSec = Math.max(0, Math.floor((nowMs - sinceMs) / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  const mmStr = String(mins).padStart(2, "0");
+  const ssStr = String(secs).padStart(2, "0");
+  return mmStr + ":" + ssStr + " นาที";
 }
 
 function isTrackcarActive(d, now) {
@@ -508,15 +489,17 @@ function disconnect() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     connect(true);
-    if (unlocked) load();
-    renderGreenStatusPill();
+    if (unlocked) {
+      renderMine();
+      load();
+    }
   } else {
     disconnect();
   }
 });
 
 window.addEventListener("focus", () => {
-  if (unlocked) renderGreenStatusPill();
+  if (unlocked) renderMine();
 });
 
 function computeStats() {
@@ -628,9 +611,11 @@ function renderMine() {
     const mine = isToday ? (Number(d.jobs) || 0) : 0;
     const pct = stats.maxTotal > 0 ? Math.round(mine / stats.maxTotal * 100) : 0;
     const isBusy = d && d.status === "busy";
+    const counterText = formatStatusCounter(d && (d.statusSinceTs || d.ts));
+    const stText = (isBusy ? "รับงานอยู่" : "ว่าง") + (counterText ? " " + counterText : "");
     const stBadge = isBusy
-      ? "<span class='my-st-busy'>รับงานอยู่</span>"
-      : "<span class='my-st-free'>ว่าง</span>";
+      ? "<span class='my-st-busy'>" + stText + "</span>"
+      : "<span class='my-st-free'>" + stText + "</span>";
     html += "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "% · " + stBadge;
     if (z) {
       const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
@@ -685,7 +670,6 @@ function lockToGate(msg) {
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
-  renderGreenStatusPill();
   document.getElementById("me").style.display = "none";
   document.getElementById("mine").style.display = "none";
   document.getElementById("gate").style.display = "flex";
@@ -751,7 +735,6 @@ function load() {
 
     document.getElementById("nf").textContent = nf;
     document.getElementById("nb").textContent = nb;
-    renderGreenStatusPill(now);
     if (!fitted && pts.length) {
       map.fitBounds(pts, {padding: [60, 60], maxZoom: 14});
       fitted = true;
@@ -766,9 +749,9 @@ function load() {
 
 setInterval(() => {
   if (document.visibilityState === "visible" && !es) connect();
-  if (unlocked) renderGreenStatusPill();
+  if (unlocked) renderMine();
   load();
-}, 5000);
+}, 1000);
 
 function setMeDot(lat, lon) {
   if (!meDot) {
