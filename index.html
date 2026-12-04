@@ -70,8 +70,9 @@ const SOLO_RADIUS_M = 60;   // เครื่อง Trackcar ต้องอย
 const SOLO_CLEAR_M = 80;    // และต้องไม่มีเครื่องอื่นในระยะนี้
 const SOLO_MAX_ACC_M = 50;  // GPS มือถือต้องแม่นกว่านี้ถึงจะยืนยัน
 
-// [ใหม่] ต้องส่งตำแหน่งภายในเวลานี้ถึงจะเข้าดูได้ (ปิด Trackcar = ล็อก) ขยายเป็น 5 นาทีกันเด้งตอนจอดนิ่ง
+// ต้องส่งตำแหน่งภายในเวลานี้ถึงจะเข้าดูได้ (ปิด Trackcar = ล็อก) ขยายเป็น 5 นาทีกันเด้งตอนจอดนิ่ง
 const LIVE_MS = 5 * 60 * 1000;
+const LOCK_GRACE_MS = 60 * 1000; // ผ่อนผันหลังเกิน LIVE_MS เพื่อให้ดึงข้อมูลสดและรอพิกัดรอบถัดไปก่อนล็อก
 
 const ISLAND_BOUNDS = [[9.66, 99.94], [9.81, 100.09]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}); // เกาะพะงัน
@@ -341,12 +342,12 @@ function isTrackcarActive(d, now) {
   return !!(ts && now - ts <= PAIR_FRESH_MS);
 }
 
-// [ใหม่] เครื่องนี้เพิ่งส่งตำแหน่งจริง (ภายใน LIVE_MS) ใช้ตรวจสิทธิ์เข้าดูเท่านั้น ไม่กระทบการนับ
+// เครื่องนี้เพิ่งส่งตำแหน่งจริง (ภายใน LIVE_MS) ใช้ตรวจสิทธิ์เข้าดูเท่านั้น ไม่กระทบการนับ
 function isLive(d, now) {
   return isTrackcarActive(d, now) && now - tsOf(d) <= LIVE_MS;
 }
 
-// [ใหม่] ยังไม่ยืนยันเครื่อง: ต้องมีเครื่องที่เพิ่งส่งตำแหน่ง อยู่ติดตัวมือถือ (≤60 ม.)
+// ยังไม่ยืนยันเครื่อง: ต้องมีเครื่องที่เพิ่งส่งตำแหน่ง อยู่ติดตัวมือถือ (≤60 ม.)
 function hasLiveNear(now) {
   if (!myPos) return false;
   for (const id in store) {
@@ -356,7 +357,7 @@ function hasLiveNear(now) {
   return false;
 }
 
-// [ใหม่] ผ่านเงื่อนไขเข้าดูหรือไม่
+// ผ่านเงื่อนไขเข้าดูหรือไม่
 function liveOk(now) {
   return myId ? isLive(store[myId], now) : hasLiveNear(now);
 }
@@ -371,8 +372,9 @@ let meDot = null;
 let watching = false;
 let myId = null;
 let pairHint = null; // ข้อความแนะนำตอนยังยืนยันเครื่องไม่ได้
-let recheckTs = 0;      // [ใหม่] เวลาที่ดึงข้อมูลสดมาเช็กซ้ำก่อนล็อก
-let rechecking = false; // [ใหม่] กำลังเช็กซ้ำอยู่
+let staleSince = 0;  // เวลาที่เริ่มตรวจพบว่าพิกัดเก่ากว่า LIVE_MS
+let recheckTs = 0;   // เวลาที่ดึงข้อมูลสดมาเช็กซ้ำล่าสุด
+let rechecking = false;
 try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 let stats = {
   today: todayKey(),
@@ -446,6 +448,9 @@ function connect(forceReconnect = false) {
         es.close();
         es = null;
       }
+      if (document.visibilityState === "visible") {
+        fetchSnapshot();
+      }
     };
   }
   if (forceReconnect) {
@@ -461,10 +466,9 @@ function disconnect() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (!unlocked) return;
   if (document.visibilityState === "visible") {
     connect(true);
-    load();
+    if (unlocked) load();
   } else {
     disconnect();
   }
@@ -631,6 +635,7 @@ function renderMine() {
 
 function lockToGate(msg) {
   unlocked = false;
+  staleSince = 0;
   layer.clearLayers();
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
@@ -651,21 +656,26 @@ function load() {
     // ยังไม่ยืนยันเครื่อง -> ลองยืนยันอัตโนมัติ (ไม่แสดงงานของใครจนกว่าจะแน่ใจ)
     if (!myId) autoConfirm(now);
 
-    // [ใหม่] Trackcar ไม่ส่งตำแหน่งเกิน LIVE_MS -> ล็อก
-    // (ดึงข้อมูลสดมาเช็กซ้ำ 1 รอบก่อน กันล็อกผิดตอนเน็ตกระตุก)
+    // Trackcar ไม่ส่งตำแหน่งเกิน LIVE_MS -> ผ่อนผันและดึงข้อมูลสดก่อนตัดสินใจล็อก
     if (!liveOk(now)) {
-      if (rechecking && now - recheckTs < 10000) return;
-      if (now - recheckTs > 30000) {
+      if (!staleSince) staleSince = now;
+      if (!rechecking && now - recheckTs >= 15000) {
         recheckTs = now;
         rechecking = true;
-        fetchSnapshot().finally(() => { rechecking = false; load(); });
+        connect(false);
+        fetchSnapshot().finally(() => { rechecking = false; });
+      }
+      if (now - staleSince < LOCK_GRACE_MS) {
+        st.textContent = "กำลังรอพิกัดล่าสุดจาก Trackcar…";
         return;
       }
-      rechecking = false;
       lockToGate("ตรวจพบว่า Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
       st.textContent = "Trackcar ปิดอยู่";
       return;
     }
+
+    staleSince = 0;
+    rechecking = false;
 
     layer.clearLayers();
     let nf = 0, nb = 0;
@@ -709,9 +719,9 @@ function load() {
   }
 }
 
-// [ใหม่] ทุก 5 วินาที: ถ้าสายข้อมูลหลุดให้ต่อใหม่ (กันข้อมูลค้างแล้วล็อกผิด) + เช็กสถานะ
+// ทุก 5 วินาที: ถ้าสายข้อมูลหลุดให้ต่อใหม่ทันที + เช็กสถานะ
 setInterval(() => {
-  if (!es && document.visibilityState === "visible") connect();
+  if (document.visibilityState === "visible" && !es) connect();
   load();
 }, 5000);
 
@@ -749,7 +759,7 @@ function onPosition(p) {
 }
 
 function startWatch() {
-  if (watching) return;
+  if (watching || !navigator.geolocation) return;
   watching = true;
   navigator.geolocation.watchPosition(q => {
     if (q.coords.accuracy > 500) return;
@@ -781,7 +791,7 @@ function checkSolo(now) {
   }
   if (!anyActive) return {state: "none"};
   if (lastAcc === null || lastAcc > SOLO_MAX_ACC_M) return {state: "gps"};
-  // [ใหม่] เครื่องที่จะยืนยันต้องเพิ่งส่งตำแหน่งจริง (กันจับคู่กับเครื่องที่ปิดไปแล้ว)
+  // เครื่องที่จะยืนยันต้องเพิ่งส่งตำแหน่งจริง (กันจับคู่กับเครื่องที่ปิดไปแล้ว)
   if (near.length === 1 && near[0].dist <= SOLO_RADIUS_M && isLive(store[near[0].id], now)) return {state: "solo", id: near[0].id};
   if (near.length > 1) return {state: "crowd", n: near.length};
   return {state: "far"};
@@ -801,6 +811,7 @@ function autoConfirm(now) {
 
 function unlockView() {
   unlocked = true;
+  staleSince = 0;
   document.getElementById("gate").style.display = "none";
   document.getElementById("gerr").textContent = "";
   document.getElementById("switchBtn").style.display = "block";
@@ -815,7 +826,7 @@ function tryPair() {
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
-  // เคยยืนยันแล้ว -> เข้าได้เฉพาะเมื่อเครื่องตัวเองเพิ่งส่งตำแหน่ง  [ใหม่: isLive]
+  // เคยยืนยันแล้ว -> เข้าได้เฉพาะเมื่อเครื่องตัวเองเพิ่งส่งตำแหน่ง
   if (myId) {
     if (isLive(store[myId], now)) unlockView();
     else err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
@@ -827,7 +838,7 @@ function tryPair() {
     err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
     return;
   }
-  // [ใหม่] ยังไม่ยืนยัน: ต้องมีเครื่องที่เพิ่งส่งตำแหน่งอยู่ติดตัวมือถือ
+  // ยังไม่ยืนยัน: ต้องมีเครื่องที่เพิ่งส่งตำแหน่งอยู่ติดตัวมือถือ
   if (!hasLiveNear(now)) {
     err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
     return;
@@ -846,6 +857,8 @@ document.getElementById("switchBtn").onclick = () => {
   if (!navigator.geolocation) { done(); return; }
   navigator.geolocation.getCurrentPosition(p => {
     onPosition(p);
+    startWatch();
+    connect(false);
     fetchSnapshot().then(() => {
       const now = Date.now();
       const r = checkSolo(now);
@@ -891,6 +904,7 @@ document.getElementById("gobtn").onclick = () => {
   );
 };
 
+startWatch();
 connect(true);
 try { navigator.wakeLock.request("screen"); } catch (e) {}
 </script>
