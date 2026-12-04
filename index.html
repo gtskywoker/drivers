@@ -675,7 +675,7 @@ function renderMine() {
     const bestLine = zBest
       ? "เร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
         " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm +
-        (speedPct !== null ? " · " + speedPct + "% ของโซนเร็วสุด" : "")
+        (speedPct !== null ? " · " + speedPct + "%" : "")
       : "เร็วสุด: " + z.name + " · ยังไม่มีสถิติวันนี้";
     const isSameAsBest = !!(
       zBest && zLatest &&
