@@ -274,6 +274,11 @@ function hasLiveNear(now) {
   return false;
 }
 
+function liveOk(now) {
+  if (myId && isLive(store[myId], now)) return true;
+  return hasLiveNear(now);
+}
+
 let fitted = false;
 let lastInfoHeight = 0;
 let unlocked = false;
@@ -614,7 +619,8 @@ function load() {
     renderMine();
     st.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH");
   } catch (e) {
-    st.textContent = "โหลดไม่ได้ ตรวจสอบ DB_URL";
+    console.error(e);
+    st.textContent = "โหลดไม่ได้: " + e.message;
   }
 }
 
@@ -717,9 +723,8 @@ function tryPair() {
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
-  if (myId) {
-    if (isLive(store[myId], now)) unlockView();
-    else err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
+  if (myId && isLive(store[myId], now)) {
+    unlockView();
     return;
   }
 
