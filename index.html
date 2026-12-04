@@ -401,9 +401,10 @@ let stats = {
   maxTotal: 0,
   dayTotal: 0,
   zoneMax: {},
+  zoneDayJobs: {},
+  allZoneDayJobs: 0,
   zoneBestSeqMap: {},
   zoneLatestSeqMap: {},
-  islandBestGapMs: null,
   hourTopZones: [],
   myTopZone: null,
   firstJobTime: null,
@@ -508,6 +509,7 @@ function computeStats() {
   let maxTotal = 0;
   let dayTotal = 0;
   const zoneMax = {};
+  const zoneDayJobs = {};
   const zoneBestSeqMap = {};
   const zoneLatestSeqMap = {};
   const hourZoneSum = {};
@@ -542,6 +544,7 @@ function computeStats() {
     const jz = d.jz || {};
     for (const k in jz) {
       const c = Number(jz[k]) || 0;
+      if (c > 0) zoneDayJobs[k] = (zoneDayJobs[k] || 0) + c;
       if (c > (zoneMax[k] || 0)) zoneMax[k] = c;
     }
     const hMap = (d.hz && d.hz[hh]) ? d.hz[hh] : {};
@@ -585,12 +588,9 @@ function computeStats() {
     }
   }
 
-  let islandBestGapMs = null;
-  for (const zk in zoneBestSeqMap) {
-    const g = zoneBestSeqMap[zk] && zoneBestSeqMap[zk].gapMs;
-    if (typeof g === "number" && g >= MIN_SEQ_GAP_MS) {
-      if (islandBestGapMs === null || g < islandBestGapMs) islandBestGapMs = g;
-    }
+  let allZoneDayJobs = 0;
+  for (const z of ZONES) {
+    allZoneDayJobs += (zoneDayJobs[z.k] || 0);
   }
 
   let myTopZone = null;
@@ -618,9 +618,10 @@ function computeStats() {
     maxTotal: maxTotal,
     dayTotal: dayTotal,
     zoneMax: zoneMax,
+    zoneDayJobs: zoneDayJobs,
+    allZoneDayJobs: allZoneDayJobs,
     zoneBestSeqMap: zoneBestSeqMap,
     zoneLatestSeqMap: zoneLatestSeqMap,
-    islandBestGapMs: islandBestGapMs,
     hourTopZones: hourTopZones,
     myTopZone: myTopZone,
     firstJobTime: firstJobTime,
@@ -669,13 +670,12 @@ function renderMine() {
   const zBest = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
   const zLatest = z ? (stats.zoneLatestSeqMap[z.k] || null) : null;
   if (z) {
-    const speedPct = (zBest && typeof stats.islandBestGapMs === "number" && zBest.gapMs > 0)
-      ? Math.round(stats.islandBestGapMs / zBest.gapMs * 100)
-      : null;
+    const zJobs = stats.zoneDayJobs[z.k] || 0;
+    const allZJobs = stats.allZoneDayJobs || 0;
+    const zoneSharePct = allZJobs > 0 ? Math.round(zJobs / allZJobs * 100) : 0;
     const bestLine = zBest
       ? "เร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
-        " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm +
-        (speedPct !== null ? " · " + speedPct + "%" : "")
+        " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
       : "เร็วสุด: " + z.name + " · ยังไม่มีสถิติวันนี้";
     const isSameAsBest = !!(
       zBest && zLatest &&
@@ -688,7 +688,8 @@ function renderMine() {
         " รองานใหม่ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
         (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
       : "งานล่าสุด: ยังไม่มี";
-    html += "<br>" + bestLine + "<br>" + latestLine;
+    const rateLine = "อัตราการได้งาน: " + zoneSharePct + "%";
+    html += "<br>" + bestLine + "<br>" + latestLine + "<br>" + rateLine;
   } else {
     html += "<br>อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
   }
