@@ -94,7 +94,7 @@ function fitMapAwayFromInfo(animate = false) {
 fitMapAwayFromInfo(false);
 
 const layer = L.layerGroup().addTo(map);
-// โซนแบบกลุ่มพิกัด (points) ให้คำนวณจุดศูนย์กลางอัตโนมัติ แก้/เพิ่มจุดได้เรื่อยๆ
+// โซนแบบจุด (points) และแนวถนน (segments) ให้วัดระยะตั้งฉากกับแนวถนนที่ใกล้ที่สุด
 // k = รหัสโซน ห้ามเปลี่ยนรหัสเดิม และต้องตรงกับ CONFIG.ZONES ใน Code.gs
 const RAW_ZONES = [
   {
@@ -110,9 +110,13 @@ const RAW_ZONES = [
   {
     k: "z2",
     name: "มะเดื่อหวาน",
+    labelPoint: [9.749, 100.005],
     points: [
       [9.749, 100.005],
       [9.735175, 99.996253]
+    ],
+    segments: [
+      [[9.735283, 99.996183], [9.740314, 100.002348]]
     ]
   },
   {k: "z3", name: "ศรีธนู/หาดยาว", points: [[9.758, 99.964]]},
@@ -131,25 +135,36 @@ const RAW_ZONES = [
   {
     k: "z9",
     name: "วกตุ่ม",
+    labelPoint: [9.728, 99.986],
     points: [
       [9.716343, 99.987088],
       [9.730088, 99.981152],
       [9.735145, 99.992742],
       [9.733346, 99.980576]
+    ],
+    segments: [
+      [[9.727301, 99.994280], [9.735053, 99.992821]],
+      [[9.735036, 99.992794], [9.735169, 99.996179]]
     ]
   },
   {
     k: "z10",
     name: "สมัยคงคา",
+    labelPoint: [9.740648, 100.002000],
     points: [
       [9.728202, 100.001305],
       [9.747919, 99.980226],
       [9.740648, 100.002000]
+    ],
+    segments: [
+      [[9.735456, 99.992366], [9.747909, 99.980245]],
+      [[9.735456, 99.992366], [9.740648, 100.002000]]
     ]
   }
 ];
-const ZONE_MAX_KM = 3; // ไกลเกินนี้จากทุกโซน = ไม่จัดเข้าโซนใด (กันนับผิดโซน)
-const ZONE_WARN_MIN_M = 800; // เกณฑ์แจ้งเตือนเมื่อจุดศูนย์กลาง 2 โซนอยู่ใกล้กันเกินไป
+const ZONE_MAX_KM = 3;      // จุดเดี่ยว: ไกลเกินนี้ = ไม่จัดเข้าโซนใด
+const CORRIDOR_MAX_KM = 0.45; // แนวถนน: ห่างจากเส้นเกินนี้ (450 ม.) = ไม่จัดเข้าโซนนี้
+const ZONE_WARN_MIN_M = 800; // เกณฑ์แจ้งเตือนเมื่อป้ายโซน 2 โซนอยู่ใกล้กันเกินไป
 
 function distM(la1, lo1, la2, lo2) {
   const R = 6371000, rad = d => d * Math.PI / 180;
@@ -158,18 +173,61 @@ function distM(la1, lo1, la2, lo2) {
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function pointToSegmentKm(lat, lon, aLat, aLon, bLat, bLon) {
+  const cosLat = Math.cos(lat * Math.PI / 180);
+  const px = lon * 111.2 * cosLat, py = lat * 111.2;
+  const ax = aLon * 111.2 * cosLat, ay = aLat * 111.2;
+  const bx = bLon * 111.2 * cosLat, by = bLat * 111.2;
+  const vx = bx - ax, vy = by - ay;
+  const wx = px - ax, wy = py - ay;
+  const lenSq = vx * vx + vy * vy;
+  let t = lenSq > 0 ? (wx * vx + wy * vy) / lenSq : 0;
+  if (t < 0) t = 0;
+  else if (t > 1) t = 1;
+  const cx = ax + t * vx, cy = ay + t * vy;
+  return Math.hypot(px - cx, py - cy);
+}
+
+function normalizeLatLon(pt) {
+  if (!pt) return null;
+  const la = Number(Array.isArray(pt) ? pt[0] : pt.lat);
+  const lo = Number(Array.isArray(pt) ? pt[1] : pt.lon);
+  return (!isNaN(la) && !isNaN(lo)) ? [la, lo] : null;
+}
+
 function buildZonesFromPoints(rawList) {
   return rawList.map(z => {
-    if (Array.isArray(z.points) && z.points.length) {
-      let sLat = 0, sLon = 0, cnt = 0;
+    const pts = [];
+    if (Array.isArray(z.points)) {
       for (const pt of z.points) {
-        const la = Number(Array.isArray(pt) ? pt[0] : pt.lat);
-        const lo = Number(Array.isArray(pt) ? pt[1] : pt.lon);
-        if (!isNaN(la) && !isNaN(lo)) { sLat += la; sLon += lo; cnt++; }
+        const n = normalizeLatLon(pt);
+        if (n) pts.push(n);
       }
-      if (cnt > 0) return {k: z.k, name: z.name, lat: sLat / cnt, lon: sLon / cnt, f: 0, b: 0};
     }
-    return {k: z.k, name: z.name, lat: Number(z.lat), lon: Number(z.lon), f: 0, b: 0};
+    const segs = [];
+    if (Array.isArray(z.segments)) {
+      for (const seg of z.segments) {
+        if (!Array.isArray(seg) || seg.length < 2) continue;
+        const p1 = normalizeLatLon(seg[0]);
+        const p2 = normalizeLatLon(seg[1]);
+        if (p1 && p2) segs.push([p1, p2]);
+      }
+    }
+    let lat = Number(z.lat), lon = Number(z.lon);
+    const lp = normalizeLatLon(z.labelPoint);
+    if (lp) {
+      lat = lp[0];
+      lon = lp[1];
+    } else if (pts.length > 0) {
+      let sLat = 0, sLon = 0;
+      for (const p of pts) { sLat += p[0]; sLon += p[1]; }
+      lat = sLat / pts.length;
+      lon = sLon / pts.length;
+    } else if (segs.length > 0) {
+      lat = (segs[0][0][0] + segs[0][1][0]) / 2;
+      lon = (segs[0][0][1] + segs[0][1][1]) / 2;
+    }
+    return {k: z.k, name: z.name, lat: lat, lon: lon, points: pts, segments: segs, f: 0, b: 0};
   });
 }
 
@@ -194,12 +252,31 @@ function zoneNameByKey(k) {
 })();
 
 function nearestZone(lat, lon) {
-  let best = null, bd = ZONE_MAX_KM;
+  let best = null, bestScore = Infinity;
+  const cosLat = Math.cos(lat * Math.PI / 180);
   for (const z of ZONES) {
-    const dy = (z.lat - lat) * 111.2;
-    const dx = (z.lon - lon) * 111.2 * Math.cos(lat * Math.PI / 180);
-    const d = Math.hypot(dx, dy);
-    if (d < bd) { bd = d; best = z; }
+    if (Array.isArray(z.segments) && z.segments.length > 0) {
+      let minSegKm = Infinity;
+      for (const seg of z.segments) {
+        const dKm = pointToSegmentKm(lat, lon, seg[0][0], seg[0][1], seg[1][0], seg[1][1]);
+        if (dKm < minSegKm) minSegKm = dKm;
+      }
+      if (minSegKm <= CORRIDOR_MAX_KM && minSegKm < bestScore) {
+        bestScore = minSegKm;
+        best = z;
+      }
+      continue;
+    }
+    const pts = (Array.isArray(z.points) && z.points.length > 0) ? z.points : [[z.lat, z.lon]];
+    for (const p of pts) {
+      const dy = (p[0] - lat) * 111.2;
+      const dx = (p[1] - lon) * 111.2 * cosLat;
+      const dKm = Math.hypot(dx, dy);
+      if (dKm < ZONE_MAX_KM && dKm < bestScore) {
+        bestScore = dKm;
+        best = z;
+      }
+    }
   }
   return best;
 }
