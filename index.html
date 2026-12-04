@@ -329,6 +329,33 @@ function formatGapTh(ms) {
   return s > 0 ? (m + " นาที " + s + " วินาที") : (m + " นาที");
 }
 
+function normalizeMs(val) {
+  const n = Number(val);
+  if (!n || isNaN(n) || n <= 0) return 0;
+  return n < 1e12 ? n * 1000 : n;
+}
+
+// แสดงเวลาสถานะ: < 60 นาที แสดงเป็น "X นาที", >= 60 นาที แสดงเป็น "X ชม. Y นาที" (ไม่มีคำว่า "รอ")
+function formatDurationMinHr(ms) {
+  const totalMin = Math.max(0, Math.floor(Math.max(0, Number(ms) || 0) / 60000));
+  if (totalMin < 60) return totalMin + " นาที";
+  const hr = Math.floor(totalMin / 60);
+  const remMin = totalMin % 60;
+  return remMin > 0 ? (hr + " ชม. " + remMin + " นาที") : (hr + " ชม.");
+}
+
+function statusSinceMs(d, isBusy) {
+  if (!d || typeof d !== "object") return 0;
+  const busyKeys = ["busySince", "busyTs", "lastBusyTs", "jobStartTs", "acceptedTs"];
+  const freeKeys = ["freeSince", "freeTs", "lastFreeTs", "idleSince", "lastJobTs"];
+  const keys = isBusy ? busyKeys : freeKeys;
+  for (const k of keys) {
+    const ms = normalizeMs(d[k]);
+    if (ms > 0) return ms;
+  }
+  return normalizeMs(d.statusTs) || normalizeMs(d.ts);
+}
+
 function tsOf(d) {
   let ts = Number(d.ts);
   if (ts < 1e12) ts *= 1000;
@@ -587,7 +614,9 @@ function renderMine() {
     const stBadge = isBusy
       ? "<span class='my-st-busy'>รับงานอยู่</span>"
       : "<span class='my-st-free'>ว่าง</span>";
-    html += "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "% · " + stBadge;
+    const sinceMs = statusSinceMs(d, isBusy);
+    const elapsedText = sinceMs > 0 ? (" · " + formatDurationMinHr(Date.now() - sinceMs)) : "";
+    html += "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "% · " + stBadge + elapsedText;
     if (z) {
       const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
       const zMax = stats.zoneMax[z.k] || 0;
