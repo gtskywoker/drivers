@@ -688,7 +688,7 @@ function renderMine() {
         " รองานใหม่ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
         (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
       : "งานล่าสุด: ยังไม่มี";
-    const rateLine = "อัตราการได้งาน: " + zoneSharePct + "%";
+    const rateLine = "อัตราการได้งาน " + z.name + ": " + zoneSharePct + "%";
     html += "<br>" + bestLine + "<br>" + latestLine + "<br>" + rateLine;
   } else {
     html += "<br>อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
