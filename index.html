@@ -127,7 +127,7 @@ const RAW_ZONES = [
   {
     k: "z6",
     name: "บ้านในสวน",
-    labelPoint: [9.721500, 99.999667],
+    labelPoint: [9.721500, 100.009667],
     points: [
       [9.724729, 99.999601],
       [9.718271, 99.999732],
@@ -346,16 +346,13 @@ function normalizeTsMs(rawTs) {
   return n < 1e12 ? n * 1000 : n;
 }
 
-// ตัวนับเวลาต่อเนื่องตามอัลกอ status และ statusSinceTs ของคนขับแต่ละคน รูปแบบ 00:00 นาที
 function formatStatusCounter(sinceRaw, nowMs = Date.now()) {
   const sinceMs = normalizeTsMs(sinceRaw);
   if (!sinceMs) return null;
   const totalSec = Math.max(0, Math.floor((nowMs - sinceMs) / 1000));
   const mins = Math.floor(totalSec / 60);
   const secs = totalSec % 60;
-  const mmStr = String(mins).padStart(2, "0");
-  const ssStr = String(secs).padStart(2, "0");
-  return mmStr + ":" + ssStr + " นาที";
+  return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0") + " นาที";
 }
 
 function isTrackcarActive(d, now) {
@@ -405,6 +402,7 @@ let stats = {
   dayTotal: 0,
   zoneMax: {},
   zoneBestSeqMap: {},
+  zoneLatestSeqMap: {},
   hourTopZones: [],
   myTopZone: null,
   firstJobTime: null,
@@ -510,6 +508,7 @@ function computeStats() {
   let dayTotal = 0;
   const zoneMax = {};
   const zoneBestSeqMap = {};
+  const zoneLatestSeqMap = {};
   const hourZoneSum = {};
   let earliestMs = null;
   let latestMs = null;
@@ -560,7 +559,26 @@ function computeStats() {
           gapMs: rec.gapMs,
           fromZone: rec.fromZone || null,
           toZone: rec.toZone || zk,
-          hm: atInfo ? atInfo.hm : "-"
+          hm: atInfo ? atInfo.hm : "-",
+          atTs: rec.atTs || 0
+        };
+      }
+    }
+
+    const zls = d.zoneLatestSeq || {};
+    for (const zk in zls) {
+      const lrec = zls[zk];
+      if (!lrec || typeof lrec.gapMs !== "number" || lrec.gapMs < MIN_SEQ_GAP_MS) continue;
+      const latInfo = formatBkkHm(lrec.atTs);
+      if (latInfo && latInfo.day !== today) continue;
+      if (!zoneLatestSeqMap[zk] || latInfo.ms > zoneLatestSeqMap[zk].ms) {
+        zoneLatestSeqMap[zk] = {
+          gapMs: lrec.gapMs,
+          fromZone: lrec.fromZone || null,
+          toZone: lrec.toZone || zk,
+          hm: latInfo ? latInfo.hm : "-",
+          ms: latInfo ? latInfo.ms : 0,
+          atTs: lrec.atTs || 0
         };
       }
     }
@@ -592,6 +610,7 @@ function computeStats() {
     dayTotal: dayTotal,
     zoneMax: zoneMax,
     zoneBestSeqMap: zoneBestSeqMap,
+    zoneLatestSeqMap: zoneLatestSeqMap,
     hourTopZones: hourTopZones,
     myTopZone: myTopZone,
     firstJobTime: firstJobTime,
@@ -637,14 +656,21 @@ function renderMine() {
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
     : "ยังไม่มีงานในช่วงนี้");
 
-  const zSeq = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
-  html += "<br>" + (z
-    ? (zSeq
-        ? "รับงานมาจากโซน " + zoneNameByKey(zSeq.fromZone) +
-          " ได้งานใหม่ที่โซน " + zoneNameByKey(zSeq.toZone || z.k) +
-          " ใช้เวลาห่างกัน " + formatGapTh(zSeq.gapMs) + " (เวลาได้งานใหม่ " + zSeq.hm + ")"
-        : "โซน " + z.name + " · ยังไม่มีสถิติรับงานต่อเนื่องวันนี้")
-    : "อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อเนื่องของโซน");
+  const zBest = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
+  const zLatest = z ? (stats.zoneLatestSeqMap[z.k] || null) : null;
+  if (z) {
+    const bestLine = zBest
+      ? "เร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
+        " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
+      : "เร็วสุด: " + z.name + " · ยังไม่มีสถิติวันนี้";
+    const latestLine = zLatest
+      ? "งานล่าสุด: " + zoneNameByKey(zLatest.toZone || z.k) +
+        " รองานใหม่ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm
+      : "งานล่าสุด: ยังไม่มี";
+    html += "<br>" + bestLine + "<br>" + latestLine;
+  } else {
+    html += "<br>อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
+  }
 
   html += "<br>" + (stats.firstJobTime
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
