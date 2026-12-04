@@ -1,3 +1,5 @@
+html เจ๋งสุด lock ได้แล้ว
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -70,8 +72,8 @@ const SOLO_RADIUS_M = 60;   // เครื่อง Trackcar ต้องอย
 const SOLO_CLEAR_M = 80;    // และต้องไม่มีเครื่องอื่นในระยะนี้
 const SOLO_MAX_ACC_M = 50;  // GPS มือถือต้องแม่นกว่านี้ถึงจะยืนยัน
 
-// ขยายเวลาเป็น 5 นาที (แก้ปัญหาเด้งหลุดเวลานั่งพักหรือจอดรถนิ่งๆ)
-const LIVE_MS = 5 * 60 * 1000;
+// [ใหม่] ต้องส่งตำแหน่งภายในเวลานี้ถึงจะเข้าดูได้ (ปิด Trackcar = ล็อก)
+const LIVE_MS = 90 * 1000;
 
 const ISLAND_BOUNDS = [[9.66, 99.94], [9.81, 100.09]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}); // เกาะพะงัน
@@ -94,8 +96,8 @@ function fitMapAwayFromInfo(animate = false) {
 fitMapAwayFromInfo(false);
 
 const layer = L.layerGroup().addTo(map);
-
-// รวมพิกัดเดิมและพิกัดใหม่ครบถ้วน ไม่มียุบทิ้ง
+// โซนแบบกลุ่มพิกัด (points) ให้คำนวณจุดศูนย์กลางอัตโนมัติ แก้/เพิ่มจุดได้เรื่อยๆ
+// k = รหัสโซน ห้ามเปลี่ยนรหัสเดิม และต้องตรงกับ CONFIG.ZONES ใน Code.gs
 const RAW_ZONES = [
   {
     k: "z0",
@@ -111,10 +113,8 @@ const RAW_ZONES = [
     k: "z2",
     name: "มะเดื่อหวาน",
     points: [
-      [9.749, 100.005],          // ของเดิม
-      [9.735175, 99.996253],      // ของเดิม
-      [9.735283, 99.996183],      // ของใหม่
-      [9.740314, 100.002348]      // ของใหม่
+      [9.749, 100.005],
+      [9.735175, 99.996253]
     ]
   },
   {k: "z3", name: "ศรีธนู/หาดยาว", points: [[9.758, 99.964]]},
@@ -134,31 +134,24 @@ const RAW_ZONES = [
     k: "z9",
     name: "วกตุ่ม",
     points: [
-      [9.716343, 99.987088],      // ของเดิม
-      [9.730088, 99.981152],      // ของเดิม
-      [9.735145, 99.992742],      // ของเดิม
-      [9.733346, 99.980576],      // ของเดิม
-      [9.735036, 99.992794],      // ของใหม่
-      [9.735169, 99.996179],      // ของใหม่
-      [9.727301, 99.994280],      // ของใหม่
-      [9.735053, 99.992821]       // ของใหม่
+      [9.716343, 99.987088],
+      [9.730088, 99.981152],
+      [9.735145, 99.992742],
+      [9.733346, 99.980576]
     ]
   },
   {
     k: "z10",
     name: "สมัยคงคา",
     points: [
-      [9.728202, 100.001305],     // ของเดิม
-      [9.747919, 99.980226],      // ของเดิม
-      [9.740648, 100.002000],     // ของเดิม
-      [9.735456, 99.992366],      // ของใหม่
-      [9.747909, 99.980245]       // ของใหม่
+      [9.728202, 100.001305],
+      [9.747919, 99.980226],
+      [9.740648, 100.002000]
     ]
   }
 ];
-
-const ZONE_MAX_KM = 3;
-const ZONE_WARN_MIN_M = 800;
+const ZONE_MAX_KM = 3; // ไกลเกินนี้จากทุกโซน = ไม่จัดเข้าโซนใด (กันนับผิดโซน)
+const ZONE_WARN_MIN_M = 800; // เกณฑ์แจ้งเตือนเมื่อจุดศูนย์กลาง 2 โซนอยู่ใกล้กันเกินไป
 
 function distM(la1, lo1, la2, lo2) {
   const R = 6371000, rad = d => d * Math.PI / 180;
@@ -189,6 +182,18 @@ ZONES.forEach(z => { ZONE_NAME_MAP[z.k] = z.name; });
 function zoneNameByKey(k) {
   return (k && ZONE_NAME_MAP[k]) ? ZONE_NAME_MAP[k] : "นอกโซนที่กำหนด";
 }
+
+(function logZoneOverlapCheck() {
+  for (let i = 0; i < ZONES.length; i++) {
+    for (let j = i + 1; j < ZONES.length; j++) {
+      const d = Math.round(distM(ZONES[i].lat, ZONES[i].lon, ZONES[j].lat, ZONES[j].lon));
+      if (d < ZONE_WARN_MIN_M) {
+        console.warn("[ZoneOverlap] " + ZONES[i].name + " (" + ZONES[i].k + ") <-> " +
+          ZONES[j].name + " (" + ZONES[j].k + ") ห่างกัน " + d + " ม.");
+      }
+    }
+  }
+})();
 
 function nearestZone(lat, lon) {
   let best = null, bd = ZONE_MAX_KM;
@@ -261,10 +266,12 @@ function isTrackcarActive(d, now) {
   return !!(ts && now - ts <= PAIR_FRESH_MS);
 }
 
+// [ใหม่] เครื่องนี้เพิ่งส่งตำแหน่งจริง (ภายใน 90 วินาที) ใช้ตรวจสิทธิ์เข้าดูเท่านั้น ไม่กระทบการนับ
 function isLive(d, now) {
   return isTrackcarActive(d, now) && now - tsOf(d) <= LIVE_MS;
 }
 
+// [ใหม่] ยังไม่ยืนยันเครื่อง: ต้องมีเครื่องที่เพิ่งส่งตำแหน่ง อยู่ติดตัวมือถือ (≤60 ม.)
 function hasLiveNear(now) {
   if (!myPos) return false;
   for (const id in store) {
@@ -274,9 +281,9 @@ function hasLiveNear(now) {
   return false;
 }
 
+// [ใหม่] ผ่านเงื่อนไขเข้าดูหรือไม่
 function liveOk(now) {
-  if (myId && isLive(store[myId], now)) return true;
-  return hasLiveNear(now);
+  return myId ? isLive(store[myId], now) : hasLiveNear(now);
 }
 
 let fitted = false;
@@ -288,9 +295,9 @@ let myPos = null;
 let meDot = null;
 let watching = false;
 let myId = null;
-let pairHint = null;
-let recheckTs = 0;
-let rechecking = false;
+let pairHint = null; // ข้อความแนะนำตอนยังยืนยันเครื่องไม่ได้
+let recheckTs = 0;      // [ใหม่] เวลาที่ดึงข้อมูลสดมาเช็กซ้ำก่อนล็อก
+let rechecking = false; // [ใหม่] กำลังเช็กซ้ำอยู่
 try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 let stats = {
   today: todayKey(),
@@ -485,6 +492,7 @@ function computeStats() {
   };
 }
 
+// แสดงงานของฉัน (เฉพาะเมื่อยืนยันเครื่องแล้ว) + ข้อมูลรวมที่ทุกคนเห็นเหมือนกัน
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked) { el.style.display = "none"; return; }
@@ -565,8 +573,11 @@ function load() {
     const data = store || {};
     const now = Date.now();
 
+    // ยังไม่ยืนยันเครื่อง -> ลองยืนยันอัตโนมัติ (ไม่แสดงงานของใครจนกว่าจะแน่ใจ)
     if (!myId) autoConfirm(now);
 
+    // [ใหม่] Trackcar ไม่ส่งตำแหน่งเกิน 90 วินาที -> ล็อก
+    // (ดึงข้อมูลสดมาเช็กซ้ำ 1 รอบก่อน กันล็อกผิดตอนเน็ตกระตุก)
     if (!liveOk(now)) {
       if (rechecking && now - recheckTs < 10000) return;
       if (now - recheckTs > 30000) {
@@ -619,11 +630,11 @@ function load() {
     renderMine();
     st.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH");
   } catch (e) {
-    console.error(e);
-    st.textContent = "โหลดไม่ได้: " + e.message;
+    st.textContent = "โหลดไม่ได้ ตรวจสอบ DB_URL";
   }
 }
 
+// [ใหม่] ทุก 5 วินาที: ถ้าสายข้อมูลหลุดให้ต่อใหม่ (กันข้อมูลค้างแล้วล็อกผิด) + เช็กสถานะ
 setInterval(() => {
   if (!es && document.visibilityState === "visible") connect();
   load();
@@ -672,6 +683,11 @@ function startWatch() {
   }, () => {}, {enableHighAccuracy: true, maximumAge: 10000});
 }
 
+// ============================================================
+// ยืนยันเครื่องแบบไม่ให้เห็นงานของคนอื่น
+// - ยืนยันได้เฉพาะตอน "มีเครื่องเดียวใกล้มือถือ" (≤60 ม. และไม่มีคันอื่นใน 80 ม.)
+// - ยืนยันได้แล้วจำไว้ในเครื่อง ครั้งต่อไปนั่งรวมกลุ่มก็เห็นของตัวเองทันที
+// ============================================================
 function setMyId(id) {
   myId = id;
   try { localStorage.setItem(DRV_STORAGE_KEY, id); } catch (e) {}
@@ -690,6 +706,7 @@ function checkSolo(now) {
   }
   if (!anyActive) return {state: "none"};
   if (lastAcc === null || lastAcc > SOLO_MAX_ACC_M) return {state: "gps"};
+  // [ใหม่] เครื่องที่จะยืนยันต้องเพิ่งส่งตำแหน่งจริง (กันจับคู่กับเครื่องที่ปิดไปแล้ว)
   if (near.length === 1 && near[0].dist <= SOLO_RADIUS_M && isLive(store[near[0].id], now)) return {state: "solo", id: near[0].id};
   if (near.length > 1) return {state: "crowd", n: near.length};
   return {state: "far"};
@@ -723,8 +740,10 @@ function tryPair() {
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
-  if (myId && isLive(store[myId], now)) {
-    unlockView();
+  // เคยยืนยันแล้ว -> เข้าได้เฉพาะเมื่อเครื่องตัวเองเพิ่งส่งตำแหน่ง  [ใหม่: isLive]
+  if (myId) {
+    if (isLive(store[myId], now)) unlockView();
+    else err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
     return;
   }
 
@@ -733,15 +752,17 @@ function tryPair() {
     err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
     return;
   }
+  // [ใหม่] ยังไม่ยืนยัน: ต้องมีเครื่องที่เพิ่งส่งตำแหน่งอยู่ติดตัวมือถือ
   if (!hasLiveNear(now)) {
     err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
     return;
   }
   if (r.state === "solo") { setMyId(r.id); pairHint = null; }
   else pairHint = hintFor(r);
-  unlockView();
+  unlockView(); // เข้าหน้าแผนที่ได้ แต่ถ้ายังไม่ยืนยันจะไม่แสดงงานส่วนตัว
 }
 
+// ปุ่ม "รีเฟรสข้อมูล": อ่าน GPS ใหม่ + ดึงข้อมูลใหม่ ไม่สลับไปเครื่องคนอื่นตอนนั่งรวมกลุ่ม
 document.getElementById("switchBtn").onclick = () => {
   const btn = document.getElementById("switchBtn");
   btn.disabled = true;
@@ -753,6 +774,7 @@ document.getElementById("switchBtn").onclick = () => {
     fetchSnapshot().then(() => {
       const now = Date.now();
       const r = checkSolo(now);
+      // เครื่องที่จำไว้ยังอยู่ใกล้มือถือ -> ไม่เปลี่ยน
       const mineNear = myId && store[myId] && isTrackcarActive(store[myId], now) &&
         distM(myPos.lat, myPos.lon, store[myId].lat, store[myId].lon) <= SOLO_CLEAR_M;
       if (r.state === "solo" && !mineNear) { setMyId(r.id); pairHint = null; }
