@@ -375,6 +375,7 @@ let pairHint = null; // ข้อความแนะนำตอนยัง�
 let staleSince = 0;  // เวลาที่เริ่มตรวจพบว่าพิกัดเก่ากว่า LIVE_MS
 let recheckTs = 0;   // เวลาที่ดึงข้อมูลสดมาเช็กซ้ำล่าสุด
 let rechecking = false;
+let gateRetryTimer = null;
 try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 let stats = {
   today: todayKey(),
@@ -592,7 +593,7 @@ function renderMine() {
     if (z) {
       const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
       const zMax = stats.zoneMax[z.k] || 0;
-      html += "<br>คุณอยู่ในโซน " + z.name + ": " + zMine + " งาน · " +
+      html += "<br>ได้งานในโซน " + z.name + ": " + zMine + " งาน · " +
         (zMax > 0 ? Math.round(zMine / zMax * 100) + "%" : "ยังไม่มีใครได้งาน");
     }
     html += "<br>โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
@@ -812,6 +813,10 @@ function autoConfirm(now) {
 }
 
 function unlockView() {
+  if (gateRetryTimer) {
+    clearInterval(gateRetryTimer);
+    gateRetryTimer = null;
+  }
   unlocked = true;
   staleSince = 0;
   document.getElementById("gate").style.display = "none";
@@ -884,26 +889,52 @@ document.getElementById("gobtn").onclick = () => {
   }
   err.textContent = "กำลังดึงข้อมูลล่าสุดและตรวจสอบตำแหน่ง…";
   connect(true);
+  startWatch();
+
+  const pollFresh = () => {
+    if (unlocked) return;
+    connect(false);
+    fetchSnapshot().then(() => {
+      if (!unlocked) tryPair();
+    });
+  };
+
   navigator.geolocation.getCurrentPosition(
     p => {
       onPosition(p);
-      startWatch();
-      fetchSnapshot().then(() => {
-        if (!unlocked) tryPair();
-      });
-      setTimeout(() => {
-        if (!unlocked) {
-          if (!gotData) {
-            err.textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง" + REFRESH_HINT;
-          } else {
-            tryPair();
-          }
-        }
-      }, 3500);
+      pollFresh();
     },
-    () => { err.textContent = "ต้องอนุญาตตำแหน่งจึงจะเข้าดูได้ ตรวจสอบการตั้งค่าเบราว์เซอร์แล้วลองใหม่" + REFRESH_HINT; },
+    () => {
+      pollFresh();
+    },
     {enableHighAccuracy: true, timeout: 20000, maximumAge: 0}
   );
+
+  if (gateRetryTimer) clearInterval(gateRetryTimer);
+  let tries = 0;
+  gateRetryTimer = setInterval(() => {
+    tries++;
+    if (unlocked) {
+      clearInterval(gateRetryTimer);
+      gateRetryTimer = null;
+      return;
+    }
+    if (!myPos && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(q => onPosition(q), () => {}, {
+        enableHighAccuracy: true,
+        timeout: 8000,
+        maximumAge: 0
+      });
+    }
+    pollFresh();
+    if (tries >= 12) {
+      clearInterval(gateRetryTimer);
+      gateRetryTimer = null;
+      if (!unlocked && !gotData) {
+        err.textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง" + REFRESH_HINT;
+      }
+    }
+  }, 1500);
 };
 
 startWatch();
