@@ -1712,7 +1712,7 @@ function renderMine() {
         (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
       : "งานล่าสุด: ยังไม่มี";
     const rateLine = "อัตราการได้งาน " + z.name + ": " + zoneSharePct + "% · ณ เวลานี้ (" + stats.slotLabel + "): " + zoneHourPct + "%";
-    secZone += (secZone ? "<br>" : "") + rateLine + "<br>" + bestLine + "<br>" + latestLine;
+    secZone += (secZone ? "<br>" : "") + rateLine + "<br>" + latestLine + "<br>" + bestLine;
   } else {
     secZone += (secZone ? "<br>" : "") + "อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
   }
