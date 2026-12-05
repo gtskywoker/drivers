@@ -1643,6 +1643,7 @@ function renderMine() {
   if (!unlocked) { el.style.display = "none"; return; }
   let secMe = "";
   let secZone = "";
+  let secHot = "";
   let secDay = "";
   const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
 
@@ -1661,10 +1662,10 @@ function renderMine() {
     if (z) {
       const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
       const zMax = stats.zoneMax[z.k] || 0;
-      secMe += "<br>ได้งานในโซน " + z.name + ": " + zMine + " งาน · " +
+      secZone += "ได้งานในโซน " + z.name + ": " + zMine + " งาน · " +
         (zMax > 0 ? Math.round(zMine / zMax * 100) + "%" : "ยังไม่มีใครได้งาน");
     }
-    secMe += "<br>โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
+    secHot += "โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
       ? stats.myTopZone.name + " (" + stats.myTopZone.count + " งาน · " +
         (mine > 0 ? Math.round(stats.myTopZone.count / mine * 100) + "%" : "0%") + ")"
       : "ยังไม่มี");
@@ -1674,9 +1675,10 @@ function renderMine() {
   }
 
   const tz = stats.hourTopZones || [];
-  secZone += "งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
+  const hotLine = "งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
     : "ยังไม่มีงานในช่วงนี้");
+  secHot = hotLine + (secHot ? "<br>" + secHot : "");
 
   const zBest = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
   const zLatest = z ? (stats.zoneLatestSeqMap[z.k] || null) : null;
@@ -1709,15 +1711,14 @@ function renderMine() {
         (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
       : "งานล่าสุด: ยังไม่มี";
     const rateLine = "อัตราการได้งาน " + z.name + ": " + zoneSharePct + "% · ณ เวลานี้ (" + stats.slotLabel + "): " + zoneHourPct + "%";
-    secZone += "<br>" + bestLine + "<br>" + latestLine + "<br>" + rateLine;
+    secZone += (secZone ? "<br>" : "") + rateLine + "<br>" + bestLine + "<br>" + latestLine;
   } else {
-    secZone += "<br>อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
+    secZone += (secZone ? "<br>" : "") + "อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
   }
 
   secDay += (stats.firstJobTime
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
-  secDay += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
 
   const peakSlots = stats.topPeakSlots || [];
   let peakText = "ยังไม่มี";
@@ -1727,11 +1728,13 @@ function renderMine() {
     peakText = tiedSlots.map(x => x.slot).join(" · ") + " ทั้งหมด " + topCount + " งาน";
   }
   secDay += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
+  secDay += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
 
   secDay += "<br><span style='font-size:11px;font-weight:400;color:#475569'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
   el.innerHTML =
     "<div class='mine-sec'>" + secMe + "</div>" +
     "<div class='mine-sec'>" + secZone + "</div>" +
+    "<div class='mine-sec'>" + secHot + "</div>" +
     "<div class='mine-sec'>" + secDay + "</div>";
   el.style.display = "block";
 
