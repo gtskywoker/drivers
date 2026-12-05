@@ -21,14 +21,14 @@
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#1f8a5b;box-shadow:0 2px 8px rgba(0,0,0,.25)}
   #tg.busy{background:#d97724}
   .zone{
-    background:#fafaf9ee;
+    background:#fafaf9f2;
     color:#1e293b;
-    border:1.5px solid rgba(51,65,85,.18);
+    border:1.5px solid rgba(51,65,85,.22);
     border-radius:10px;
     padding:4px 8px;
     text-align:center;
     font:600 12px system-ui,'Noto Sans Thai',sans-serif;
-    box-shadow:0 1px 4px rgba(15,23,42,.22);
+    box-shadow:0 2px 6px rgba(15,23,42,.22);
     position:absolute;
     left:0;top:0;
     width:max-content;
@@ -37,13 +37,13 @@
     transition:background-color .3s ease,color .2s ease,box-shadow .25s ease,border-color .25s ease;
   }
   .zone.has-busy{cursor:pointer}
-  .zone .zn{color:inherit;font-weight:600}
+  .zone .zn{color:inherit;font-weight:700}
   .zone .g{color:#15803d;margin-right:8px}
   .zone .o{color:#c26d1f}
-  .zone.heat-1{background:#fff7ed;color:#431407;border-color:rgba(217,119,36,.30)}
-  .zone.heat-2{background:#ffedd5;color:#431407;border-color:rgba(217,119,36,.42)}
-  .zone.heat-3{background:#fed7aa;color:#3b1606;border-color:rgba(194,109,31,.55)}
-  .zone.heat-4{background:#fdba74;color:#2c1004;border-color:rgba(180,83,9,.68)}
+  .zone.heat-1{background:#fff7ed;color:#431407;border-color:rgba(217,119,36,.32)}
+  .zone.heat-2{background:#ffedd5;color:#431407;border-color:rgba(217,119,36,.45)}
+  .zone.heat-3{background:#fed7aa;color:#3b1606;border-color:rgba(194,109,31,.58)}
+  .zone.heat-4{background:#fdba74;color:#2c1004;border-color:rgba(180,83,9,.72)}
   .zone.heat-1 .g,.zone.heat-2 .g,.zone.heat-3 .g,.zone.heat-4 .g{color:#166534;font-weight:700}
   .zone.heat-1 .o,.zone.heat-2 .o,.zone.heat-3 .o,.zone.heat-4 .o{color:#9a3412;font-weight:700}
 
@@ -52,12 +52,12 @@
   }
   @keyframes latestBorderPulse{
     0%,100%{
-      border-color:rgba(217,119,36,.55);
-      box-shadow:0 1px 5px rgba(15,23,42,.24), 0 0 0 0 rgba(217,119,36,.16);
+      border-color:rgba(217,119,36,.60);
+      box-shadow:0 2px 6px rgba(15,23,42,.24), 0 0 0 0 rgba(217,119,36,.18);
     }
     50%{
-      border-color:rgba(194,65,12,.92);
-      box-shadow:0 2px 7px rgba(15,23,42,.28), 0 0 0 4px rgba(217,119,36,.22);
+      border-color:rgba(194,65,12,.95);
+      box-shadow:0 3px 8px rgba(15,23,42,.28), 0 0 0 4px rgba(217,119,36,.24);
     }
   }
 
@@ -145,9 +145,11 @@
     cursor:pointer;
   }
   #clearGateBtn:disabled{opacity:.6}
-  #info{position:absolute;z-index:1000;top:80px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 20px)}
-  #me,#mine{font-size:13px;background:#fafaf9ee;color:#1e293b;padding:3px 9px;border-radius:8px}
-  #mine{font-weight:600;line-height:1.5}
+  #info{position:absolute;z-index:1000;top:74px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 20px)}
+  #me,#mine{font-size:13px;background:#fafaf9f2;backdrop-filter:blur(4px);color:#1e293b;padding:5px 10px;border-radius:10px;border:1px solid rgba(51,65,85,.12);box-shadow:0 2px 6px rgba(15,23,42,.12)}
+  #mine{font-weight:600;line-height:1.58}
+  .mine-sec{padding-bottom:5px;margin-bottom:5px;border-bottom:1px dashed rgba(100,116,139,.28)}
+  .mine-sec:last-child{padding-bottom:0;margin-bottom:0;border-bottom:0}
   .my-st-free{color:#15803d;font-weight:700}
   .my-st-busy{color:#c2410c;font-weight:700}
 </style>
@@ -232,7 +234,7 @@ const RAW_ZONES = [
   {
     k: "z0",
     name: "ท้องศาลา",
-    labelPoint: [9.7135, 99.9865],
+    labelPoint: [9.7115, 99.9850],
     points: [
       [9.7060, 99.9810],
       [9.7180, 99.9780],
@@ -304,7 +306,7 @@ const RAW_ZONES = [
   {
     k: "z6",
     name: "บ้านในสวน",
-    labelPoint: [9.7190, 100.0000],
+    labelPoint: [9.7165, 100.0010],
     points: [
       [9.7080, 99.9920],
       [9.7180, 99.9910],
@@ -341,7 +343,7 @@ const RAW_ZONES = [
   {
     k: "z9",
     name: "วกตุ่ม",
-    labelPoint: [9.7250, 99.9780],
+    labelPoint: [9.7245, 99.9765],
     points: [
       [9.7180, 99.9680],
       [9.7330, 99.9680],
@@ -353,7 +355,7 @@ const RAW_ZONES = [
   {
     k: "z10",
     name: "สมัยคงคา",
-    labelPoint: [9.7370, 99.9960],
+    labelPoint: [9.7385, 99.9985],
     points: [
       [9.7280, 99.9850],
       [9.7460, 99.9820],
@@ -1087,7 +1089,9 @@ function computeStats() {
 function renderMine() {
   const el = document.getElementById("mine");
   if (!unlocked) { el.style.display = "none"; return; }
-  let html = "";
+  let secMe = "";
+  let secZone = "";
+  let secDay = "";
   const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
 
   if (myId) {
@@ -1101,24 +1105,24 @@ function renderMine() {
     const stBadge = isBusy
       ? "<span class='my-st-busy'>" + stText + "</span>"
       : "<span class='my-st-free'>" + stText + "</span>";
-    html += "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "% · " + stBadge;
+    secMe += "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "% · " + stBadge;
     if (z) {
       const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
       const zMax = stats.zoneMax[z.k] || 0;
-      html += "<br>ได้งานในโซน " + z.name + ": " + zMine + " งาน · " +
+      secMe += "<br>ได้งานในโซน " + z.name + ": " + zMine + " งาน · " +
         (zMax > 0 ? Math.round(zMine / zMax * 100) + "%" : "ยังไม่มีใครได้งาน");
     }
-    html += "<br>โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
+    secMe += "<br>โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
       ? stats.myTopZone.name + " (" + stats.myTopZone.count + " งาน · " +
         (mine > 0 ? Math.round(stats.myTopZone.count / mine * 100) + "%" : "0%") + ")"
       : "ยังไม่มี");
   } else {
-    html += "<span style='color:#9a3412'>🔒 ยังไม่แสดงงานของคุณ</span><br>" +
+    secMe += "<span style='color:#9a3412'>🔒 ยังไม่แสดงงานของคุณ</span><br>" +
       "<span style='font-weight:400'>" + (pairHint || "กำลังตรวจสอบเครื่องของคุณ…") + "</span>";
   }
 
   const tz = stats.hourTopZones || [];
-  html += "<br>งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
+  secZone += "งานออกมากสุด (" + stats.slotLabel + "): " + (tz.length
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
     : "ยังไม่มีงานในช่วงนี้");
 
@@ -1153,15 +1157,15 @@ function renderMine() {
         (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
       : "งานล่าสุด: ยังไม่มี";
     const rateLine = "อัตราการได้งาน " + z.name + ": " + zoneSharePct + "% · ณ เวลานี้ (" + stats.slotLabel + "): " + zoneHourPct + "%";
-    html += "<br>" + bestLine + "<br>" + latestLine + "<br>" + rateLine;
+    secZone += "<br>" + bestLine + "<br>" + latestLine + "<br>" + rateLine;
   } else {
-    html += "<br>อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
+    secZone += "<br>อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
   }
 
-  html += "<br>" + (stats.firstJobTime
+  secDay += (stats.firstJobTime
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
-  html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
+  secDay += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
 
   const peakSlots = stats.topPeakSlots || [];
   let peakText = "ยังไม่มี";
@@ -1170,10 +1174,13 @@ function renderMine() {
     const tiedSlots = peakSlots.filter(x => x.count === topCount);
     peakText = tiedSlots.map(x => x.slot).join(" · ") + " ทั้งหมด " + topCount + " งาน";
   }
-  html += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
+  secDay += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
 
-  html += "<br><span style='font-size:11px;font-weight:400;color:#475569'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
-  el.innerHTML = html;
+  secDay += "<br><span style='font-size:11px;font-weight:400;color:#475569'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
+  el.innerHTML =
+    "<div class='mine-sec'>" + secMe + "</div>" +
+    "<div class='mine-sec'>" + secZone + "</div>" +
+    "<div class='mine-sec'>" + secDay + "</div>";
   el.style.display = "block";
 
   const infoEl = document.getElementById("info");
@@ -1289,6 +1296,7 @@ function load() {
       const canOpenDrawer = z.b > 0;
       const bCls = canOpenDrawer ? " has-busy" : "";
       const marker = L.marker([z.lat, z.lon], {
+        zIndexOffset: canOpenDrawer ? 250 : 0,
         icon: L.divIcon({
           className: "",
           iconSize: [0, 0],
