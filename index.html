@@ -848,6 +848,16 @@ document.getElementById("busyDrawerClose").onclick = () => {
   renderBusyDrawer();
 };
 
+document.addEventListener("click", e => {
+  if (!activeDrawerZoneKey) return;
+  const target = e.target;
+  if (!target || typeof target.closest !== "function") return;
+  if (target.closest("#busyDrawer")) return;
+  if (target.closest(".zone.has-busy")) return;
+  activeDrawerZoneKey = null;
+  renderBusyDrawer();
+});
+
 function computeStats() {
   const p = bkkParts();
   const today = p.day;
