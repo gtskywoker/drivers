@@ -903,7 +903,9 @@ let kickedFromMap = false;
 let gotData = false;
 let store = {}, es = null, alertEs = null;
 let latestAlert = null;
+let lastShownAlertSignature = "";
 let lastChimeAt = 0;
+let loopTick = 0;
 let seenAlertTs = 0;
 try { seenAlertTs = Number(localStorage.getItem(SEEN_ALERT_KEY) || "0") || 0; } catch (e) {}
 let myPos = null;
@@ -941,10 +943,20 @@ let stats = {
   lastJobTime: null
 };
 
+function alertSignature(raw) {
+  if (!raw || typeof raw !== "object") return "";
+  const txt = String(raw.text || "").trim();
+  const ts = normalizeTsMs(raw.ts) || 0;
+  return txt + "|" + ts;
+}
+
 function hasActiveUnackedAlert(nowMs = Date.now()) {
   if (!unlocked || !latestAlert || typeof latestAlert.text !== "string" || !latestAlert.text.trim()) return false;
   const ts = normalizeTsMs(latestAlert.ts) || 0;
-  return !!(ts && (nowMs - ts) <= ALERT_TTL_MS && ts > seenAlertTs);
+  if (!ts) return true;
+  if ((nowMs - ts) > ALERT_TTL_MS) return false;
+  if (ts <= seenAlertTs) return false;
+  return true;
 }
 
 function playAlertChime(force = false) {
@@ -1036,6 +1048,11 @@ document.getElementById("clearGateBtn").onclick = () => {
 };
 
 function alertDbJsonUrl() {
+  const sep = SECRET ? "&" : "?";
+  return DB_URL + "/alerts/latest.json" + (SECRET ? "?auth=" + SECRET : "") + sep + "_t=" + Date.now();
+}
+
+function alertStreamUrl() {
   return DB_URL + "/alerts/latest.json" + (SECRET ? "?auth=" + SECRET : "");
 }
 
@@ -1079,8 +1096,9 @@ function renderAlertBanner() {
     return;
   }
 
-  const ts = normalizeTsMs(latestAlert.ts) || 0;
-  textEl.textContent = latestAlert.text.trim();
+  const cleanText = latestAlert.text.trim();
+  const ts = normalizeTsMs(latestAlert.ts) || Date.now();
+  textEl.textContent = cleanText;
   const timeInfo = formatBkkHm(ts);
   const zTxt = latestAlert.zone ? ("โซน" + latestAlert.zone) : "";
   metaEl.textContent = [zTxt, timeInfo ? ("เวลา " + timeInfo.hm) : ""].filter(Boolean).join(" · ");
@@ -1094,15 +1112,26 @@ function renderAlertBanner() {
   }
 
   banner.style.display = "flex";
-  playAlertChime(false);
+
+  const sig = alertSignature(latestAlert);
+  if (sig && sig !== lastShownAlertSignature) {
+    lastShownAlertSignature = sig;
+    playAlertChime(true);
+  } else {
+    playAlertChime(false);
+  }
 }
 
 function handleAlertPayload(raw) {
-  if (!raw || typeof raw !== "object") return;
-  const ts = normalizeTsMs(raw.ts) || 0;
+  if (!raw || typeof raw !== "object" || !raw.text || !String(raw.text).trim()) return;
+  const incomingTs = normalizeTsMs(raw.ts) || Date.now();
   const prevTs = latestAlert ? (normalizeTsMs(latestAlert.ts) || 0) : 0;
-  latestAlert = raw;
-  if (ts > prevTs && ts > seenAlertTs && (Date.now() - ts) <= ALERT_TTL_MS && unlocked) {
+  const prevText = latestAlert ? String(latestAlert.text || "").trim() : "";
+  const nextText = String(raw.text || "").trim();
+
+  latestAlert = Object.assign({}, raw, { ts: incomingTs });
+
+  if (incomingTs > seenAlertTs && (incomingTs > prevTs || nextText !== prevText) && unlocked) {
     playAlertChime(true);
   }
   renderAlertBanner();
@@ -1119,7 +1148,7 @@ function fetchLatestAlert() {
 
 function connectAlertStream() {
   if (alertEs) return;
-  alertEs = new EventSource(alertDbJsonUrl());
+  alertEs = new EventSource(alertStreamUrl());
   alertEs.addEventListener("put", e => {
     try {
       const m = JSON.parse(e.data);
@@ -1171,12 +1200,13 @@ function sendBroadcastAlert(msgText) {
   playAlertChime(true);
   statusEl.textContent = "กำลังส่งแจ้งเตือน…";
   const coords = getAlertCoordinates();
+  const nowTs = Date.now();
   const payload = {
     text: clean,
     zone: (coords.lat !== null && coords.lon !== null) ? zoneOf(coords.lat, coords.lon) : null,
     lat: coords.lat,
     lon: coords.lon,
-    ts: Date.now()
+    ts: nowTs
   };
   fetch(alertDbJsonUrl(), {
     method: "PUT",
@@ -1187,6 +1217,7 @@ function sendBroadcastAlert(msgText) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       statusEl.textContent = "ส่งแจ้งเตือนถึงทุกคนแล้ว";
       document.getElementById("customAlertInput").value = "";
+      fetchLatestAlert();
       setTimeout(() => {
         document.getElementById("alertModal").style.display = "none";
         statusEl.textContent = "";
@@ -1855,7 +1886,11 @@ function load() {
 }
 
 setInterval(() => {
-  if (document.visibilityState === "visible" && !es) connect();
+  loopTick++;
+  if (document.visibilityState === "visible") {
+    if (!es) connect();
+    if (unlocked && loopTick % 4 === 0) fetchLatestAlert();
+  }
   if (unlocked) {
     renderMine();
     renderAlertBanner();
