@@ -10,25 +10,25 @@
   #map{position:absolute;inset:0}
   #bar{position:absolute;z-index:1000;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}
   .pill{pointer-events:auto;flex:1;max-width:160px;padding:10px 14px;border-radius:14px;color:#fff;font-weight:600;
-        box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;justify-content:space-between;align-items:baseline}
+        box-shadow:0 2px 8px rgba(0,0,0,.22);display:flex;justify-content:space-between;align-items:baseline}
   .pill b{font-size:26px}
-  #free{background:#16a34a}#busy{background:#ea7a0c}
-  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:10px 12px;background:#27272a;color:#fff;
-              font:600 13px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+  #free{background:#1f8a5b}#busy{background:#d97724}
+  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:10px 12px;background:#334155;color:#f8fafc;
+              font:600 13px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:pointer;white-space:nowrap}
   #switchBtn:disabled{opacity:.6}
-  #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#fffc;padding:3px 8px;border-radius:8px}
+  #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#ffffffee;color:#334155;padding:3px 8px;border-radius:8px}
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
-      font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#16a34a;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-  #tg.busy{background:#ea7a0c}
+      font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#1f8a5b;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  #tg.busy{background:#d97724}
   .zone{
-    background:#fffe;
-    color:#18181b;
-    border:2px solid rgba(24,24,27,.14);
+    background:#fafaf9ee;
+    color:#1e293b;
+    border:1.5px solid rgba(51,65,85,.18);
     border-radius:10px;
     padding:4px 8px;
     text-align:center;
     font:600 12px system-ui,'Noto Sans Thai',sans-serif;
-    box-shadow:0 1px 5px #0005;
+    box-shadow:0 1px 4px rgba(15,23,42,.22);
     position:absolute;
     left:0;top:0;
     width:max-content;
@@ -37,27 +37,27 @@
     transition:background-color .3s ease,color .2s ease,box-shadow .25s ease,border-color .25s ease;
   }
   .zone.has-busy{cursor:pointer}
-  .zone .zn{color:inherit;font-weight:500}
-  .zone .g{color:#16a34a;margin-right:8px}
-  .zone .o{color:#ea7a0c}
-  .zone.heat-1{background:#ffedd5;color:#7c2d12;border-color:rgba(234,122,12,.28)}
-  .zone.heat-2{background:#fdba74;color:#431407;border-color:rgba(234,122,12,.42)}
-  .zone.heat-3{background:#fb923c;color:#2a0a03;border-color:rgba(194,65,12,.58)}
-  .zone.heat-4{background:#ea580c;color:#ffffff;border-color:rgba(124,45,18,.75)}
-  .zone.heat-1 .g,.zone.heat-2 .g,.zone.heat-3 .g,.zone.heat-4 .g,
-  .zone.heat-1 .o,.zone.heat-2 .o,.zone.heat-3 .o,.zone.heat-4 .o{color:inherit;font-weight:700}
+  .zone .zn{color:inherit;font-weight:600}
+  .zone .g{color:#15803d;margin-right:8px}
+  .zone .o{color:#c26d1f}
+  .zone.heat-1{background:#fff7ed;color:#431407;border-color:rgba(217,119,36,.30)}
+  .zone.heat-2{background:#ffedd5;color:#431407;border-color:rgba(217,119,36,.42)}
+  .zone.heat-3{background:#fed7aa;color:#3b1606;border-color:rgba(194,109,31,.55)}
+  .zone.heat-4{background:#fdba74;color:#2c1004;border-color:rgba(180,83,9,.68)}
+  .zone.heat-1 .g,.zone.heat-2 .g,.zone.heat-3 .g,.zone.heat-4 .g{color:#166534;font-weight:700}
+  .zone.heat-1 .o,.zone.heat-2 .o,.zone.heat-3 .o,.zone.heat-4 .o{color:#9a3412;font-weight:700}
 
   .zone.latest-chase{
-    animation:latestBorderPulse 1.45s ease-in-out infinite;
+    animation:latestBorderPulse 1.6s ease-in-out infinite;
   }
   @keyframes latestBorderPulse{
     0%,100%{
-      border-color:rgba(234,88,12,.4);
-      box-shadow:0 1px 5px rgba(0,0,0,.32), 0 0 0 0 rgba(234,88,12,.18);
+      border-color:rgba(217,119,36,.55);
+      box-shadow:0 1px 5px rgba(15,23,42,.24), 0 0 0 0 rgba(217,119,36,.16);
     }
     50%{
-      border-color:rgba(220,38,38,.92);
-      box-shadow:0 2px 8px rgba(0,0,0,.38), 0 0 0 5px rgba(234,88,12,.25);
+      border-color:rgba(194,65,12,.92);
+      box-shadow:0 2px 7px rgba(15,23,42,.28), 0 0 0 4px rgba(217,119,36,.22);
     }
   }
 
@@ -69,12 +69,12 @@
     right:10px;
     bottom:34px;
     max-height:46vh;
-    background:#ffffffee;
+    background:#fafaf9f5;
     backdrop-filter:blur(6px);
-    color:#18181b;
+    color:#1e293b;
     border-radius:14px;
-    box-shadow:0 8px 24px rgba(0,0,0,.28);
-    border:1px solid rgba(24,24,27,.12);
+    box-shadow:0 8px 24px rgba(15,23,42,.24);
+    border:1px solid rgba(51,65,85,.14);
     overflow:hidden;
     flex-direction:column;
   }
@@ -85,7 +85,7 @@
     gap:8px;
     padding:10px 12px;
     background:#fff7ed;
-    border-bottom:1px solid rgba(234,122,12,.2);
+    border-bottom:1px solid rgba(217,119,36,.22);
     font-size:13px;
     font-weight:700;
     color:#7c2d12;
@@ -102,26 +102,26 @@
   #busyDrawerBody{
     padding:10px 12px;
     overflow-y:auto;
-    font-size:12.5px;
+    font-size:13px;
     line-height:1.5;
   }
   .busy-item{
     padding:8px 10px;
     border-radius:10px;
     background:#ffffff;
-    border:1px solid #e4e4e7;
+    border:1px solid #e2e8f0;
     margin-bottom:8px;
   }
   .busy-item:last-child{margin-bottom:0}
   .busy-item.is-latest{
     background:#fff7ed;
-    border-color:#fb923c;
+    border-color:#fdba74;
   }
-  .busy-flow{font-weight:700;color:#18181b}
-  .busy-meta{color:#52525b;font-size:12px;margin-top:2px}
+  .busy-flow{font-weight:700;color:#1e293b}
+  .busy-meta{color:#475569;font-size:12.5px;margin-top:2px}
   .busy-tag-latest{
     display:inline-block;
-    background:#ea580c;
+    background:#c26d1f;
     color:#fff;
     font-size:11px;
     font-weight:700;
@@ -130,15 +130,15 @@
     margin-left:6px;
   }
 
-  #gate{position:fixed;inset:0;z-index:3000;background:#18181b;color:#fff;display:flex;flex-direction:column;
+  #gate{position:fixed;inset:0;z-index:3000;background:#1e293b;color:#f8fafc;display:flex;flex-direction:column;
         align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
-  #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#a1a1aa;max-width:320px;line-height:1.5}
-  #gate button{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#16a34a;color:#fff;cursor:pointer}
+  #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:320px;line-height:1.5}
+  #gate button{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#1f8a5b;color:#fff;cursor:pointer}
   #info{position:absolute;z-index:1000;top:80px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 20px)}
-  #me,#mine{font-size:13px;background:#fffd;padding:3px 9px;border-radius:8px}
+  #me,#mine{font-size:13px;background:#fafaf9ee;color:#1e293b;padding:3px 9px;border-radius:8px}
   #mine{font-weight:600;line-height:1.5}
-  .my-st-free{color:#16a34a;font-weight:700}
-  .my-st-busy{color:#dc2626;font-weight:700}
+  .my-st-free{color:#15803d;font-weight:700}
+  .my-st-busy{color:#c2410c;font-weight:700}
 </style>
 </head>
 <body>
@@ -703,17 +703,20 @@ function extractBusyJobInfo(d, currentZoneKey, today) {
     }
   }
 
-  const jobMs = normalizeTsMs((d && (d.lastJobTs || d.statusSinceTs)) || null);
-  const jobInfo = formatBkkHm(jobMs);
-  const jobTimeStr = (picked && picked.hm) ? picked.hm : (jobInfo ? jobInfo.hm : "-");
-  const eventMs = (picked && picked.atTs) ? picked.atTs : (jobMs || normalizeTsMs(d && d.ts) || 0);
+  const startMs = normalizeTsMs((d && d.statusSinceTs) || null);
+  const startInfo = formatBkkHm(startMs);
+  const fallbackMs = normalizeTsMs((d && d.lastJobTs) || null);
+  const fallbackInfo = formatBkkHm(fallbackMs);
+  const sessionStartTime = (startInfo && startInfo.day === today)
+    ? startInfo.hm
+    : ((fallbackInfo && fallbackInfo.day === today) ? fallbackInfo.hm : "-");
+  const eventMs = startMs || (picked && picked.atTs) || fallbackMs || normalizeTsMs(d && d.ts) || 0;
 
   return {
     fromZone: picked ? picked.fromZone : null,
     toZone: (picked && picked.toZone) ? picked.toZone : (currentZoneKey || null),
-    jobTimeStr: jobTimeStr,
-    eventMs: eventMs,
-    gapMs: picked ? picked.gapMs : null
+    sessionStartTime: sessionStartTime,
+    eventMs: eventMs
   };
 }
 
@@ -748,20 +751,15 @@ function renderBusyDrawer() {
 
   bodyEl.innerHTML = zoneBusyList.map(item => {
     const isLatest = !!(lastLatestBusy && lastLatestBusy.id === item.id);
-    const toTxt = item.toZone ? zoneNameByKey(item.toZone) : (item.curZoneName || "นอกโซน");
-    const routeTxt = item.fromZone
-      ? "รับมาจาก " + zoneNameByKey(item.fromZone) + " → ได้งานโซน " + toTxt
-      : "งานแรกของรอบ · ได้งานโซน " + toTxt;
-    const gapTxt = (typeof item.gapMs === "number" && item.gapMs >= MIN_SEQ_GAP_MS)
-      ? " (รองาน " + formatGapTh(item.gapMs) + ")"
-      : "";
+    const originTxt = item.fromZone
+      ? "รับมาจากโซน " + zoneNameByKey(item.fromZone)
+      : "รับจากโซน " + (item.curZoneName || "นอกโซน");
     const meTag = item.isMe ? " (คุณ)" : "";
-    const latestTag = isLatest ? "<span class='busy-tag-latest'>งานล่าสุด</span>" : "";
+    const latestTag = isLatest ? "<span class='busy-tag-latest'>ล่าสุด</span>" : "";
     return (
       "<div class='busy-item" + (isLatest ? " is-latest" : "") + "'>" +
-        "<div class='busy-flow'>" + routeTxt + meTag + latestTag + "</div>" +
-        "<div class='busy-meta'>ได้งานเวลา " + item.jobTimeStr + gapTxt + " · รถอยู่โซน " + (item.curZoneName || "นอกโซน") + "</div>" +
-        "<div class='busy-meta'>วันนี้ได้ " + item.dayJobs + " งาน · รับงานมาแล้ว " + item.statusCounter + "</div>" +
+        "<div class='busy-flow'>" + originTxt + meTag + latestTag + "</div>" +
+        "<div class='busy-meta'>เวลารับงานรอบนี้: " + item.sessionStartTime + "</div>" +
       "</div>"
     );
   }).join("");
@@ -957,7 +955,7 @@ function renderMine() {
         (mine > 0 ? Math.round(stats.myTopZone.count / mine * 100) + "%" : "0%") + ")"
       : "ยังไม่มี");
   } else {
-    html += "<span style='color:#b45309'>🔒 ยังไม่แสดงงานของคุณ</span><br>" +
+    html += "<span style='color:#9a3412'>🔒 ยังไม่แสดงงานของคุณ</span><br>" +
       "<span style='font-weight:400'>" + (pairHint || "กำลังตรวจสอบเครื่องของคุณ…") + "</span>";
   }
 
@@ -1011,7 +1009,7 @@ function renderMine() {
   }
   html += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
 
-  html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
+  html += "<br><span style='font-size:11px;font-weight:400;color:#475569'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
   el.innerHTML = html;
   el.style.display = "block";
 
@@ -1092,8 +1090,6 @@ function load() {
       if (busy) {
         const curZoneKey = zz ? zz.k : null;
         const jobInfo = extractBusyJobInfo(d, curZoneKey, today);
-        const dayJobs = (d.jobsDay === today) ? (Number(d.jobs) || 0) : 0;
-        const statusCounter = formatStatusCounter(d.statusSinceTs || d.ts, now) || "-";
         busyItems.push({
           id: id,
           isMe: !!(myId && id === myId),
@@ -1101,11 +1097,8 @@ function load() {
           curZoneName: zz ? zz.name : "นอกโซน",
           fromZone: jobInfo.fromZone,
           toZone: jobInfo.toZone,
-          jobTimeStr: jobInfo.jobTimeStr,
-          eventMs: jobInfo.eventMs,
-          gapMs: jobInfo.gapMs,
-          dayJobs: dayJobs,
-          statusCounter: statusCounter
+          sessionStartTime: jobInfo.sessionStartTime,
+          eventMs: jobInfo.eventMs
         });
       }
     }
