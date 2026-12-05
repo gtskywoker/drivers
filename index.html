@@ -130,6 +130,144 @@
     margin-left:6px;
   }
 
+  /* ปุ่มลอยมุมขวาล่าง (Floating Action Button) */
+  #alertFab{
+    display:none;
+    position:fixed;
+    z-index:1100;
+    right:12px;
+    bottom:14px;
+    align-items:center;
+    gap:7px;
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:999px;
+    padding:11px 16px;
+    background:linear-gradient(135deg,#dc2626,#991b1b);
+    color:#fff;
+    font:700 13.5px system-ui,"Noto Sans Thai",sans-serif;
+    box-shadow:0 6px 18px rgba(153,27,27,.38), 0 2px 6px rgba(15,23,42,.22);
+    cursor:pointer;
+    transition:transform .14s ease, box-shadow .14s ease;
+  }
+  #alertFab:active{transform:scale(.96)}
+  #alertFab svg{width:17px;height:17px;flex-shrink:0}
+
+  /* แถบแจ้งเตือนเด้งด้านบนใต้แถบสถานะ */
+  #alertBanner{
+    display:none;
+    position:fixed;
+    z-index:2400;
+    top:68px;
+    left:10px;
+    right:10px;
+    background:#1e293b;
+    color:#f8fafc;
+    border-left:4px solid #ef4444;
+    border-radius:14px;
+    padding:11px 13px;
+    box-shadow:0 10px 26px rgba(15,23,42,.34);
+    gap:12px;
+    align-items:center;
+    justify-content:space-between;
+  }
+  #alertBannerBadge{
+    display:inline-block;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.2px;
+    color:#fca5a5;
+    margin-bottom:2px;
+  }
+  #alertBannerText{font-size:13.5px;font-weight:700;line-height:1.4;color:#ffffff}
+  #alertBannerMeta{font-size:11.5px;font-weight:500;color:#cbd5e1;margin-top:2px}
+  #alertBannerAck{
+    border:0;
+    border-radius:10px;
+    background:#ef4444;
+    color:#fff;
+    font:700 12.5px system-ui,"Noto Sans Thai",sans-serif;
+    padding:8px 13px;
+    cursor:pointer;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+
+  /* Bottom Sheet ส่งแจ้งเตือน */
+  #alertModal{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:2500;
+    background:rgba(15,23,42,.52);
+    backdrop-filter:blur(2px);
+    align-items:flex-end;
+    justify-content:center;
+  }
+  #alertModalCard{
+    width:100%;
+    max-width:460px;
+    background:#ffffff;
+    color:#1e293b;
+    border-radius:20px 20px 0 0;
+    padding:14px 16px 20px;
+    box-shadow:0 -10px 30px rgba(15,23,42,.25);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  #alertSheetGrip{
+    width:38px;
+    height:4px;
+    border-radius:999px;
+    background:#cbd5e1;
+    margin:0 auto 2px;
+  }
+  #alertModalHead{display:flex;justify-content:space-between;align-items:center}
+  #alertModalTitle{font-weight:700;font-size:15.5px;color:#0f172a}
+  #alertModalSub{font-size:12px;color:#64748b;margin-top:1px}
+  #alertModalClose{border:0;background:#f1f5f9;color:#475569;border-radius:999px;width:30px;height:30px;font:700 14px inherit;cursor:pointer}
+  .quick-alert-grid{display:flex;flex-direction:column;gap:7px}
+  .quick-alert-btn{
+    width:100%;
+    text-align:left;
+    border:1px solid #e2e8f0;
+    background:#f8fafc;
+    color:#0f172a;
+    border-radius:12px;
+    padding:11px 13px;
+    font:600 13.5px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .quick-alert-btn span.send-arrow{color:#94a3b8;font-size:12px;font-weight:600}
+  .quick-alert-btn:active{background:#f1f5f9;border-color:#cbd5e1}
+  .custom-alert-row{display:flex;gap:8px;margin-top:2px}
+  #customAlertInput{
+    flex:1;
+    min-width:0;
+    box-sizing:border-box;
+    border:1.5px solid #cbd5e1;
+    border-radius:12px;
+    padding:10px 12px;
+    font:500 13.5px system-ui,"Noto Sans Thai",sans-serif;
+    color:#0f172a;
+    outline:none;
+  }
+  #customAlertInput:focus{border-color:#dc2626}
+  #sendCustomAlertBtn{
+    border:0;
+    border-radius:12px;
+    padding:0 16px;
+    background:#dc2626;
+    color:#fff;
+    font:700 13.5px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  #alertSendStatus{font-size:12px;color:#475569;min-height:16px;text-align:center}
+
   #gate{position:fixed;inset:0;z-index:3000;background:#1e293b;color:#f8fafc;display:flex;flex-direction:column;
         align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
   #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:320px;line-height:1.5}
@@ -163,6 +301,55 @@
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 
+<button id="alertFab" type="button" aria-label="แจ้งเตือนคนขับทุกคน">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+  </svg>
+  <span>แจ้งเตือน</span>
+</button>
+
+<div id="alertBanner" role="alert">
+  <div>
+    <div id="alertBannerBadge">ประกาศถึงคนขับทุกคน</div>
+    <div id="alertBannerText"></div>
+    <div id="alertBannerMeta"></div>
+  </div>
+  <button id="alertBannerAck" type="button">รับทราบ</button>
+</div>
+
+<div id="alertModal" role="dialog" aria-label="ส่งแจ้งเตือนถึงทุกคน">
+  <div id="alertModalCard">
+    <div id="alertSheetGrip"></div>
+    <div id="alertModalHead">
+      <div>
+        <div id="alertModalTitle">แจ้งเตือนคนขับทุกคน</div>
+        <div id="alertModalSub">ข้อความจะเด้งบนหน้าจอคนขับที่ออนไลน์ทันที</div>
+      </div>
+      <button id="alertModalClose" type="button" aria-label="ปิด">✕</button>
+    </div>
+    <div class="quick-alert-grid">
+      <button class="quick-alert-btn" type="button" data-msg="🔥 ออเดอร์เข้าเพิ่ม! ใครว่างรีบเข้าโซน">
+        <span>🔥 ออเดอร์เข้าเพิ่ม! ใครว่างรีบเข้าโซน</span>
+        <span class="send-arrow">ส่ง ›</span>
+      </button>
+      <button class="quick-alert-btn" type="button" data-msg="⚠️ อุบัติเหตุ / รถติดหนัก หลีกเลี่ยงเส้นทาง">
+        <span>⚠️ อุบัติเหตุ / รถติดหนัก หลีกเลี่ยงเส้นทาง</span>
+        <span class="send-arrow">ส่ง ›</span>
+      </button>
+      <button class="quick-alert-btn" type="button" data-msg="🌧️ ฝนตกหนัก ขับขี่ระวัง / งานเด้งรัว">
+        <span>🌧️ ฝนตกหนัก ขับขี่ระวัง / งานเด้งรัว</span>
+        <span class="send-arrow">ส่ง ›</span>
+      </button>
+    </div>
+    <div class="custom-alert-row">
+      <input id="customAlertInput" type="text" maxlength="140" placeholder="พิมพ์ข้อความสั้นๆ เช่น จุดเกิดเหตุ...">
+      <button id="sendCustomAlertBtn" type="button">ส่ง</button>
+    </div>
+    <div id="alertSendStatus"></div>
+  </div>
+</div>
+
 <div id="busyDrawer" role="dialog" aria-label="รายการคนกำลังรับงาน">
   <div id="busyDrawerHead">
     <span id="busyDrawerTitle">กำลังรับงานอยู่</span>
@@ -194,6 +381,8 @@ const OFFLINE_MS = 15 * 60 * 1000;  // เกิน 15 นาที = ออฟ�
 const PAIR_FRESH_MS = 5 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
 const DRV_STORAGE_KEY = "drvId_v7"; // เปลี่ยนจาก v6 -> ล้างรหัสเก่าที่อาจจับคู่ผิดไว้
+const SEEN_ALERT_KEY = "seenAlertTs_v1";
+const ALERT_TTL_MS = 10 * 60 * 1000; // แจ้งเตือนหมดอายุหลัง 10 นาที
 const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
 const MIN_SEQ_GAP_MS = 30 * 1000;   // ขั้นต่ำ 30 วินาที กันค่า 0 วินาที/เวลาซ้อน
 
@@ -632,7 +821,10 @@ let lastInfoHeight = 0;
 let unlocked = false;
 let kickedFromMap = false;
 let gotData = false;
-let store = {}, es = null;
+let store = {}, es = null, alertEs = null;
+let latestAlert = null;
+let seenAlertTs = 0;
+try { seenAlertTs = Number(localStorage.getItem(SEEN_ALERT_KEY) || "0") || 0; } catch (e) {}
 let myPos = null;
 let meDot = null;
 let watching = false;
@@ -720,6 +912,149 @@ document.getElementById("clearGateBtn").onclick = () => {
   clearAllSiteData();
 };
 
+function alertDbJsonUrl() {
+  return DB_URL + "/alerts/latest.json" + (SECRET ? "?auth=" + SECRET : "");
+}
+
+function renderAlertBanner() {
+  const banner = document.getElementById("alertBanner");
+  const textEl = document.getElementById("alertBannerText");
+  const metaEl = document.getElementById("alertBannerMeta");
+  if (!unlocked || !latestAlert || typeof latestAlert.text !== "string" || !latestAlert.text.trim()) {
+    banner.style.display = "none";
+    return;
+  }
+  const ts = normalizeTsMs(latestAlert.ts) || 0;
+  const now = Date.now();
+  if (!ts || now - ts > ALERT_TTL_MS || ts <= seenAlertTs) {
+    banner.style.display = "none";
+    return;
+  }
+  textEl.textContent = latestAlert.text.trim();
+  const timeInfo = formatBkkHm(ts);
+  const zTxt = latestAlert.zone ? ("โซน" + latestAlert.zone) : "";
+  metaEl.textContent = [zTxt, timeInfo ? ("เวลา " + timeInfo.hm) : ""].filter(Boolean).join(" · ");
+  banner.style.display = "flex";
+}
+
+function handleAlertPayload(raw) {
+  if (!raw || typeof raw !== "object") return;
+  const ts = normalizeTsMs(raw.ts) || 0;
+  const prevTs = latestAlert ? (normalizeTsMs(latestAlert.ts) || 0) : 0;
+  latestAlert = raw;
+  if (ts > prevTs && ts > seenAlertTs && (Date.now() - ts) <= ALERT_TTL_MS && unlocked) {
+    try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
+  }
+  renderAlertBanner();
+}
+
+function fetchLatestAlert() {
+  return fetch(alertDbJsonUrl(), {cache: "no-store"})
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data) handleAlertPayload(data);
+    })
+    .catch(() => {});
+}
+
+function connectAlertStream() {
+  if (alertEs) return;
+  alertEs = new EventSource(alertDbJsonUrl());
+  alertEs.addEventListener("put", e => {
+    try {
+      const m = JSON.parse(e.data);
+      const val = m && m.path === "/" ? m.data : (m && m.data);
+      if (val && typeof val === "object") handleAlertPayload(val);
+    } catch (err) {}
+  });
+  alertEs.addEventListener("patch", e => {
+    try {
+      const m = JSON.parse(e.data);
+      if (m && m.data && typeof m.data === "object") {
+        handleAlertPayload(Object.assign({}, latestAlert || {}, m.data));
+      }
+    } catch (err) {}
+  });
+  alertEs.onerror = () => {
+    if (alertEs) {
+      alertEs.close();
+      alertEs = null;
+    }
+    if (document.visibilityState === "visible") fetchLatestAlert();
+  };
+}
+
+function disconnectAlertStream() {
+  if (alertEs) {
+    alertEs.close();
+    alertEs = null;
+  }
+}
+
+function sendBroadcastAlert(msgText) {
+  const clean = String(msgText || "").trim();
+  const statusEl = document.getElementById("alertSendStatus");
+  if (!clean) {
+    statusEl.textContent = "กรุณาเลือกปุ่มหรือพิมพ์ข้อความก่อนส่ง";
+    return;
+  }
+  statusEl.textContent = "กำลังส่งแจ้งเตือน…";
+  const payload = {
+    text: clean,
+    zone: myPos ? zoneOf(myPos.lat, myPos.lon) : null,
+    ts: Date.now()
+  };
+  fetch(alertDbJsonUrl(), {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  })
+    .then(r => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      statusEl.textContent = "ส่งแจ้งเตือนถึงทุกคนแล้ว";
+      document.getElementById("customAlertInput").value = "";
+      setTimeout(() => {
+        document.getElementById("alertModal").style.display = "none";
+        statusEl.textContent = "";
+      }, 500);
+    })
+    .catch(() => {
+      statusEl.textContent = "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง";
+    });
+}
+
+document.getElementById("alertFab").onclick = () => {
+  document.getElementById("alertSendStatus").textContent = "";
+  document.getElementById("alertModal").style.display = "flex";
+};
+
+document.getElementById("alertModalClose").onclick = () => {
+  document.getElementById("alertModal").style.display = "none";
+};
+
+document.getElementById("alertModal").addEventListener("click", e => {
+  if (e.target && e.target.id === "alertModal") {
+    document.getElementById("alertModal").style.display = "none";
+  }
+});
+
+document.querySelectorAll(".quick-alert-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    sendBroadcastAlert(btn.getAttribute("data-msg") || "");
+  });
+});
+
+document.getElementById("sendCustomAlertBtn").onclick = () => {
+  sendBroadcastAlert(document.getElementById("customAlertInput").value);
+};
+
+document.getElementById("alertBannerAck").onclick = () => {
+  const ts = latestAlert ? (normalizeTsMs(latestAlert.ts) || Date.now()) : Date.now();
+  seenAlertTs = Math.max(seenAlertTs, ts);
+  try { localStorage.setItem(SEEN_ALERT_KEY, String(seenAlertTs)); } catch (e) {}
+  renderAlertBanner();
+};
+
 function applyChange(path, data, merge) {
   const parts = (path || "").split("/").filter(Boolean);
   if (!parts.length) {
@@ -783,8 +1118,10 @@ function connect(forceReconnect = false) {
       }
     };
   }
+  connectAlertStream();
   if (forceReconnect) {
     fetchSnapshot();
+    fetchLatestAlert();
   }
 }
 
@@ -793,6 +1130,7 @@ function disconnect() {
     es.close();
     es = null;
   }
+  disconnectAlertStream();
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -800,6 +1138,7 @@ document.addEventListener("visibilitychange", () => {
     connect(true);
     if (unlocked) {
       renderMine();
+      renderAlertBanner();
       load();
     }
   } else {
@@ -808,7 +1147,10 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("focus", () => {
-  if (unlocked) renderMine();
+  if (unlocked) {
+    renderMine();
+    renderAlertBanner();
+  }
 });
 
 function extractBusyJobInfo(d, currentZoneKey, today) {
@@ -1199,7 +1541,10 @@ function lockToGate(msg) {
   staleSince = 0;
   activeDrawerZoneKey = null;
   renderBusyDrawer();
+  renderAlertBanner();
+  document.getElementById("alertModal").style.display = "none";
   layer.clearLayers();
+  document.getElementById("alertFab").style.display = "none";
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
@@ -1323,6 +1668,7 @@ function load() {
       fitted = true;
     }
     renderMine();
+    renderAlertBanner();
     st.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH");
   } catch (e) {
     st.textContent = "โหลดไม่ได้ ตรวจสอบ DB_URL";
@@ -1331,7 +1677,10 @@ function load() {
 
 setInterval(() => {
   if (document.visibilityState === "visible" && !es) connect();
-  if (unlocked) renderMine();
+  if (unlocked) {
+    renderMine();
+    renderAlertBanner();
+  }
   load();
 }, 1000);
 
@@ -1482,9 +1831,11 @@ function unlockView() {
   document.getElementById("gate").style.display = "none";
   setGateError("");
   syncGateClearBtn();
+  document.getElementById("alertFab").style.display = "inline-flex";
   document.getElementById("switchBtn").style.display = "block";
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
+  fetchLatestAlert();
   load();
   setTimeout(() => fitMapAwayFromInfo(true), 60);
 }
