@@ -33,10 +33,10 @@
     left:0;top:0;
     width:max-content;
     transform:translate(-50%,-50%);
-    cursor:pointer;
     user-select:none;
     transition:background-color .3s ease,color .2s ease,box-shadow .25s ease,border-color .25s ease;
   }
+  .zone.has-busy{cursor:pointer}
   .zone .zn{color:inherit;font-weight:500}
   .zone .g{color:#16a34a;margin-right:8px}
   .zone .o{color:#ea7a0c}
@@ -735,31 +735,33 @@ function renderBusyDrawer() {
     return;
   }
 
-  const zObj = ZONES.find(z => z.k === activeDrawerZoneKey);
-  const zName = zObj ? zObj.name : "โซน";
-  titleEl.textContent = "กำลังรับงานอยู่ (" + lastBusyList.length + " คน) · กดจาก " + zName;
-
-  if (!lastBusyList.length) {
-    bodyEl.innerHTML = "<div class='busy-meta'>ขณะนี้ไม่มีคนขับที่กำลังรับงานอยู่</div>";
-    drawer.style.display = "flex";
+  const zoneBusyList = lastBusyList.filter(item => item.curZoneKey === activeDrawerZoneKey);
+  if (!zoneBusyList.length) {
+    activeDrawerZoneKey = null;
+    drawer.style.display = "none";
     return;
   }
 
-  bodyEl.innerHTML = lastBusyList.map(item => {
+  const zObj = ZONES.find(z => z.k === activeDrawerZoneKey);
+  const zName = zObj ? zObj.name : "โซน";
+  titleEl.textContent = "รับงานอยู่ในโซน" + zName + " (" + zoneBusyList.length + " คน)";
+
+  bodyEl.innerHTML = zoneBusyList.map(item => {
     const isLatest = !!(lastLatestBusy && lastLatestBusy.id === item.id);
-    const fromTxt = item.fromZone ? zoneNameByKey(item.fromZone) : "ไม่มี/งานแรก";
     const toTxt = item.toZone ? zoneNameByKey(item.toZone) : (item.curZoneName || "นอกโซน");
-    const curTxt = item.curZoneName || "นอกโซน";
+    const routeTxt = item.fromZone
+      ? "รับมาจาก " + zoneNameByKey(item.fromZone) + " → ได้งานโซน " + toTxt
+      : "งานแรกของรอบ · ได้งานโซน " + toTxt;
     const gapTxt = (typeof item.gapMs === "number" && item.gapMs >= MIN_SEQ_GAP_MS)
-      ? " · รองาน " + formatGapTh(item.gapMs)
+      ? " (รองาน " + formatGapTh(item.gapMs) + ")"
       : "";
     const meTag = item.isMe ? " (คุณ)" : "";
     const latestTag = isLatest ? "<span class='busy-tag-latest'>งานล่าสุด</span>" : "";
     return (
       "<div class='busy-item" + (isLatest ? " is-latest" : "") + "'>" +
-        "<div class='busy-flow'>" + fromTxt + " → " + toTxt + meTag + latestTag + "</div>" +
-        "<div class='busy-meta'>เวลารับงาน " + item.jobTimeStr + gapTxt + " · ปัจจุบันอยู่: " + curTxt + "</div>" +
-        "<div class='busy-meta'>สถิติวันนี้: " + item.dayJobs + " งาน · สถานะ " + item.statusCounter + "</div>" +
+        "<div class='busy-flow'>" + routeTxt + meTag + latestTag + "</div>" +
+        "<div class='busy-meta'>ได้งานเวลา " + item.jobTimeStr + gapTxt + " · รถอยู่โซน " + (item.curZoneName || "นอกโซน") + "</div>" +
+        "<div class='busy-meta'>วันนี้ได้ " + item.dayJobs + " งาน · รับงานมาแล้ว " + item.statusCounter + "</div>" +
       "</div>"
     );
   }).join("");
@@ -1125,18 +1127,22 @@ function load() {
       const hCount = Number(hourMap[z.k]) || 0;
       const hCls = hourHeatClass(hCount, maxHourCount);
       const cCls = (chaseZoneKey && z.k === chaseZoneKey) ? " latest-chase" : "";
+      const canOpenDrawer = z.b > 0;
+      const bCls = canOpenDrawer ? " has-busy" : "";
       const marker = L.marker([z.lat, z.lon], {
         icon: L.divIcon({
           className: "",
           iconSize: [0, 0],
-          html: `<div class="zone ${hCls}${cCls}"><div class="zn">${z.name}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
+          html: `<div class="zone ${hCls}${cCls}${bCls}"><div class="zn">${z.name}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
         })
       }).addTo(layer);
 
-      marker.on("click", () => {
-        activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
-        renderBusyDrawer();
-      });
+      if (canOpenDrawer) {
+        marker.on("click", () => {
+          activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
+          renderBusyDrawer();
+        });
+      }
     }
 
     if (activeDrawerZoneKey) {
