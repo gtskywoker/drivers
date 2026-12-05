@@ -681,9 +681,9 @@ function renderMine() {
       ? Math.min(100, Math.round(zJobs / denom * 100))
       : 0;
     const bestLine = zBest
-      ? "เร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
-        " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
-      : "เร็วสุด: " + z.name + " · ยังไม่มีสถิติวันนี้";
+      ? "รองานต่อเร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
+        " รอ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
+      : "รองานต่อเร็วสุด: " + z.name + " · ยังไม่มี (นับเฉพาะคนจบงานก่อนหน้าแล้วมารับต่อ)";
     const isSameAsBest = !!(
       zBest && zLatest &&
       (zLatest.toZone || z.k) === (zBest.toZone || z.k) &&
@@ -691,14 +691,14 @@ function renderMine() {
       zLatest.hm === zBest.hm
     );
     const latestLine = zLatest
-      ? "งานล่าสุด: " + zoneNameByKey(zLatest.toZone || z.k) +
-        " รองานใหม่ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
-        (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
-      : "งานล่าสุด: ยังไม่มี";
-    const rateLine = "อัตราการได้งาน " + z.name + ": " + zoneSharePct + "%";
+      ? "รองานต่อล่าสุด: " + zoneNameByKey(zLatest.toZone || z.k) +
+        " รอ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
+        (isSameAsBest ? " (สถิติเร็วสุดวันนี้)" : "")
+      : "รองานต่อล่าสุด: ยังไม่มี (งานแรกของวันยังไม่นับ)";
+    const rateLine = "สัดส่วนงานโซน " + z.name + ": " + zoneSharePct + "%";
     html += "<br>" + bestLine + "<br>" + latestLine + "<br>" + rateLine;
   } else {
-    html += "<br>อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
+    html += "<br>อยู่นอกโซน · ยังไม่มีสถิติรองานต่อของโซน";
   }
 
   html += "<br>" + (stats.firstJobTime
