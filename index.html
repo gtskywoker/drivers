@@ -584,6 +584,7 @@ let stats = {
   zoneBestSeqMap: {},
   zoneLatestSeqMap: {},
   hourZoneSum: {},
+  hourTotal: 0,
   hourTopZones: [],
   topPeakSlots: [],
   myTopZone: null,
@@ -854,6 +855,7 @@ function computeStats() {
   const zoneLatestSeqMap = {};
   const hourZoneSum = {};
   const hourTotalSum = {};
+  let hourTotal = 0;
   let earliestMs = null;
   let latestMs = null;
   let firstJobTime = null;
@@ -902,6 +904,7 @@ function computeStats() {
             hourTotalSum[hk] = (hourTotalSum[hk] || 0) + cnt;
             if (hk === hh) {
               hourZoneSum[zk] = (hourZoneSum[zk] || 0) + cnt;
+              hourTotal += cnt;
             }
           }
         }
@@ -988,6 +991,7 @@ function computeStats() {
     zoneBestSeqMap: zoneBestSeqMap,
     zoneLatestSeqMap: zoneLatestSeqMap,
     hourZoneSum: hourZoneSum,
+    hourTotal: hourTotal,
     hourTopZones: hourTopZones,
     topPeakSlots: topPeakSlots,
     myTopZone: myTopZone,
@@ -1044,6 +1048,11 @@ function renderMine() {
     const zoneSharePct = (zJobs > 0 && denom > 0)
       ? Math.min(100, Math.round(zJobs / denom * 100))
       : 0;
+    const zHourJobs = Number((stats.hourZoneSum && stats.hourZoneSum[z.k]) || 0);
+    const hourDenom = Number(stats.hourTotal) || 0;
+    const zoneHourPct = (zHourJobs > 0 && hourDenom > 0)
+      ? Math.min(100, Math.round(zHourJobs / hourDenom * 100))
+      : 0;
     const bestLine = zBest
       ? "เร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
         " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
@@ -1059,7 +1068,7 @@ function renderMine() {
         " รองานใหม่ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
         (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
       : "งานล่าสุด: ยังไม่มี";
-    const rateLine = "อัตราการได้งาน " + z.name + ": " + zoneSharePct + "%";
+    const rateLine = "อัตราการได้งาน " + z.name + ": " + zoneSharePct + "% · ณ เวลานี้ (" + stats.slotLabel + "): " + zoneHourPct + "%";
     html += "<br>" + bestLine + "<br>" + latestLine + "<br>" + rateLine;
   } else {
     html += "<br>อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
