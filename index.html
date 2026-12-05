@@ -236,8 +236,7 @@ const RAW_ZONES = [
       [9.719358, 99.996240],
       [9.708422, 100.004626],
       [9.717557, 99.990523],
-      [9.719260, 99.996167],
-      [9.712126, 99.987037]
+      [9.719260, 99.996167]
     ]
   },
   {k: "z1", name: "หินกอง", points: [[9.742, 99.977]]},
@@ -248,7 +247,8 @@ const RAW_ZONES = [
     points: [
       [9.749, 100.005],
       [9.735175, 99.996253],
-      [9.769400, 100.007228]
+      [9.769400, 100.007228],
+      [9.735440, 100.005550]
     ],
     segments: [
       [[9.735283, 99.996183], [9.740314, 100.002348]]
@@ -838,25 +838,10 @@ function renderBusyDrawer() {
   drawer.style.display = "flex";
 }
 
-function closeBusyDrawer() {
-  if (!activeDrawerZoneKey) return;
+document.getElementById("busyDrawerClose").onclick = () => {
   activeDrawerZoneKey = null;
   renderBusyDrawer();
-}
-
-const busyDrawerEl = document.getElementById("busyDrawer");
-L.DomEvent.disableClickPropagation(busyDrawerEl);
-L.DomEvent.disableScrollPropagation(busyDrawerEl);
-
-document.getElementById("busyDrawerClose").onclick = () => {
-  closeBusyDrawer();
 };
-
-map.on("click", () => {
-  if (activeDrawerZoneKey) {
-    closeBusyDrawer();
-  }
-});
 
 function computeStats() {
   const p = bkkParts();
@@ -1229,10 +1214,7 @@ function load() {
       }).addTo(layer);
 
       if (canOpenDrawer) {
-        marker.on("click", ev => {
-          if (ev && ev.originalEvent) {
-            L.DomEvent.stopPropagation(ev.originalEvent);
-          }
+        marker.on("click", () => {
           activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
           renderBusyDrawer();
         });
