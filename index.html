@@ -837,10 +837,25 @@ function renderBusyDrawer() {
   drawer.style.display = "flex";
 }
 
-document.getElementById("busyDrawerClose").onclick = () => {
+function closeBusyDrawer() {
+  if (!activeDrawerZoneKey) return;
   activeDrawerZoneKey = null;
   renderBusyDrawer();
+}
+
+const busyDrawerEl = document.getElementById("busyDrawer");
+L.DomEvent.disableClickPropagation(busyDrawerEl);
+L.DomEvent.disableScrollPropagation(busyDrawerEl);
+
+document.getElementById("busyDrawerClose").onclick = () => {
+  closeBusyDrawer();
 };
+
+map.on("click", () => {
+  if (activeDrawerZoneKey) {
+    closeBusyDrawer();
+  }
+});
 
 function computeStats() {
   const p = bkkParts();
@@ -1213,7 +1228,10 @@ function load() {
       }).addTo(layer);
 
       if (canOpenDrawer) {
-        marker.on("click", () => {
+        marker.on("click", ev => {
+          if (ev && ev.originalEvent) {
+            L.DomEvent.stopPropagation(ev.originalEvent);
+          }
           activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
           renderBusyDrawer();
         });
