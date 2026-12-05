@@ -115,15 +115,41 @@ const RAW_ZONES = [
     labelPoint: [9.749, 100.005],
     points: [
       [9.749, 100.005],
-      [9.735175, 99.996253]
+      [9.735175, 99.996253],
+      [9.769400, 100.007228]
     ],
     segments: [
       [[9.735283, 99.996183], [9.740314, 100.002348]]
     ]
   },
-  {k: "z3", name: "ศรีธนู/หาดยาว", points: [[9.758, 99.964]]},
-  {k: "z4", name: "โฉลกหลำ/แม่หาด", points: [[9.790, 100.005]]},
-  {k: "z5", name: "บ้านใต้", points: [[9.708, 100.018]]},
+  {
+    k: "z3",
+    name: "ศรีธนู/หาดยาว",
+    points: [
+      [9.758, 99.964],
+      [9.775124, 99.967567],
+      [9.780961, 99.975821],
+      [9.781298, 99.971432]
+    ]
+  },
+  {
+    k: "z4",
+    name: "โฉลกหลำ/แม่หาด",
+    points: [
+      [9.790, 100.005],
+      [9.794903, 99.989937],
+      [9.788232, 99.985082]
+    ]
+  },
+  {
+    k: "z5",
+    name: "บ้านใต้",
+    points: [
+      [9.708, 100.018],
+      [9.700366, 100.034618],
+      [9.716387, 100.033333]
+    ]
+  },
   {
     k: "z6",
     name: "บ้านในสวน",
@@ -136,7 +162,14 @@ const RAW_ZONES = [
       [9.719455, 99.996237]
     ]
   },
-  {k: "z7", name: "หาดริ้น", points: [[9.680, 100.062]]},
+  {
+    k: "z7",
+    name: "หาดริ้น",
+    points: [
+      [9.680, 100.062],
+      [9.691368, 100.042657]
+    ]
+  },
   {k: "z8", name: "ทองนาง/ฝั่งตะวันออก", points: [[9.750, 100.052]]},
   {
     k: "z9",
@@ -702,15 +735,6 @@ function renderMine() {
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
     : "ยังไม่มีงานในช่วงนี้");
 
-  const peakSlots = stats.topPeakSlots || [];
-  let peakText = "ยังไม่มี";
-  if (peakSlots.length > 0) {
-    const topCount = peakSlots[0].count;
-    const tiedSlots = peakSlots.filter(x => x.count === topCount);
-    peakText = tiedSlots.map(x => x.slot).join(" · ") + " ทั้งหมด " + topCount + " งาน";
-  }
-  html += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
-
   const zBest = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
   const zLatest = z ? (stats.zoneLatestSeqMap[z.k] || null) : null;
   if (z) {
@@ -746,6 +770,16 @@ function renderMine() {
     ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
   html += "<br>งานรวมวันนี้: " + stats.dayTotal + " งาน";
+
+  const peakSlots = stats.topPeakSlots || [];
+  let peakText = "ยังไม่มี";
+  if (peakSlots.length > 0) {
+    const topCount = peakSlots[0].count;
+    const tiedSlots = peakSlots.filter(x => x.count === topCount);
+    peakText = tiedSlots.map(x => x.slot).join(" · ") + " ทั้งหมด " + topCount + " งาน";
+  }
+  html += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
+
   html += "<br><span style='font-size:11px;font-weight:400;color:#52525b'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
   el.innerHTML = html;
   el.style.display = "block";
