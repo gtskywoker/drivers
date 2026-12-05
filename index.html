@@ -61,6 +61,42 @@
     }
   }
 
+  /* หมุดเรดาร์เป้าหมายพิกัดคนแจ้ง */
+  .alert-radar-wrap{
+    position:relative;
+    width:46px;
+    height:46px;
+    transform:translate(-50%,-50%);
+    pointer-events:none;
+  }
+  .alert-radar-ring{
+    position:absolute;
+    inset:4px;
+    border-radius:999px;
+    border:2.5px solid #ef4444;
+    background:rgba(239,68,68,.16);
+    animation:alertRadarPulse 1.5s ease-out infinite;
+  }
+  .alert-radar-ring.ring-2{
+    animation-delay:.75s;
+  }
+  .alert-radar-core{
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:14px;
+    height:14px;
+    border-radius:999px;
+    background:#dc2626;
+    border:2.5px solid #ffffff;
+    box-shadow:0 2px 8px rgba(15,23,42,.45);
+    transform:translate(-50%,-50%);
+  }
+  @keyframes alertRadarPulse{
+    0%{transform:scale(.45);opacity:.95}
+    100%{transform:scale(1.35);opacity:0}
+  }
+
   #busyDrawer{
     display:none;
     position:fixed;
@@ -166,7 +202,7 @@
     border-radius:14px;
     padding:11px 13px;
     box-shadow:0 10px 26px rgba(15,23,42,.34);
-    gap:12px;
+    gap:10px;
     align-items:center;
     justify-content:space-between;
   }
@@ -180,16 +216,32 @@
   }
   #alertBannerText{font-size:13.5px;font-weight:700;line-height:1.4;color:#ffffff}
   #alertBannerMeta{font-size:11.5px;font-weight:500;color:#cbd5e1;margin-top:2px}
+  #alertBannerActions{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    flex-shrink:0;
+  }
+  #alertNavLink{
+    display:none;
+    text-align:center;
+    text-decoration:none;
+    border-radius:9px;
+    background:#2563eb;
+    color:#fff;
+    font:700 11.5px system-ui,"Noto Sans Thai",sans-serif;
+    padding:6px 10px;
+    white-space:nowrap;
+  }
   #alertBannerAck{
     border:0;
-    border-radius:10px;
+    border-radius:9px;
     background:#ef4444;
     color:#fff;
-    font:700 12.5px system-ui,"Noto Sans Thai",sans-serif;
-    padding:8px 13px;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;
+    padding:7px 11px;
     cursor:pointer;
     white-space:nowrap;
-    flex-shrink:0;
   }
 
   /* Bottom Sheet ส่งแจ้งเตือน */
@@ -206,6 +258,8 @@
   #alertModalCard{
     width:100%;
     max-width:460px;
+    max-height:86vh;
+    overflow-y:auto;
     background:#ffffff;
     color:#1e293b;
     border-radius:20px 20px 0 0;
@@ -234,14 +288,27 @@
     background:#f8fafc;
     color:#0f172a;
     border-radius:12px;
-    padding:11px 13px;
-    font:600 13.5px system-ui,"Noto Sans Thai",sans-serif;
+    padding:10px 13px;
+    font:600 13px system-ui,"Noto Sans Thai",sans-serif;
     cursor:pointer;
     display:flex;
     align-items:center;
     justify-content:space-between;
+    gap:8px;
   }
-  .quick-alert-btn span.send-arrow{color:#94a3b8;font-size:12px;font-weight:600}
+  .quick-alert-btn.emergency-btn{
+    background:#fef2f2;
+    border-color:#fecaca;
+    color:#991b1b;
+  }
+  .quick-alert-btn.meetup-btn{
+    background:#eff6ff;
+    border-color:#bfdbfe;
+    color:#1e40af;
+  }
+  .quick-alert-btn span.send-arrow{color:#94a3b8;font-size:12px;font-weight:600;flex-shrink:0}
+  .quick-alert-btn.emergency-btn span.send-arrow{color:#dc2626}
+  .quick-alert-btn.meetup-btn span.send-arrow{color:#2563eb}
   .quick-alert-btn:active{background:#f1f5f9;border-color:#cbd5e1}
   .custom-alert-row{display:flex;gap:8px;margin-top:2px}
   #customAlertInput{
@@ -315,7 +382,10 @@
     <div id="alertBannerText"></div>
     <div id="alertBannerMeta"></div>
   </div>
-  <button id="alertBannerAck" type="button">รับทราบ</button>
+  <div id="alertBannerActions">
+    <a id="alertNavLink" target="_blank" rel="noopener noreferrer">นำทาง Map</a>
+    <button id="alertBannerAck" type="button">รับทราบ</button>
+  </div>
 </div>
 
 <div id="alertModal" role="dialog" aria-label="ส่งแจ้งเตือนถึงทุกคน">
@@ -324,11 +394,19 @@
     <div id="alertModalHead">
       <div>
         <div id="alertModalTitle">แจ้งเตือนคนขับทุกคน</div>
-        <div id="alertModalSub">ข้อความจะเด้งบนหน้าจอคนขับที่ออนไลน์ทันที</div>
+        <div id="alertModalSub">เด้งพร้อมเสียง + หมุดเรดาร์ + ลิงก์นำทางทันที</div>
       </div>
       <button id="alertModalClose" type="button" aria-label="ปิด">✕</button>
     </div>
     <div class="quick-alert-grid">
+      <button class="quick-alert-btn emergency-btn" type="button" data-msg="🚨 เหตุฉุกเฉิน! ต้องการความช่วยเหลือด่วน">
+        <span>🚨 เหตุฉุกเฉิน! ต้องการความช่วยเหลือด่วน</span>
+        <span class="send-arrow">ส่ง ›</span>
+      </button>
+      <button class="quick-alert-btn meetup-btn" type="button" data-msg="📍 จุดนัดพบ / รวมตัวโซนนี้">
+        <span>📍 จุดนัดพบ / รวมตัวโซนนี้</span>
+        <span class="send-arrow">ส่ง ›</span>
+      </button>
       <button class="quick-alert-btn" type="button" data-msg="🔥 ออเดอร์เข้าเพิ่ม! ใครว่างรีบเข้าโซน">
         <span>🔥 ออเดอร์เข้าเพิ่ม! ใครว่างรีบเข้าโซน</span>
         <span class="send-arrow">ส่ง ›</span>
@@ -418,6 +496,7 @@ function fitMapAwayFromInfo(animate = false) {
 fitMapAwayFromInfo(false);
 
 const zonePolyLayer = L.layerGroup().addTo(map);
+const alertMarkerLayer = L.layerGroup().addTo(map);
 const layer = L.layerGroup().addTo(map);
 const RAW_ZONES = [
   {
@@ -823,6 +902,7 @@ let kickedFromMap = false;
 let gotData = false;
 let store = {}, es = null, alertEs = null;
 let latestAlert = null;
+let pendingChime = false;
 let seenAlertTs = 0;
 try { seenAlertTs = Number(localStorage.getItem(SEEN_ALERT_KEY) || "0") || 0; } catch (e) {}
 let myPos = null;
@@ -859,6 +939,38 @@ let stats = {
   firstJobTime: null,
   lastJobTime: null
 };
+
+function playAlertChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!playAlertChime._ctx) playAlertChime._ctx = new AudioCtx();
+    const ctx = playAlertChime._ctx;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    const notes = [880, 1174.66];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.16 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.16);
+      osc.stop(now + idx * 0.16 + 0.26);
+    });
+    pendingChime = false;
+  } catch (e) {
+    pendingChime = true;
+  }
+}
+
+document.addEventListener("pointerdown", () => {
+  if (pendingChime) playAlertChime();
+}, {passive: true});
 
 function resetSoloStreak() {
   soloStreakId = null;
@@ -916,24 +1028,68 @@ function alertDbJsonUrl() {
   return DB_URL + "/alerts/latest.json" + (SECRET ? "?auth=" + SECRET : "");
 }
 
+function hasValidAlertCoords(raw) {
+  if (!raw || typeof raw.lat !== "number" || typeof raw.lon !== "number") return false;
+  return Number.isFinite(raw.lat) && Number.isFinite(raw.lon);
+}
+
+function renderAlertRadarMarker() {
+  alertMarkerLayer.clearLayers();
+  if (!unlocked || !latestAlert || typeof latestAlert.text !== "string" || !latestAlert.text.trim()) return;
+  const ts = normalizeTsMs(latestAlert.ts) || 0;
+  const now = Date.now();
+  if (!ts || now - ts > ALERT_TTL_MS || ts <= seenAlertTs) return;
+  if (!hasValidAlertCoords(latestAlert)) return;
+
+  const marker = L.marker([latestAlert.lat, latestAlert.lon], {
+    zIndexOffset: 600,
+    icon: L.divIcon({
+      className: "",
+      iconSize: [0, 0],
+      html: `<div class="alert-radar-wrap"><div class="alert-radar-ring"></div><div class="alert-radar-ring ring-2"></div><div class="alert-radar-core"></div></div>`
+    })
+  }).addTo(alertMarkerLayer);
+
+  marker.on("click", () => {
+    const url = "https://www.google.com/maps/dir/?api=1&destination=" +
+      encodeURIComponent(latestAlert.lat + "," + latestAlert.lon);
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
+}
+
 function renderAlertBanner() {
   const banner = document.getElementById("alertBanner");
   const textEl = document.getElementById("alertBannerText");
   const metaEl = document.getElementById("alertBannerMeta");
+  const navLink = document.getElementById("alertNavLink");
+
+  renderAlertRadarMarker();
+
   if (!unlocked || !latestAlert || typeof latestAlert.text !== "string" || !latestAlert.text.trim()) {
     banner.style.display = "none";
+    navLink.style.display = "none";
     return;
   }
   const ts = normalizeTsMs(latestAlert.ts) || 0;
   const now = Date.now();
   if (!ts || now - ts > ALERT_TTL_MS || ts <= seenAlertTs) {
     banner.style.display = "none";
+    navLink.style.display = "none";
     return;
   }
   textEl.textContent = latestAlert.text.trim();
   const timeInfo = formatBkkHm(ts);
   const zTxt = latestAlert.zone ? ("โซน" + latestAlert.zone) : "";
   metaEl.textContent = [zTxt, timeInfo ? ("เวลา " + timeInfo.hm) : ""].filter(Boolean).join(" · ");
+
+  if (hasValidAlertCoords(latestAlert)) {
+    navLink.href = "https://www.google.com/maps/dir/?api=1&destination=" +
+      encodeURIComponent(latestAlert.lat + "," + latestAlert.lon);
+    navLink.style.display = "block";
+  } else {
+    navLink.style.display = "none";
+  }
+
   banner.style.display = "flex";
 }
 
@@ -944,6 +1100,7 @@ function handleAlertPayload(raw) {
   latestAlert = raw;
   if (ts > prevTs && ts > seenAlertTs && (Date.now() - ts) <= ALERT_TTL_MS && unlocked) {
     try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
+    playAlertChime();
   }
   renderAlertBanner();
 }
@@ -991,6 +1148,16 @@ function disconnectAlertStream() {
   }
 }
 
+function getAlertCoordinates() {
+  if (myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
+    return { lat: myPos.lat, lon: myPos.lon };
+  }
+  if (myId && store[myId] && typeof store[myId].lat === "number" && typeof store[myId].lon === "number") {
+    return { lat: store[myId].lat, lon: store[myId].lon };
+  }
+  return { lat: null, lon: null };
+}
+
 function sendBroadcastAlert(msgText) {
   const clean = String(msgText || "").trim();
   const statusEl = document.getElementById("alertSendStatus");
@@ -998,10 +1165,14 @@ function sendBroadcastAlert(msgText) {
     statusEl.textContent = "กรุณาเลือกปุ่มหรือพิมพ์ข้อความก่อนส่ง";
     return;
   }
+  playAlertChime();
   statusEl.textContent = "กำลังส่งแจ้งเตือน…";
+  const coords = getAlertCoordinates();
   const payload = {
     text: clean,
-    zone: myPos ? zoneOf(myPos.lat, myPos.lon) : null,
+    zone: (coords.lat !== null && coords.lon !== null) ? zoneOf(coords.lat, coords.lon) : null,
+    lat: coords.lat,
+    lon: coords.lon,
     ts: Date.now()
   };
   fetch(alertDbJsonUrl(), {
@@ -1024,6 +1195,7 @@ function sendBroadcastAlert(msgText) {
 }
 
 document.getElementById("alertFab").onclick = () => {
+  playAlertChime();
   document.getElementById("alertSendStatus").textContent = "";
   document.getElementById("alertModal").style.display = "flex";
 };
