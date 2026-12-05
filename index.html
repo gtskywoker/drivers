@@ -293,6 +293,14 @@ function zoneOf(lat, lon) {
   return z ? z.name : "นอกโซนที่กำหนด";
 }
 
+function formatHourSlot(hhRaw) {
+  const hNum = Number(hhRaw);
+  if (!Number.isInteger(hNum) || hNum < 0 || hNum > 23) return String(hhRaw || "");
+  const hh = String(hNum).padStart(2, "0");
+  const nextHh = String((hNum + 1) % 24).padStart(2, "0");
+  return hh + ".00-" + nextHh + ".00";
+}
+
 function bkkParts(nowMs = Date.now()) {
   const d = new Date(nowMs + 7 * 3600 * 1000);
   const cutoffDate = new Date(nowMs + (7 - DAY_CUTOFF_HOUR) * 3600 * 1000);
@@ -300,11 +308,10 @@ function bkkParts(nowMs = Date.now()) {
   const mm = String(cutoffDate.getUTCMonth() + 1).padStart(2, "0");
   const dd = String(cutoffDate.getUTCDate()).padStart(2, "0");
   const hh = String(d.getUTCHours()).padStart(2, "0");
-  const nextHh = String((d.getUTCHours() + 1) % 24).padStart(2, "0");
   return {
     day: yyyy + "-" + mm + "-" + dd,
     hh: hh,
-    slotLabel: hh + ".00-" + nextHh + ".00"
+    slotLabel: formatHourSlot(hh)
   };
 }
 
@@ -406,6 +413,7 @@ let stats = {
   zoneBestSeqMap: {},
   zoneLatestSeqMap: {},
   hourTopZones: [],
+  topPeakSlots: [],
   myTopZone: null,
   firstJobTime: null,
   lastJobTime: null
@@ -514,6 +522,7 @@ function computeStats() {
   const zoneBestSeqMap = {};
   const zoneLatestSeqMap = {};
   const hourZoneSum = {};
+  const hourTotalSum = {};
   let earliestMs = null;
   let latestMs = null;
   let firstJobTime = null;
@@ -551,9 +560,21 @@ function computeStats() {
       }
       if (c > (zoneMax[k] || 0)) zoneMax[k] = c;
     }
-    const hMap = (d.hz && d.hz[hh]) ? d.hz[hh] : {};
-    for (const k in hMap) {
-      hourZoneSum[k] = (hourZoneSum[k] || 0) + (Number(hMap[k]) || 0);
+
+    if (d.hz && typeof d.hz === "object") {
+      for (const hk in d.hz) {
+        const slotMap = d.hz[hk];
+        if (!slotMap || typeof slotMap !== "object") continue;
+        for (const zk in slotMap) {
+          const cnt = Number(slotMap[zk]) || 0;
+          if (cnt > 0) {
+            hourTotalSum[hk] = (hourTotalSum[hk] || 0) + cnt;
+            if (hk === hh) {
+              hourZoneSum[zk] = (hourZoneSum[zk] || 0) + cnt;
+            }
+          }
+        }
+      }
     }
 
     const zbs = d.zoneBestSeq || {};
@@ -614,6 +635,16 @@ function computeStats() {
     .filter(x => x.count > 0)
     .sort((a, b) => b.count - a.count)
     .slice(0, 2);
+
+  const topPeakSlots = Object.keys(hourTotalSum)
+    .map(hk => ({
+      hh: hk,
+      slot: formatHourSlot(hk),
+      count: hourTotalSum[hk] || 0
+    }))
+    .filter(x => x.count > 0)
+    .sort((a, b) => b.count - a.count || String(a.hh).localeCompare(String(b.hh)));
+
   stats = {
     today: today,
     hh: hh,
@@ -626,6 +657,7 @@ function computeStats() {
     zoneBestSeqMap: zoneBestSeqMap,
     zoneLatestSeqMap: zoneLatestSeqMap,
     hourTopZones: hourTopZones,
+    topPeakSlots: topPeakSlots,
     myTopZone: myTopZone,
     firstJobTime: firstJobTime,
     lastJobTime: lastJobTime
@@ -670,6 +702,15 @@ function renderMine() {
     ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
     : "ยังไม่มีงานในช่วงนี้");
 
+  const peakSlots = stats.topPeakSlots || [];
+  let peakText = "ยังไม่มี";
+  if (peakSlots.length > 0) {
+    const topCount = peakSlots[0].count;
+    const tiedSlots = peakSlots.filter(x => x.count === topCount);
+    peakText = tiedSlots.map(x => x.slot).join(" · ") + " ทั้งหมด " + topCount + " งาน";
+  }
+  html += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
+
   const zBest = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
   const zLatest = z ? (stats.zoneLatestSeqMap[z.k] || null) : null;
   if (z) {
@@ -681,9 +722,9 @@ function renderMine() {
       ? Math.min(100, Math.round(zJobs / denom * 100))
       : 0;
     const bestLine = zBest
-      ? "รองานต่อเร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
-        " รอ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
-      : "รองานต่อเร็วสุด: " + z.name + " · ยังไม่มี";
+      ? "เร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
+        " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
+      : "เร็วสุด: " + z.name + " · ยังไม่มีสถิติวันนี้";
     const isSameAsBest = !!(
       zBest && zLatest &&
       (zLatest.toZone || z.k) === (zBest.toZone || z.k) &&
@@ -691,14 +732,14 @@ function renderMine() {
       zLatest.hm === zBest.hm
     );
     const latestLine = zLatest
-      ? "รองานต่อล่าสุด: " + zoneNameByKey(zLatest.toZone || z.k) +
-        " รอ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
-        (isSameAsBest ? " (สถิติเร็วสุดวันนี้)" : "")
-      : "รองานต่อล่าสุด: ยังไม่มี";
-    const rateLine = "สัดส่วนงานโซน " + z.name + ": " + zoneSharePct + "%";
+      ? "งานล่าสุด: " + zoneNameByKey(zLatest.toZone || z.k) +
+        " รองานใหม่ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
+        (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
+      : "งานล่าสุด: ยังไม่มี";
+    const rateLine = "อัตราการได้งาน " + z.name + ": " + zoneSharePct + "%";
     html += "<br>" + bestLine + "<br>" + latestLine + "<br>" + rateLine;
   } else {
-    html += "<br>อยู่นอกโซน · ยังไม่มีสถิติรองานต่อของโซน";
+    html += "<br>อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
   }
 
   html += "<br>" + (stats.firstJobTime
