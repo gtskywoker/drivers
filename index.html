@@ -683,7 +683,7 @@ function renderMine() {
     const bestLine = zBest
       ? "รองานต่อเร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
         " รอ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
-      : "รองานต่อเร็วสุด: " + z.name + " · ยังไม่มี (นับเฉพาะคนจบงานก่อนหน้าแล้วมารับต่อ)";
+      : "รองานต่อเร็วสุด: " + z.name + " · ยังไม่มี";
     const isSameAsBest = !!(
       zBest && zLatest &&
       (zLatest.toZone || z.k) === (zBest.toZone || z.k) &&
@@ -694,7 +694,7 @@ function renderMine() {
       ? "รองานต่อล่าสุด: " + zoneNameByKey(zLatest.toZone || z.k) +
         " รอ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
         (isSameAsBest ? " (สถิติเร็วสุดวันนี้)" : "")
-      : "รองานต่อล่าสุด: ยังไม่มี (งานแรกของวันยังไม่นับ)";
+      : "รองานต่อล่าสุด: ยังไม่มี";
     const rateLine = "สัดส่วนงานโซน " + z.name + ": " + zoneSharePct + "%";
     html += "<br>" + bestLine + "<br>" + latestLine + "<br>" + rateLine;
   } else {
