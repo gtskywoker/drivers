@@ -355,8 +355,9 @@
   #mine{font-weight:600;line-height:1.58}
   .mine-sec{padding-bottom:5px;margin-bottom:5px;border-bottom:1px dashed rgba(100,116,139,.28)}
   .mine-sec:last-child{padding-bottom:0;margin-bottom:0;border-bottom:0}
-  .my-st-free{color:#15803d;font-weight:700}
-  .my-st-busy{color:#c2410c;font-weight:700}
+  .mine-top-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .my-st-free{color:#15803d;font-weight:700;white-space:nowrap;margin-left:auto}
+  .my-st-busy{color:#c2410c;font-weight:700;white-space:nowrap;margin-left:auto}
 </style>
 </head>
 <body>
@@ -1658,7 +1659,7 @@ function renderMine() {
     const stBadge = isBusy
       ? "<span class='my-st-busy'>" + stText + "</span>"
       : "<span class='my-st-free'>" + stText + "</span>";
-    secMe += "งานวันนี้ของคุณ " + mine + " งาน · " + pct + "% · " + stBadge;
+    secMe += "<div class='mine-top-row'><span>งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%</span>" + stBadge + "</div>";
     if (z) {
       const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
       const zMax = stats.zoneMax[z.k] || 0;
