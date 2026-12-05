@@ -674,9 +674,11 @@ function renderMine() {
   const zLatest = z ? (stats.zoneLatestSeqMap[z.k] || null) : null;
   if (z) {
     const zJobs = Number(stats.zoneDayJobs[z.k]) || 0;
-    const allZJobs = Number(stats.allZoneDayJobs) || 0;
-    const zoneSharePct = (zJobs > 0 && allZJobs > 0)
-      ? Math.round(zJobs / allZJobs * 100)
+    const denom = (Number(stats.allZoneDayJobs) > 0)
+      ? Number(stats.allZoneDayJobs)
+      : (Number(stats.dayTotal) || 0);
+    const zoneSharePct = (zJobs > 0 && denom > 0)
+      ? Math.min(100, Math.round(zJobs / denom * 100))
       : 0;
     const bestLine = zBest
       ? "เร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
