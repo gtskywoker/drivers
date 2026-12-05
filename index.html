@@ -394,7 +394,7 @@
     <div id="alertModalHead">
       <div>
         <div id="alertModalTitle">แจ้งเตือนคนขับทุกคน</div>
-        <div id="alertModalSub">เด้งพร้อมเสียง + หมุดเรดาร์ + ลิงก์นำทางทันที</div>
+        <div id="alertModalSub">เด้งพร้อมเสียงดัง + สั่น + หมุดเรดาร์ + ลิงก์นำทาง</div>
       </div>
       <button id="alertModalClose" type="button" aria-label="ปิด">✕</button>
     </div>
@@ -461,6 +461,7 @@ const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงา�
 const DRV_STORAGE_KEY = "drvId_v7"; // เปลี่ยนจาก v6 -> ล้างรหัสเก่าที่อาจจับคู่ผิดไว้
 const SEEN_ALERT_KEY = "seenAlertTs_v1";
 const ALERT_TTL_MS = 10 * 60 * 1000; // แจ้งเตือนหมดอายุหลัง 10 นาที
+const ALERT_REMIND_MS = 8 * 1000;    // ย้ำเสียงทุก 8 วินาทีจนกว่าจะกดรับทราบ
 const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
 const MIN_SEQ_GAP_MS = 30 * 1000;   // ขั้นต่ำ 30 วินาที กันค่า 0 วินาที/เวลาซ้อน
 
@@ -902,7 +903,7 @@ let kickedFromMap = false;
 let gotData = false;
 let store = {}, es = null, alertEs = null;
 let latestAlert = null;
-let pendingChime = false;
+let lastChimeAt = 0;
 let seenAlertTs = 0;
 try { seenAlertTs = Number(localStorage.getItem(SEEN_ALERT_KEY) || "0") || 0; } catch (e) {}
 let myPos = null;
@@ -940,36 +941,46 @@ let stats = {
   lastJobTime: null
 };
 
-function playAlertChime() {
+function hasActiveUnackedAlert(nowMs = Date.now()) {
+  if (!unlocked || !latestAlert || typeof latestAlert.text !== "string" || !latestAlert.text.trim()) return false;
+  const ts = normalizeTsMs(latestAlert.ts) || 0;
+  return !!(ts && (nowMs - ts) <= ALERT_TTL_MS && ts > seenAlertTs);
+}
+
+function playAlertChime(force = false) {
+  const nowMs = Date.now();
+  if (!force && (nowMs - lastChimeAt) < (ALERT_REMIND_MS - 400)) return;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     if (!playAlertChime._ctx) playAlertChime._ctx = new AudioCtx();
     const ctx = playAlertChime._ctx;
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    const now = ctx.currentTime;
-    const notes = [880, 1174.66];
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    const startT = ctx.currentTime + 0.02;
+    const notes = [987.77, 1318.51, 987.77];
     notes.forEach((freq, idx) => {
+      const t = startT + idx * 0.22;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
-      gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.16 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.24);
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.32, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + idx * 0.16);
-      osc.stop(now + idx * 0.16 + 0.26);
+      osc.start(t);
+      osc.stop(t + 0.21);
     });
-    pendingChime = false;
-  } catch (e) {
-    pendingChime = true;
-  }
+    lastChimeAt = nowMs;
+    try { if (navigator.vibrate) navigator.vibrate([260, 120, 260, 120, 320]); } catch (e) {}
+  } catch (e) {}
 }
 
 document.addEventListener("pointerdown", () => {
-  if (pendingChime) playAlertChime();
+  if (hasActiveUnackedAlert()) playAlertChime(false);
 }, {passive: true});
 
 function resetSoloStreak() {
@@ -1035,10 +1046,7 @@ function hasValidAlertCoords(raw) {
 
 function renderAlertRadarMarker() {
   alertMarkerLayer.clearLayers();
-  if (!unlocked || !latestAlert || typeof latestAlert.text !== "string" || !latestAlert.text.trim()) return;
-  const ts = normalizeTsMs(latestAlert.ts) || 0;
-  const now = Date.now();
-  if (!ts || now - ts > ALERT_TTL_MS || ts <= seenAlertTs) return;
+  if (!hasActiveUnackedAlert()) return;
   if (!hasValidAlertCoords(latestAlert)) return;
 
   const marker = L.marker([latestAlert.lat, latestAlert.lon], {
@@ -1065,18 +1073,13 @@ function renderAlertBanner() {
 
   renderAlertRadarMarker();
 
-  if (!unlocked || !latestAlert || typeof latestAlert.text !== "string" || !latestAlert.text.trim()) {
+  if (!hasActiveUnackedAlert()) {
     banner.style.display = "none";
     navLink.style.display = "none";
     return;
   }
+
   const ts = normalizeTsMs(latestAlert.ts) || 0;
-  const now = Date.now();
-  if (!ts || now - ts > ALERT_TTL_MS || ts <= seenAlertTs) {
-    banner.style.display = "none";
-    navLink.style.display = "none";
-    return;
-  }
   textEl.textContent = latestAlert.text.trim();
   const timeInfo = formatBkkHm(ts);
   const zTxt = latestAlert.zone ? ("โซน" + latestAlert.zone) : "";
@@ -1091,6 +1094,7 @@ function renderAlertBanner() {
   }
 
   banner.style.display = "flex";
+  playAlertChime(false);
 }
 
 function handleAlertPayload(raw) {
@@ -1099,8 +1103,7 @@ function handleAlertPayload(raw) {
   const prevTs = latestAlert ? (normalizeTsMs(latestAlert.ts) || 0) : 0;
   latestAlert = raw;
   if (ts > prevTs && ts > seenAlertTs && (Date.now() - ts) <= ALERT_TTL_MS && unlocked) {
-    try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
-    playAlertChime();
+    playAlertChime(true);
   }
   renderAlertBanner();
 }
@@ -1165,7 +1168,7 @@ function sendBroadcastAlert(msgText) {
     statusEl.textContent = "กรุณาเลือกปุ่มหรือพิมพ์ข้อความก่อนส่ง";
     return;
   }
-  playAlertChime();
+  playAlertChime(true);
   statusEl.textContent = "กำลังส่งแจ้งเตือน…";
   const coords = getAlertCoordinates();
   const payload = {
@@ -1195,7 +1198,7 @@ function sendBroadcastAlert(msgText) {
 }
 
 document.getElementById("alertFab").onclick = () => {
-  playAlertChime();
+  playAlertChime(true);
   document.getElementById("alertSendStatus").textContent = "";
   document.getElementById("alertModal").style.display = "flex";
 };
@@ -1309,6 +1312,9 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     connect(true);
     if (unlocked) {
+      fetchLatestAlert().then(() => {
+        if (hasActiveUnackedAlert()) playAlertChime(true);
+      });
       renderMine();
       renderAlertBanner();
       load();
@@ -1320,6 +1326,7 @@ document.addEventListener("visibilitychange", () => {
 
 window.addEventListener("focus", () => {
   if (unlocked) {
+    if (hasActiveUnackedAlert()) playAlertChime(true);
     renderMine();
     renderAlertBanner();
   }
@@ -2007,7 +2014,9 @@ function unlockView() {
   document.getElementById("switchBtn").style.display = "block";
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
-  fetchLatestAlert();
+  fetchLatestAlert().then(() => {
+    if (hasActiveUnackedAlert()) playAlertChime(true);
+  });
   load();
   setTimeout(() => fitMapAwayFromInfo(true), 60);
 }
