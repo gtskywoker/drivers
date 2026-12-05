@@ -131,9 +131,20 @@
   }
 
   #gate{position:fixed;inset:0;z-index:3000;background:#1e293b;color:#f8fafc;display:flex;flex-direction:column;
-        align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
+        align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
   #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:320px;line-height:1.5}
-  #gate button{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#1f8a5b;color:#fff;cursor:pointer}
+  #gate button.primary-gate-btn{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#1f8a5b;color:#fff;cursor:pointer}
+  #clearGateBtn{
+    display:none;
+    border:1px solid rgba(248,250,252,.28);
+    border-radius:12px;
+    padding:10px 16px;
+    font:600 14px inherit;
+    background:#334155;
+    color:#f8fafc;
+    cursor:pointer;
+  }
+  #clearGateBtn:disabled{opacity:.6}
   #info{position:absolute;z-index:1000;top:80px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 20px)}
   #me,#mine{font-size:13px;background:#fafaf9ee;color:#1e293b;padding:3px 9px;border-radius:8px}
   #mine{font-weight:600;line-height:1.5}
@@ -161,8 +172,9 @@
 <div id="gate">
   <h2>แชร์ตำแหน่งก่อนดูข้อมูล</h2>
   <p>ต้องเปิดแอปติดตามค้างไว้ และแชร์ตำแหน่งของคุณ ระบบจะตรวจว่าเป็นเครื่องคนขับที่ลงทะเบียนอยู่ จึงจะเห็นข้อมูลได้ ข้อมูลของคุณจะแสดงเป็นจำนวนในโซนเท่านั้น ไม่มีชื่อ</p>
-  <button id="gobtn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
+  <button id="gobtn" class="primary-gate-btn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
   <p id="gerr" style="color:#fca5a5"></p>
+  <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
 </div>
 <div id="info">
   <div id="me" style="display:none"></div>
@@ -184,9 +196,11 @@ const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิ
 const MIN_SEQ_GAP_MS = 30 * 1000;   // ขั้นต่ำ 30 วินาที กันค่า 0 วินาที/เวลาซ้อน
 
 // ===== ยืนยันเครื่อง (ไม่ให้เห็นงานของคนอื่น) =====
-const SOLO_RADIUS_M = 60;   // เครื่อง Trackcar ต้องอยู่ห่างมือถือไม่เกินนี้
-const SOLO_CLEAR_M = 80;    // และต้องไม่มีเครื่องอื่นในระยะนี้
-const SOLO_MAX_ACC_M = 50;  // GPS มือถือต้องแม่นกว่านี้ถึงจะยืนยัน
+const SOLO_RADIUS_M = 60;          // เครื่อง Trackcar ต้องอยู่ห่างมือถือไม่เกินนี้
+const SOLO_CLEAR_M = 80;           // และต้องไม่มีเครื่องอื่นในระยะนี้
+const SOLO_MAX_ACC_M = 50;         // GPS มือถือต้องแม่นกว่านี้ถึงจะยืนยัน
+const SOLO_CONFIRM_RADIUS_M = 35;  // ต้องอยู่ใกล้ระดับนี้จริงๆ ถึงจะผูก myId
+const SOLO_CONFIRM_ACC_M = 25;     // GPS มือถือต้องแม่นพอสมควรก่อนผูกเครื่อง
 
 // ต้องส่งตำแหน่งภายในเวลานี้ถึงจะเข้าดูได้ (ปิด Trackcar = ล็อก) ขยายเป็น 5 นาทีกันเด้งตอนจอดนิ่ง
 const LIVE_MS = 5 * 60 * 1000;
@@ -540,6 +554,7 @@ function liveOk(now) {
 let fitted = false;
 let lastInfoHeight = 0;
 let unlocked = false;
+let kickedFromMap = false;
 let gotData = false;
 let store = {}, es = null;
 let myPos = null;
@@ -554,6 +569,8 @@ let gateRetryTimer = null;
 let activeDrawerZoneKey = null;
 let lastBusyList = [];
 let lastLatestBusy = null;
+let soloStreakId = null;
+let soloStreakCount = 0;
 try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 let stats = {
   today: todayKey(),
@@ -572,6 +589,58 @@ let stats = {
   myTopZone: null,
   firstJobTime: null,
   lastJobTime: null
+};
+
+function resetSoloStreak() {
+  soloStreakId = null;
+  soloStreakCount = 0;
+}
+
+function syncGateClearBtn() {
+  const gateEl = document.getElementById("gate");
+  const btnEl = document.getElementById("clearGateBtn");
+  if (!btnEl) return;
+  const isGateVisible = gateEl && gateEl.style.display !== "none";
+  btnEl.style.display = (isGateVisible && kickedFromMap) ? "inline-block" : "none";
+}
+
+function setGateError(msg) {
+  const errEl = document.getElementById("gerr");
+  if (errEl) errEl.textContent = msg || "";
+}
+
+function clearAllSiteData() {
+  myId = null;
+  pairHint = null;
+  kickedFromMap = false;
+  resetSoloStreak();
+  try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
+  try { localStorage.clear(); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {}
+  try {
+    document.cookie.split(";").forEach(cookie => {
+      const name = cookie.split("=")[0]?.trim();
+      if (name) {
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+      }
+    });
+  } catch (e) {}
+  try {
+    if (window.caches && typeof window.caches.keys === "function") {
+      window.caches.keys().then(keys => Promise.all(keys.map(k => window.caches.delete(k)))).catch(() => {});
+    }
+  } catch (e) {}
+  disconnect();
+  const url = new URL(window.location.href);
+  url.searchParams.set("_reset", Date.now().toString());
+  window.location.replace(url.toString());
+}
+
+document.getElementById("clearGateBtn").onclick = () => {
+  const btn = document.getElementById("clearGateBtn");
+  btn.disabled = true;
+  btn.textContent = "กำลังล้างข้อมูล…";
+  clearAllSiteData();
 };
 
 function applyChange(path, data, merge) {
@@ -1024,7 +1093,9 @@ function renderMine() {
 }
 
 function lockToGate(msg) {
+  const wasUnlocked = unlocked;
   unlocked = false;
+  if (wasUnlocked) kickedFromMap = true;
   staleSince = 0;
   activeDrawerZoneKey = null;
   renderBusyDrawer();
@@ -1035,7 +1106,8 @@ function lockToGate(msg) {
   document.getElementById("me").style.display = "none";
   document.getElementById("mine").style.display = "none";
   document.getElementById("gate").style.display = "flex";
-  document.getElementById("gerr").textContent = msg;
+  setGateError(msg);
+  syncGateClearBtn();
 }
 
 function load() {
@@ -1223,9 +1295,69 @@ function checkSolo(now) {
   }
   if (!anyActive) return {state: "none"};
   if (lastAcc === null || lastAcc > SOLO_MAX_ACC_M) return {state: "gps"};
-  if (near.length === 1 && near[0].dist <= SOLO_RADIUS_M && isLive(store[near[0].id], now)) return {state: "solo", id: near[0].id};
+  if (near.length === 1 && near[0].dist <= SOLO_RADIUS_M && isLive(store[near[0].id], now)) {
+    return {state: "solo", id: near[0].id, dist: near[0].dist};
+  }
   if (near.length > 1) return {state: "crowd", n: near.length};
   return {state: "far"};
+}
+
+function findBestCandidate(now) {
+  if (!myPos || lastAcc === null || lastAcc > SOLO_CONFIRM_ACC_M) return null;
+  let best = null;
+  let nearCount = 0;
+
+  for (const id in store) {
+    const d = store[id];
+    if (!isTrackcarActive(d, now)) continue;
+    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
+    if (dist <= SOLO_CLEAR_M) nearCount++;
+    if (dist <= SOLO_CONFIRM_RADIUS_M && isLive(d, now)) {
+      if (!best || dist < best.dist) {
+        best = { id: id, dist: dist };
+      }
+    }
+  }
+
+  if (!best) return null;
+  return { id: best.id, dist: best.dist, nearCount: nearCount };
+}
+
+function tryBindOrRebindMyId(now, forceRebind = false) {
+  const cand = findBestCandidate(now);
+
+  if (myId && !forceRebind) {
+    const cur = store[myId];
+    if (cur && isTrackcarActive(cur, now)) {
+      const curDist = distM(myPos.lat, myPos.lon, cur.lat, cur.lon);
+      if (curDist <= SOLO_CLEAR_M) return true;
+    }
+  }
+
+  if (cand && cand.nearCount === 1) {
+    if (soloStreakId === cand.id) {
+      soloStreakCount++;
+    } else {
+      soloStreakId = cand.id;
+      soloStreakCount = 1;
+    }
+    if (soloStreakCount >= 2 || forceRebind) {
+      if (myId !== cand.id) {
+        setMyId(cand.id);
+      }
+      pairHint = null;
+      resetSoloStreak();
+      return true;
+    }
+    pairHint = "กำลังยืนยันเครื่องของคุณ…";
+    return false;
+  }
+
+  resetSoloStreak();
+  if (!myId || forceRebind) {
+    pairHint = hintFor(checkSolo(now));
+  }
+  return false;
 }
 
 function hintFor(r) {
@@ -1235,9 +1367,7 @@ function hintFor(r) {
 }
 
 function autoConfirm(now) {
-  const r = checkSolo(now);
-  if (r.state === "solo") { setMyId(r.id); pairHint = null; }
-  else pairHint = hintFor(r);
+  tryBindOrRebindMyId(now, false);
 }
 
 function unlockView() {
@@ -1246,9 +1376,11 @@ function unlockView() {
     gateRetryTimer = null;
   }
   unlocked = true;
+  kickedFromMap = false;
   staleSince = 0;
   document.getElementById("gate").style.display = "none";
-  document.getElementById("gerr").textContent = "";
+  setGateError("");
+  syncGateClearBtn();
   document.getElementById("switchBtn").style.display = "block";
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
@@ -1257,27 +1389,25 @@ function unlockView() {
 }
 
 function tryPair() {
-  const err = document.getElementById("gerr");
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
   if (myId) {
     if (isLive(store[myId], now)) unlockView();
-    else err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
+    else setGateError("Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
     return;
   }
 
   const r = checkSolo(now);
   if (r.state === "none") {
-    err.textContent = "Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
+    setGateError("Trackcar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
     return;
   }
   if (!hasLiveNear(now)) {
-    err.textContent = "Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
+    setGateError("Trackcar ปิดอยู่ กรุณาเปิด Trackcar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
     return;
   }
-  if (r.state === "solo") { setMyId(r.id); pairHint = null; }
-  else pairHint = hintFor(r);
+  tryBindOrRebindMyId(now, false);
   unlockView();
 }
 
@@ -1293,11 +1423,18 @@ document.getElementById("switchBtn").onclick = () => {
     connect(false);
     fetchSnapshot().then(() => {
       const now = Date.now();
-      const r = checkSolo(now);
-      const mineNear = myId && store[myId] && isTrackcarActive(store[myId], now) &&
-        distM(myPos.lat, myPos.lon, store[myId].lat, store[myId].lon) <= SOLO_CLEAR_M;
-      if (r.state === "solo" && !mineNear) { setMyId(r.id); pairHint = null; }
-      else if (!myId) pairHint = hintFor(r);
+      if (myId) {
+        const cur = store[myId];
+        const curDist = (cur && isTrackcarActive(cur, now))
+          ? distM(myPos.lat, myPos.lon, cur.lat, cur.lon)
+          : Infinity;
+        if (!cur || !isTrackcarActive(cur, now) || curDist > SOLO_CLEAR_M) {
+          myId = null;
+          resetSoloStreak();
+          try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
+        }
+      }
+      tryBindOrRebindMyId(now, true);
       done();
       load();
     });
@@ -1305,13 +1442,12 @@ document.getElementById("switchBtn").onclick = () => {
 };
 
 document.getElementById("gobtn").onclick = () => {
-  const err = document.getElementById("gerr");
-  err.textContent = "";
+  setGateError("");
   if (!navigator.geolocation) {
-    err.textContent = "เครื่องนี้ไม่รองรับการแชร์ตำแหน่ง";
+    setGateError("เครื่องนี้ไม่รองรับการแชร์ตำแหน่ง");
     return;
   }
-  err.textContent = "กำลังดึงข้อมูลล่าสุดและตรวจสอบตำแหน่ง…";
+  setGateError("กำลังดึงข้อมูลล่าสุดและตรวจสอบตำแหน่ง…");
   connect(true);
   startWatch();
 
@@ -1355,12 +1491,13 @@ document.getElementById("gobtn").onclick = () => {
       clearInterval(gateRetryTimer);
       gateRetryTimer = null;
       if (!unlocked && !gotData) {
-        err.textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง" + REFRESH_HINT;
+        setGateError("เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง" + REFRESH_HINT);
       }
     }
   }, 1500);
 };
 
+syncGateClearBtn();
 startWatch();
 connect(true);
 try { navigator.wakeLock.request("screen"); } catch (e) {}
