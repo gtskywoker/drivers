@@ -8,13 +8,34 @@
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
   #map{position:absolute;inset:0}
-  #bar{position:absolute;z-index:1000;top:8px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}
+  #bar{position:absolute;z-index:1000;top:8px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none}
   .pill{pointer-events:auto;flex:1;max-width:160px;padding:8px 12px;border-radius:14px;color:#fff;font-weight:600;
         box-shadow:0 2px 8px rgba(0,0,0,.22);display:flex;justify-content:space-between;align-items:baseline}
   .pill b{font-size:24px}
   #free{background:#1f8a5b}#busy{background:#d97724}
-  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:8px 11px;background:#0f172a;color:#fff;
-             font:600 12px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:pointer;white-space:nowrap}
+  #switchBtn{
+    pointer-events:auto;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    border:1px solid rgba(255,255,255,.16);
+    border-radius:999px;
+    padding:10px 14px;
+    background:#0f172a;
+    color:#fff;
+    font:700 12.5px system-ui,"Noto Sans Thai",sans-serif;
+    box-shadow:0 6px 18px rgba(15,23,42,.32), 0 2px 6px rgba(15,23,42,.2);
+    cursor:pointer;
+    white-space:nowrap;
+    transition:transform .14s ease, box-shadow .14s ease, opacity .15s ease;
+  }
+  #switchBtn:active{transform:scale(.96)}
+  #switchBtn svg{width:15px;height:15px;flex-shrink:0}
+  #switchBtn.spinning svg{animation:refreshSpin .65s linear infinite}
+  @keyframes refreshSpin{
+    from{transform:rotate(0deg)}
+    to{transform:rotate(360deg)}
+  }
   #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#ffffffee;color:#334155;padding:3px 8px;border-radius:8px}
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#1f8a5b;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -544,7 +565,13 @@
 <div id="bar">
   <div class="pill" id="free"><span>ว่าง</span><b id="nf">0</b></div>
   <div class="pill" id="busy"><span>รับงานอยู่</span><b id="nb">0</b></div>
-  <button id="switchBtn" type="button" title="อัปเดตตำแหน่งและข้อมูลล่าสุด">«รีเฟรสข้อมูล»</button>
+  <button id="switchBtn" type="button" aria-label="รีเฟรสข้อมูล" title="อัปเดตตำแหน่งและข้อมูลล่าสุด">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+      <polyline points="21 3 21 9 15 9"/>
+    </svg>
+    <span>รีเฟรสข้อมูล</span>
+  </button>
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 
@@ -1260,17 +1287,47 @@ function hasActiveUnackedAlert(nowMs = Date.now()) {
   return !!activeAlert;
 }
 
+function getAudioContext_() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!getAudioContext_._ctx) getAudioContext_._ctx = new AudioCtx();
+  const ctx = getAudioContext_._ctx;
+  if (ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
+  }
+  return ctx;
+}
+
+function playRefreshChime() {
+  try {
+    const ctx = getAudioContext_();
+    if (!ctx) return;
+    const startT = ctx.currentTime + 0.01;
+    const notes = [659.25, 880];
+    notes.forEach((freq, idx) => {
+      const t = startT + idx * 0.08;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.14, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.1);
+    });
+    try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) {}
+  } catch (e) {}
+}
+
 function playAlertChime(force = false) {
   const nowMs = Date.now();
   if (!force && (nowMs - lastChimeAt) < (ALERT_REMIND_MS - 400)) return;
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!playAlertChime._ctx) playAlertChime._ctx = new AudioCtx();
-    const ctx = playAlertChime._ctx;
-    if (ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
-    }
+    const ctx = getAudioContext_();
+    if (!ctx) return;
     const startT = ctx.currentTime + 0.02;
     const notes = [987.77, 1318.51, 987.77];
     notes.forEach((freq, idx) => {
@@ -2748,7 +2805,10 @@ function tryPair() {
 }
 
 document.getElementById("switchBtn").onclick = () => {
+  const btn = document.getElementById("switchBtn");
   const st = document.getElementById("status");
+  playRefreshChime();
+  if (btn) btn.classList.add("spinning");
   if (st) st.textContent = "กำลังรีเฟรสข้อมูล…";
   startWatch();
   if (navigator.geolocation) {
@@ -2764,12 +2824,15 @@ document.getElementById("switchBtn").onclick = () => {
     );
   }
   connect(false);
-  fetchSnapshot().then(() => {
-    if (unlocked) {
-      fetchAlertsAndGroups();
-      fitMapAwayFromInfo(true);
-    }
+  Promise.all([
+    fetchSnapshot(),
+    unlocked ? fetchAlertsAndGroups() : Promise.resolve()
+  ]).finally(() => {
+    if (unlocked) fitMapAwayFromInfo(true);
     load();
+    setTimeout(() => {
+      if (btn) btn.classList.remove("spinning");
+    }, 500);
   });
 };
 
