@@ -8,13 +8,13 @@
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
   #map{position:absolute;inset:0}
-  #bar{position:absolute;z-index:1000;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}
-  .pill{pointer-events:auto;flex:1;max-width:160px;padding:10px 14px;border-radius:14px;color:#fff;font-weight:600;
+  #bar{position:absolute;z-index:1000;top:8px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}
+  .pill{pointer-events:auto;flex:1;max-width:160px;padding:8px 12px;border-radius:14px;color:#fff;font-weight:600;
         box-shadow:0 2px 8px rgba(0,0,0,.22);display:flex;justify-content:space-between;align-items:baseline}
-  .pill b{font-size:26px}
+  .pill b{font-size:24px}
   #free{background:#1f8a5b}#busy{background:#d97724}
-  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:10px 12px;background:#334155;color:#f8fafc;
-              font:600 13px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:pointer;white-space:nowrap}
+  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:8px 11px;background:#334155;color:#f8fafc;
+              font:600 12.5px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:pointer;white-space:nowrap}
   #switchBtn:disabled{opacity:.6}
   #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#ffffffee;color:#334155;padding:3px 8px;border-radius:8px}
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
@@ -506,48 +506,47 @@
   #info{
     position:absolute;
     z-index:1000;
-    top:74px;
+    top:62px;
     left:10px;
     display:flex;
     flex-direction:column;
     align-items:stretch;
-    gap:6px;
+    gap:4px;
     width:calc(100% - 20px);
     max-width:440px;
   }
   #me{
-    font-size:12.5px;
-    font-weight:600;
-    background:rgba(255,255,255,.94);
-    backdrop-filter:blur(6px);
+    font-size:12px;
+    font-weight:700;
+    background:#ffffff;
     color:#0f172a;
-    padding:7px 11px;
+    padding:5px 10px;
     border-radius:11px;
-    border:1px solid rgba(148,163,184,.42);
-    box-shadow:0 3px 10px rgba(15,23,42,.12);
+    border:1.5px solid #94a3b8;
+    box-shadow:0 3px 10px rgba(15,23,42,.16);
   }
   #mine{
     display:flex;
     flex-direction:column;
-    gap:6px;
-    font-size:12.5px;
+    gap:4px;
+    font-size:11.8px;
     font-weight:600;
-    line-height:1.56;
+    line-height:1.36;
     color:#1e293b;
-    background:transparent;
-    padding:0;
-    border:0;
-    box-shadow:none;
+    background:#e2e8f0e6;
+    border:1.5px solid #94a3b8;
+    border-radius:13px;
+    padding:5px;
+    box-shadow:0 5px 14px rgba(15,23,42,.18);
   }
   .mine-sec{
-    background:rgba(255,255,255,.93);
-    backdrop-filter:blur(6px);
-    border:1px solid rgba(148,163,184,.42);
-    border-radius:11px;
-    padding:8px 11px;
-    box-shadow:0 3px 10px rgba(15,23,42,.11);
+    background:#ffffff;
+    border:1.5px solid #cbd5e1;
+    border-radius:9px;
+    padding:5px 9px;
+    box-shadow:0 1px 4px rgba(15,23,42,.08);
   }
-  .mine-top-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .mine-top-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .my-st-free{color:#15803d;font-weight:700;white-space:nowrap;margin-left:auto}
   .my-st-busy{color:#c2410c;font-weight:700;white-space:nowrap;margin-left:auto}
 </style>
@@ -701,7 +700,7 @@ const SOLO_CONFIRM_ACC_M = 25;     // GPS มือถือต้องแม�
 const LIVE_MS = 5 * 60 * 1000;
 const LOCK_GRACE_MS = 60 * 1000; // ผ่อนผันหลังเกิน LIVE_MS เพื่อให้ดึงข้อมูลสดและรอพิกัดรอบถัดไปก่อนล็อก
 
-const ISLAND_BOUNDS = [[9.66, 99.94], [9.81, 100.09]];
+const ISLAND_BOUNDS = [[9.68, 99.96], [9.79, 100.07]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}); // เกาะพะงัน
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
@@ -713,8 +712,8 @@ function fitMapAwayFromInfo(animate = false) {
   const rect = (infoEl && infoEl.offsetHeight > 0) ? infoEl.getBoundingClientRect() : null;
   const topPad = rect ? Math.max(96, Math.round(rect.bottom + 14)) : 96;
   map.fitBounds(ISLAND_BOUNDS, {
-    paddingTopLeft: [24, topPad],
-    paddingBottomRight: [24, 40],
+    paddingTopLeft: [20, topPad],
+    paddingBottomRight: [20, 36],
     animate: animate
   });
 }
@@ -1122,7 +1121,6 @@ function liveOk(now) {
 }
 
 let fitted = false;
-let lastInfoHeight = 0;
 let unlocked = false;
 let kickedFromMap = false;
 let gotData = false;
@@ -2455,21 +2453,13 @@ function renderMine() {
   secDay += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
   secDay += "<br>รวมงานทั้งหมดวันนี้: " + stats.dayTotal + " งาน";
 
-  secDay += "<br><span style='font-size:11px;font-weight:400;color:#475569'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
+  secDay += "<br><span style='font-size:10.5px;font-weight:400;color:#475569'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
   el.innerHTML =
     "<div class='mine-sec'>" + secMe + "</div>" +
     "<div class='mine-sec'>" + secZone + "</div>" +
     "<div class='mine-sec'>" + secHot + "</div>" +
     "<div class='mine-sec'>" + secDay + "</div>";
   el.style.display = "flex";
-
-  const infoEl = document.getElementById("info");
-  const curH = infoEl ? infoEl.offsetHeight : 0;
-  if (!fitted || Math.abs(curH - lastInfoHeight) > 6) {
-    lastInfoHeight = curH;
-    fitted = true;
-    fitMapAwayFromInfo(true);
-  }
 }
 
 function lockToGate(msg) {
@@ -2527,7 +2517,6 @@ function load() {
 
     layer.clearLayers();
     let nf = 0, nb = 0;
-    const pts = [];
     ZONES.forEach(z => { z.f = 0; z.b = 0; });
 
     const busyItems = [];
@@ -2601,9 +2590,9 @@ function load() {
 
     document.getElementById("nf").textContent = nf;
     document.getElementById("nb").textContent = nb;
-    if (!fitted && pts.length) {
-      map.fitBounds(pts, {padding: [60, 60], maxZoom: 14});
+    if (!fitted) {
       fitted = true;
+      fitMapAwayFromInfo(false);
     }
     renderMine();
     renderAlertBanner();
@@ -2781,7 +2770,7 @@ function unlockView() {
     if (hasActiveUnackedAlert()) playAlertChime(true);
   });
   load();
-  setTimeout(() => fitMapAwayFromInfo(true), 60);
+  setTimeout(() => fitMapAwayFromInfo(false), 60);
 }
 
 function tryPair() {
@@ -2832,6 +2821,7 @@ document.getElementById("switchBtn").onclick = () => {
       }
       tryBindOrRebindMyId(now, true);
       done();
+      fitMapAwayFromInfo(true);
       load();
     });
   }, () => done(), {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
