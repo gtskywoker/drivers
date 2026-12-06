@@ -2805,19 +2805,50 @@ function tryPair() {
   unlockView();
 }
 
+async function reloadUiWithFreshFiles() {
+  try {
+    if ("serviceWorker" in navigator && typeof navigator.serviceWorker.getRegistrations === "function") {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(reg => reg.update().catch(() => {})));
+      await Promise.all(regs.map(reg => reg.unregister().catch(() => {})));
+    }
+  } catch (e) {}
+  try {
+    if (window.caches && typeof window.caches.keys === "function") {
+      const keys = await window.caches.keys();
+      await Promise.all(keys.map(k => window.caches.delete(k)));
+    }
+  } catch (e) {}
+  try {
+    await fetch(window.location.pathname + (window.location.search ? window.location.search + "&" : "?") + "_ui_fetch=" + Date.now(), {
+      cache: "no-store"
+    }).catch(() => {});
+  } catch (e) {}
+  disconnect();
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set("_ui_v", Date.now().toString());
+  window.location.replace(nextUrl.toString());
+}
+
 document.getElementById("switchBtn").onclick = () => {
   const btn = document.getElementById("switchBtn");
   btn.disabled = true;
   btn.textContent = "กำลังเช็ก…";
-  const done = () => { btn.disabled = false; btn.textContent = "รีเฟรสข้อมูล"; };
-  if (!navigator.geolocation) { done(); return; }
-  navigator.geolocation.getCurrentPosition(p => {
-    onPosition(p);
-    startWatch();
-    connect(false);
-    fetchSnapshot().then(() => {
+  let finished = false;
+  const finalizeAndReloadUi = () => {
+    if (finished) return;
+    finished = true;
+    btn.textContent = "รีโหลดหน้าใหม่…";
+    reloadUiWithFreshFiles();
+  };
+  const runSyncThenReload = () => {
+    connect(true);
+    Promise.all([
+      fetchSnapshot(),
+      fetchAlertsAndGroups()
+    ]).then(() => {
       const now = Date.now();
-      if (myId) {
+      if (myPos && myId) {
         const cur = store[myId];
         const curDist = (cur && isTrackcarActive(cur, now))
           ? distM(myPos.lat, myPos.lon, cur.lat, cur.lon)
@@ -2828,12 +2859,38 @@ document.getElementById("switchBtn").onclick = () => {
           try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
         }
       }
-      tryBindOrRebindMyId(now, true);
-      done();
-      fitMapAwayFromInfo(true);
-      load();
+      if (myPos) {
+        tryBindOrRebindMyId(now, true);
+      }
+      finalizeAndReloadUi();
+    }).catch(() => {
+      finalizeAndReloadUi();
     });
-  }, () => done(), {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
+  };
+
+  if (!navigator.geolocation) {
+    runSyncThenReload();
+    return;
+  }
+
+  const geoGuard = setTimeout(() => {
+    runSyncThenReload();
+  }, 4500);
+
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      clearTimeout(geoGuard);
+      onPosition(p);
+      startWatch();
+      runSyncThenReload();
+    },
+    () => {
+      clearTimeout(geoGuard);
+      startWatch();
+      runSyncThenReload();
+    },
+    {enableHighAccuracy: true, timeout: 4000, maximumAge: 0}
+  );
 };
 
 document.getElementById("gobtn").onclick = () => {
