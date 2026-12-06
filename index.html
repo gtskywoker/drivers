@@ -81,7 +81,6 @@
     }
   }
 
-  /* หมุดเรดาร์เป้าหมายพิกัดคนแจ้ง */
   .alert-radar-wrap{
     position:relative;
     width:46px;
@@ -186,7 +185,6 @@
     margin-left:6px;
   }
 
-  /* ปุ่มลอยมุมขวาล่าง (Floating Action Button) */
   #alertFab{
     display:none;
     position:fixed;
@@ -208,7 +206,6 @@
   #alertFab:active{transform:scale(.96)}
   #alertFab svg{width:17px;height:17px;flex-shrink:0}
 
-  /* แถบแจ้งเตือนเด้งด้านบนใต้แถบสถานะ */
   #alertBanner{
     display:none;
     position:fixed;
@@ -264,7 +261,6 @@
     white-space:nowrap;
   }
 
-  /* Bottom Sheet ส่งแจ้งเตือน */
   #alertModal{
     display:none;
     position:fixed;
@@ -1078,7 +1074,7 @@ function formatBkkHm(ms) {
   const dd = String(cutoffDate.getUTCDate()).padStart(2, "0");
   const hh = String(d.getUTCHours()).padStart(2, "0");
   const min = String(d.getUTCMinutes()).padStart(2, "0");
-  return { day: yyyy + "-" + mm + "-" + dd, hm: hh + ":" + min, ms: fullMs };
+  return { day: yyyy + "-" + mm + "-" + dd, hh: hh, hm: hh + ":" + min, ms: fullMs };
 }
 
 function formatGapTh(ms) {
@@ -1185,6 +1181,7 @@ let stats = {
   hourTopZones: [],
   topPeakSlots: [],
   myTopZone: null,
+  myLatestJobZone: null,
   firstJobTime: null,
   lastJobTime: null
 };
@@ -1206,7 +1203,6 @@ function canEditGroup(grpObj) {
   return !!(myId && grpObj.ownerId === myId);
 }
 
-// เครื่องตัวเองขึ้น "เครื่องของคุณ" ส่วนเครื่องอื่นขึ้นเป็นลำดับและเลขท้าย 4 หลักแบบปิดบังหน้า
 function formatMaskedDriverLabel(id, isMe, index) {
   if (isMe) return "เครื่องของคุณ";
   const cleanId = String(id || "").trim();
@@ -2214,10 +2210,31 @@ document.addEventListener("click", e => {
   renderBusyDrawer();
 });
 
+// ดึงชั่วโมงที่มีงานล่าสุดในวันเดียวกัน (เฉพาะกรณีชั่วโมงของเหตุการณ์ไปไกลกว่าชั่วโมงปัจจุบัน)
+function resolveEffectiveHour_(nowParts, rawHz, eventMs, today) {
+  let targetHh = nowParts.hh;
+  const evInfo = formatBkkHm(eventMs);
+  const evHh = (evInfo && evInfo.day === today) ? evInfo.hh : null;
+  const hasNowSlot = !!(rawHz && rawHz[nowParts.hh] && typeof rawHz[nowParts.hh] === "object");
+
+  if (!hasNowSlot && evHh && Number(evHh) > Number(nowParts.hh)) {
+    targetHh = evHh;
+  } else if (!hasNowSlot && rawHz && typeof rawHz === "object") {
+    const hKeys = Object.keys(rawHz).filter(k => /^\d{2}$/.test(k)).sort();
+    if (hKeys.length) {
+      const topHh = hKeys[hKeys.length - 1];
+      if (Number(topHh) > Number(nowParts.hh)) {
+        targetHh = topHh;
+      }
+    }
+  }
+  return targetHh;
+}
+
 function computeStats() {
   const p = bkkParts();
   const today = p.day;
-  const hh = p.hh;
+  let effectiveHh = p.hh;
   let maxTotal = 0;
   let dayTotal = 0;
   const zoneMax = {};
@@ -2267,6 +2284,12 @@ function computeStats() {
     }
 
     if (d.hz && typeof d.hz === "object") {
+      const driverEvMs = (lInfo && lInfo.day === today) ? lInfo.ms : (normalizeTsMs(d.ts) || Date.now());
+      const driverHh = resolveEffectiveHour_(p, d.hz, driverEvMs, today);
+      if (Number(driverHh) > Number(effectiveHh)) {
+        effectiveHh = driverHh;
+      }
+
       for (const hk in d.hz) {
         const slotMap = d.hz[hk];
         if (!slotMap || typeof slotMap !== "object") continue;
@@ -2274,10 +2297,6 @@ function computeStats() {
           const cnt = Number(slotMap[zk]) || 0;
           if (cnt > 0) {
             hourTotalSum[hk] = (hourTotalSum[hk] || 0) + cnt;
-            if (hk === hh) {
-              hourZoneSum[zk] = (hourZoneSum[zk] || 0) + cnt;
-              hourTotal += cnt;
-            }
           }
         }
       }
@@ -2319,11 +2338,26 @@ function computeStats() {
     }
   }
 
+  // รวมยอดรายโซนของชั่วโมงที่ใช้งานจริง (effectiveHh)
+  for (const id in store) {
+    const d = store[id];
+    if (!d || d.jobsDay !== today || !d.hz || !d.hz[effectiveHh]) continue;
+    const slotMap = d.hz[effectiveHh];
+    for (const zk in slotMap) {
+      const cnt = Number(slotMap[zk]) || 0;
+      if (cnt > 0) {
+        hourZoneSum[zk] = (hourZoneSum[zk] || 0) + cnt;
+        hourTotal += cnt;
+      }
+    }
+  }
+
   if (allZoneDayJobs <= 0 && dayTotal > 0) {
     allZoneDayJobs = dayTotal;
   }
 
   let myTopZone = null;
+  let myLatestJobZone = null;
   const curDriver = myId ? store[myId] : null;
   if (curDriver && curDriver.jobsDay === today && curDriver.jz && typeof curDriver.jz === "object") {
     let bestCnt = 0;
@@ -2333,6 +2367,13 @@ function computeStats() {
         bestCnt = c;
         myTopZone = { name: z.name, count: c };
       }
+    }
+    if (curDriver.lastJobZoneKey && ZONE_NAME_MAP[curDriver.lastJobZoneKey]) {
+      myLatestJobZone = {
+        k: curDriver.lastJobZoneKey,
+        name: ZONE_NAME_MAP[curDriver.lastJobZoneKey],
+        count: Number(curDriver.jz[curDriver.lastJobZoneKey]) || 0
+      };
     }
   }
 
@@ -2353,8 +2394,8 @@ function computeStats() {
 
   stats = {
     today: today,
-    hh: hh,
-    slotLabel: p.slotLabel,
+    hh: effectiveHh,
+    slotLabel: formatHourSlot(effectiveHh),
     maxTotal: maxTotal,
     dayTotal: dayTotal,
     zoneMax: zoneMax,
@@ -2367,6 +2408,7 @@ function computeStats() {
     hourTopZones: hourTopZones,
     topPeakSlots: topPeakSlots,
     myTopZone: myTopZone,
+    myLatestJobZone: myLatestJobZone,
     firstJobTime: firstJobTime,
     lastJobTime: lastJobTime
   };
@@ -2393,6 +2435,10 @@ function renderMine() {
       ? "<span class='my-st-busy'>" + stText + "</span>"
       : "<span class='my-st-free'>" + stText + "</span>";
     secMe += "<div class='mine-top-row'><span>งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%</span>" + stBadge + "</div>";
+    if (stats.myLatestJobZone) {
+      secMe += "<div style='font-size:11.2px;color:#475569;margin-top:2px'>งานล่าสุดรับจากโซน: " +
+        stats.myLatestJobZone.name + " (" + stats.myLatestJobZone.count + " งาน)</div>";
+    }
     if (z) {
       const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
       const zMax = stats.zoneMax[z.k] || 0;
