@@ -13,9 +13,6 @@
         box-shadow:0 2px 8px rgba(0,0,0,.22);display:flex;justify-content:space-between;align-items:baseline}
   .pill b{font-size:24px}
   #free{background:#1f8a5b}#busy{background:#d97724}
-  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:8px 11px;background:#334155;color:#f8fafc;
-              font:600 12.5px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:pointer;white-space:nowrap}
-  #switchBtn:disabled{opacity:.6}
   #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#ffffffee;color:#334155;padding:3px 8px;border-radius:8px}
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#1f8a5b;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -492,17 +489,6 @@
         align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
   #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:320px;line-height:1.5}
   #gate button.primary-gate-btn{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#1f8a5b;color:#fff;cursor:pointer}
-  #clearGateBtn{
-    display:none;
-    border:1px solid rgba(248,250,252,.28);
-    border-radius:12px;
-    padding:10px 16px;
-    font:600 14px inherit;
-    background:#334155;
-    color:#f8fafc;
-    cursor:pointer;
-  }
-  #clearGateBtn:disabled{opacity:.6}
   #info{
     position:absolute;
     z-index:1000;
@@ -556,7 +542,6 @@
 <div id="bar">
   <div class="pill" id="free"><span>ว่าง</span><b id="nf">0</b></div>
   <div class="pill" id="busy"><span>รับงานอยู่</span><b id="nb">0</b></div>
-  <button id="switchBtn" type="button" style="display:none">รีเฟรสข้อมูล</button>
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 
@@ -664,7 +649,6 @@
   <p>ต้องเปิดแอปติดตามค้างไว้ และแชร์ตำแหน่งของคุณ ระบบจะตรวจว่าเป็นเครื่องคนขับที่ลงทะเบียนอยู่ จึงจะเห็นข้อมูลได้ ข้อมูลของคุณจะแสดงเป็นจำนวนในโซนเท่านั้น ไม่มีชื่อ</p>
   <button id="gobtn" class="primary-gate-btn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
   <p id="gerr" style="color:#fca5a5"></p>
-  <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
 </div>
 <div id="info">
   <div id="me" style="display:none"></div>
@@ -681,20 +665,20 @@ const SECRET = "";            // ถ้าตั้งรหัสอ่าน �
 const OFFLINE_MS = 15 * 60 * 1000;  // เกิน 15 นาที = ออฟไลน์
 const PAIR_FRESH_MS = 5 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
-const DRV_STORAGE_KEY = "drvId_v7"; // เปลี่ยนจาก v6 -> ล้างรหัสเก่าที่อาจจับคู่ผิดไว้
+const DRV_STORAGE_KEY = "drvId_v7";
 const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
 const MAX_GROUPS_PER_OWNER = 15;
 const ALERT_TTL_MS = 10 * 60 * 1000; // แจ้งเตือนหมดอายุหลัง 10 นาที
 const ALERT_REMIND_MS = 8 * 1000;    // ย้ำเสียงทุก 8 วินาทีจนกว่าจะกดรับทราบ
-const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
+const REFRESH_HINT = " หรือเปิดลิงก์ใหม่ใน Chrome";
 const MIN_SEQ_GAP_MS = 30 * 1000;   // ขั้นต่ำ 30 วินาที กันค่า 0 วินาที/เวลาซ้อน
 
 // ===== ยืนยันเครื่อง (ไม่ให้เห็นงานของคนอื่น) =====
 const SOLO_RADIUS_M = 60;          // เครื่อง Trackcar ต้องอยู่ห่างมือถือไม่เกินนี้
 const SOLO_CLEAR_M = 80;           // และต้องไม่มีเครื่องอื่นในระยะนี้
 const SOLO_MAX_ACC_M = 50;         // GPS มือถือต้องแม่นกว่านี้ถึงจะยืนยัน
-const SOLO_CONFIRM_RADIUS_M = 35;  // ต้องอยู่ใกล้ระดับนี้จริงๆ ถึงจะผูก myId
-const SOLO_CONFIRM_ACC_M = 25;     // GPS มือถือต้องแม่นพอสมควรก่อนผูกเครื่อง
+const SOLO_CONFIRM_RADIUS_M = 20;  // ต้องอยู่ใกล้ระดับนี้จริงๆ ถึงจะผูก myId
+const SOLO_CONFIRM_ACC_M = 15;     // GPS มือถือต้องแม่นพอสมควรก่อนผูกเครื่อง
 
 // ต้องส่งตำแหน่งภายในเวลานี้ถึงจะเข้าดูได้ (ปิด Trackcar = ล็อก) ขยายเป็น 5 นาทีกันเด้งตอนจอดนิ่ง
 const LIVE_MS = 5 * 60 * 1000;
@@ -1314,52 +1298,10 @@ function resetSoloStreak() {
   soloStreakCount = 0;
 }
 
-function syncGateClearBtn() {
-  const gateEl = document.getElementById("gate");
-  const btnEl = document.getElementById("clearGateBtn");
-  if (!btnEl) return;
-  const isGateVisible = gateEl && gateEl.style.display !== "none";
-  btnEl.style.display = (isGateVisible && kickedFromMap) ? "inline-block" : "none";
-}
-
 function setGateError(msg) {
   const errEl = document.getElementById("gerr");
   if (errEl) errEl.textContent = msg || "";
 }
-
-function clearAllSiteData() {
-  myId = null;
-  pairHint = null;
-  kickedFromMap = false;
-  resetSoloStreak();
-  try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
-  try { localStorage.clear(); } catch (e) {}
-  try { sessionStorage.clear(); } catch (e) {}
-  try {
-    document.cookie.split(";").forEach(cookie => {
-      const name = cookie.split("=")[0]?.trim();
-      if (name) {
-        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-      }
-    });
-  } catch (e) {}
-  try {
-    if (window.caches && typeof window.caches.keys === "function") {
-      window.caches.keys().then(keys => Promise.all(keys.map(k => window.caches.delete(k)))).catch(() => {});
-    }
-  } catch (e) {}
-  disconnect();
-  const url = new URL(window.location.href);
-  url.searchParams.set("_reset", Date.now().toString());
-  window.location.replace(url.toString());
-}
-
-document.getElementById("clearGateBtn").onclick = () => {
-  const btn = document.getElementById("clearGateBtn");
-  btn.disabled = true;
-  btn.textContent = "กำลังล้างข้อมูล…";
-  clearAllSiteData();
-};
 
 function hasValidAlertCoords(raw) {
   if (!raw || typeof raw.lat !== "number" || typeof raw.lon !== "number") return false;
@@ -2462,7 +2404,7 @@ function renderMine() {
   secDay += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
   secDay += "<br>รวมงานทั้งหมดวันนี้: " + stats.dayTotal + " งาน";
 
-  secDay += "<br><span style='font-size:10.5px;font-weight:400;color:#475569'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
+  secDay += "<br><span style='font-size:10.5px;font-weight:400;color:#475569'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · ระบบอัปเดตข้อมูลให้อัตโนมัติ</span>";
   el.innerHTML =
     "<div class='mine-sec'>" + secMe + "</div>" +
     "<div class='mine-sec'>" + secZone + "</div>" +
@@ -2482,14 +2424,12 @@ function lockToGate(msg) {
   document.getElementById("alertModal").style.display = "none";
   layer.clearLayers();
   document.getElementById("alertFab").style.display = "none";
-  document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
   document.getElementById("me").style.display = "none";
   document.getElementById("mine").style.display = "none";
   document.getElementById("gate").style.display = "flex";
   setGateError(msg);
-  syncGateClearBtn();
 }
 
 function load() {
@@ -2614,8 +2554,11 @@ function load() {
 setInterval(() => {
   loopTick++;
   if (document.visibilityState === "visible") {
-    if (!es) connect();
-    if (unlocked && loopTick % 4 === 0) fetchAlertsAndGroups();
+    if (!es || !alertAllEs || !alertGroupsEs || !groupsStreamEs) connect();
+    if (loopTick % 4 === 0) {
+      fetchSnapshot();
+      if (unlocked) fetchAlertsAndGroups();
+    }
   }
   if (unlocked) {
     renderMine();
@@ -2714,16 +2657,14 @@ function findBestCandidate(now) {
 }
 
 function tryBindOrRebindMyId(now, forceRebind = false) {
-  const cand = findBestCandidate(now);
-
   if (myId && !forceRebind) {
-    const cur = store[myId];
-    if (cur && isTrackcarActive(cur, now)) {
-      const curDist = distM(myPos.lat, myPos.lon, cur.lat, cur.lon);
-      if (curDist <= SOLO_CLEAR_M) return true;
+    if (store[myId]) {
+      pairHint = null;
+      return true;
     }
   }
 
+  const cand = findBestCandidate(now);
   if (cand && cand.nearCount === 1) {
     if (soloStreakId === cand.id) {
       soloStreakCount++;
@@ -2731,7 +2672,7 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
       soloStreakId = cand.id;
       soloStreakCount = 1;
     }
-    if (soloStreakCount >= 2 || forceRebind) {
+    if (soloStreakCount >= 3 || (forceRebind && soloStreakCount >= 2)) {
       if (myId !== cand.id) {
         setMyId(cand.id);
       }
@@ -2744,16 +2685,16 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
   }
 
   resetSoloStreak();
-  if (!myId || forceRebind) {
+  if (!myId) {
     pairHint = hintFor(checkSolo(now));
   }
   return false;
 }
 
 function hintFor(r) {
-  if (r.state === "crowd") return "มีรถจอดใกล้คุณ " + r.n + " คัน ระบบยังแยกไม่ได้ว่าคันไหนของคุณ<br>👉 ขับออกจากกลุ่มแล้วกด «รีเฟรสข้อมูล» (หรือรอ ระบบเช็กให้เอง)";
-  if (r.state === "gps") return "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
-  return "ยังหาเครื่องของคุณไม่เจอ ตรวจว่าเปิด Trackcar แล้วกด «รีเฟรสข้อมูล»";
+  if (r.state === "crowd") return "มีรถจอดใกล้คุณ " + r.n + " คัน ระบบกำลังรอให้แยกคันชัดเจน";
+  if (r.state === "gps") return "สัญญาณ GPS กำลังปรับความแม่นยำ ระบบจะเช็กให้อัตโนมัติ";
+  return "ยังหาเครื่องของคุณไม่เจอ ตรวจว่าเปิด Trackcar ค้างไว้ ระบบจะเช็กให้อัตโนมัติ";
 }
 
 function autoConfirm(now) {
@@ -2770,9 +2711,7 @@ function unlockView() {
   staleSince = 0;
   document.getElementById("gate").style.display = "none";
   setGateError("");
-  syncGateClearBtn();
   document.getElementById("alertFab").style.display = "inline-flex";
-  document.getElementById("switchBtn").style.display = "block";
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
   fetchAlertsAndGroups().then(() => {
@@ -2804,37 +2743,6 @@ function tryPair() {
   tryBindOrRebindMyId(now, false);
   unlockView();
 }
-
-document.getElementById("switchBtn").onclick = () => {
-  const btn = document.getElementById("switchBtn");
-  btn.disabled = true;
-  btn.textContent = "กำลังเช็ก…";
-  const done = () => { btn.disabled = false; btn.textContent = "รีเฟรสข้อมูล"; };
-  if (!navigator.geolocation) { done(); return; }
-  navigator.geolocation.getCurrentPosition(p => {
-    onPosition(p);
-    startWatch();
-    connect(false);
-    fetchSnapshot().then(() => {
-      const now = Date.now();
-      if (myId) {
-        const cur = store[myId];
-        const curDist = (cur && isTrackcarActive(cur, now))
-          ? distM(myPos.lat, myPos.lon, cur.lat, cur.lon)
-          : Infinity;
-        if (!cur || !isTrackcarActive(cur, now) || curDist > SOLO_CLEAR_M) {
-          myId = null;
-          resetSoloStreak();
-          try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
-        }
-      }
-      tryBindOrRebindMyId(now, true);
-      done();
-      fitMapAwayFromInfo(true);
-      load();
-    });
-  }, () => done(), {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
-};
 
 document.getElementById("gobtn").onclick = () => {
   setGateError("");
@@ -2886,17 +2794,15 @@ document.getElementById("gobtn").onclick = () => {
       clearInterval(gateRetryTimer);
       gateRetryTimer = null;
       if (!unlocked && !gotData) {
-        setGateError("เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง" + REFRESH_HINT);
+        setGateError("เชื่อมต่อฐานข้อมูลไม่ได้ ระบบกำลังลองใหม่อัตโนมัติ" + REFRESH_HINT);
       }
     }
   }, 1500);
 };
 
-syncGateClearBtn();
 startWatch();
 connect(true);
 try { navigator.wakeLock.request("screen"); } catch (e) {}
 </script>
 </body>
 </html>
-
