@@ -565,7 +565,7 @@
 <div id="bar">
   <div class="pill" id="free"><span>ว่าง</span><b id="nf">0</b></div>
   <div class="pill" id="busy"><span>รับงานอยู่</span><b id="nb">0</b></div>
-  <button id="switchBtn" type="button" aria-label="รีเฟรสข้อมูล" title="อัปเดตตำแหน่งและข้อมูลล่าสุด">
+  <button id="switchBtn" type="button" aria-label="รีเฟรสข้อมูล" title="โหลดหน้าเว็บและข้อมูลล่าสุด">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
       <polyline points="21 3 21 9 15 9"/>
@@ -2809,31 +2809,11 @@ document.getElementById("switchBtn").onclick = () => {
   const st = document.getElementById("status");
   playRefreshChime();
   if (btn) btn.classList.add("spinning");
-  if (st) st.textContent = "กำลังรีเฟรสข้อมูล…";
-  startWatch();
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      p => {
-        onPosition(p);
-        load();
-      },
-      () => {
-        load();
-      },
-      {enableHighAccuracy: true, timeout: 15000, maximumAge: 0}
-    );
-  }
-  connect(false);
-  Promise.all([
-    fetchSnapshot(),
-    unlocked ? fetchAlertsAndGroups() : Promise.resolve()
-  ]).finally(() => {
-    if (unlocked) fitMapAwayFromInfo(true);
-    load();
-    setTimeout(() => {
-      if (btn) btn.classList.remove("spinning");
-    }, 500);
-  });
+  if (st) st.textContent = "กำลังโหลดหน้าเว็บใหม่…";
+  setTimeout(() => {
+    const cleanUrl = window.location.origin + window.location.pathname + "?v=" + Date.now();
+    window.location.replace(cleanUrl);
+  }, 160);
 };
 
 document.getElementById("gobtn").onclick = () => {
