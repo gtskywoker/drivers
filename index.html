@@ -258,7 +258,7 @@
   #alertModalCard{
     width:100%;
     max-width:460px;
-    max-height:86vh;
+    max-height:88vh;
     overflow-y:auto;
     background:#ffffff;
     color:#1e293b;
@@ -280,6 +280,159 @@
   #alertModalTitle{font-weight:700;font-size:15.5px;color:#0f172a}
   #alertModalSub{font-size:12px;color:#64748b;margin-top:1px}
   #alertModalClose{border:0;background:#f1f5f9;color:#475569;border-radius:999px;width:30px;height:30px;font:700 14px inherit;cursor:pointer}
+
+  .target-bar{
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    border-radius:12px;
+    padding:9px 11px;
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+  }
+  .target-row{display:flex;gap:8px;align-items:center}
+  #targetSelect{
+    flex:1;
+    min-width:0;
+    border:1.5px solid #cbd5e1;
+    border-radius:10px;
+    padding:8px 10px;
+    background:#fff;
+    color:#0f172a;
+    font:600 13px system-ui,"Noto Sans Thai",sans-serif;
+  }
+  #openGroupMgrBtn{
+    border:1px solid #cbd5e1;
+    background:#ffffff;
+    color:#1e293b;
+    border-radius:10px;
+    padding:8px 11px;
+    font:700 12.5px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  #targetSummary{font-size:11.5px;color:#475569}
+
+  .group-mgr-box{
+    display:none;
+    border:1.5px solid #bfdbfe;
+    background:#f8fafc;
+    border-radius:14px;
+    padding:11px;
+    flex-direction:column;
+    gap:9px;
+  }
+  .group-mgr-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:13px;
+    font-weight:700;
+    color:#1e3a8a;
+  }
+  .group-pills-row{display:flex;flex-wrap:wrap;gap:6px}
+  .grp-chip{
+    border:1px solid #cbd5e1;
+    background:#fff;
+    color:#334155;
+    border-radius:999px;
+    padding:5px 10px;
+    font:600 12px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+  }
+  .grp-chip.active{
+    background:#1d4ed8;
+    border-color:#1d4ed8;
+    color:#fff;
+  }
+  .grp-owner-note{
+    font-size:11.5px;
+    color:#9a3412;
+    background:#fff7ed;
+    border:1px solid #fed7aa;
+    border-radius:8px;
+    padding:5px 8px;
+    display:none;
+  }
+  .grp-name-row{display:flex;gap:6px}
+  #groupNameInput{
+    flex:1;
+    min-width:0;
+    border:1.5px solid #cbd5e1;
+    border-radius:10px;
+    padding:8px 10px;
+    font:600 13px system-ui,"Noto Sans Thai",sans-serif;
+    color:#0f172a;
+    background:#fff;
+  }
+  #groupNameInput:disabled{background:#f1f5f9;color:#64748b}
+  #saveGroupBtn{
+    border:0;
+    border-radius:10px;
+    padding:0 13px;
+    background:#1d4ed8;
+    color:#fff;
+    font:700 12.5px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  #deleteGroupBtn{
+    border:1px solid #fecaca;
+    border-radius:10px;
+    padding:0 10px;
+    background:#fef2f2;
+    color:#b91c1c;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .quick-select-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:5px;
+    align-items:center;
+  }
+  .qsel-btn{
+    border:1px solid #cbd5e1;
+    background:#ffffff;
+    color:#334155;
+    border-radius:8px;
+    padding:4px 8px;
+    font:600 11.5px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+  }
+  .qsel-btn:active{background:#e2e8f0}
+  .qsel-btn.free-only{border-color:#bbf7d0;background:#f0fdf4;color:#166534}
+  .qsel-btn.online-all{border-color:#bfdbfe;background:#eff6ff;color:#1e40af}
+  .member-list{
+    max-height:145px;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    background:#fff;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+    padding:7px 9px;
+  }
+  .member-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    font-size:12.5px;
+    padding:3px 0;
+  }
+  .member-item label{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    cursor:pointer;
+    flex:1;
+    min-width:0;
+  }
+  .member-meta{font-size:11.5px;color:#64748b;white-space:nowrap}
+
   .quick-alert-grid{display:flex;flex-direction:column;gap:7px}
   .quick-alert-btn{
     width:100%;
@@ -369,7 +522,7 @@
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 
-<button id="alertFab" type="button" aria-label="แจ้งเตือนคนขับทุกคน">
+<button id="alertFab" type="button" aria-label="แจ้งเตือนคนขับ">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
     <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
@@ -389,16 +542,47 @@
   </div>
 </div>
 
-<div id="alertModal" role="dialog" aria-label="ส่งแจ้งเตือนถึงทุกคน">
+<div id="alertModal" role="dialog" aria-label="ส่งแจ้งเตือนและจัดการกลุ่ม">
   <div id="alertModalCard">
     <div id="alertSheetGrip"></div>
     <div id="alertModalHead">
       <div>
-        <div id="alertModalTitle">แจ้งเตือนคนขับทุกคน</div>
-        <div id="alertModalSub">เด้งพร้อมเสียงดัง + สั่น + หมุดเรดาร์ + ลิงก์นำทาง</div>
+        <div id="alertModalTitle">ส่งแจ้งเตือน</div>
+        <div id="alertModalSub">เลือกส่งถึงทุกคนหรือเฉพาะกลุ่ม · เด้งพร้อมเสียง + สั่น + เรดาร์</div>
       </div>
       <button id="alertModalClose" type="button" aria-label="ปิด">✕</button>
     </div>
+
+    <div class="target-bar">
+      <div class="target-row">
+        <select id="targetSelect" aria-label="เลือกผู้รับแจ้งเตือน">
+          <option value="ALL">ส่งถึง: ทุกคน</option>
+        </select>
+        <button id="openGroupMgrBtn" type="button">+ จัดการกลุ่ม</button>
+      </div>
+      <div id="targetSummary">ส่งถึงคนขับทุกคนที่เปิดระบบอยู่</div>
+    </div>
+
+    <div id="groupMgrBox" class="group-mgr-box">
+      <div class="group-mgr-head">
+        <span>สร้าง / แก้ไขกลุ่มเครื่อง</span>
+        <button id="newGroupModeBtn" type="button" class="grp-chip">+ สร้างกลุ่มใหม่</button>
+      </div>
+      <div id="groupChips" class="group-pills-row"></div>
+      <div id="grpOwnerNote" class="grp-owner-note"></div>
+      <div class="grp-name-row">
+        <input id="groupNameInput" type="text" maxlength="32" placeholder="ตั้งชื่อกลุ่ม เช่น ทีมหน้าเกาะ">
+        <button id="saveGroupBtn" type="button">บันทึกกลุ่ม</button>
+        <button id="deleteGroupBtn" type="button" style="display:none">ลบ</button>
+      </div>
+      <div id="quickSelectRow" class="quick-select-row">
+        <button id="selOnlineAllBtn" type="button" class="qsel-btn online-all">เลือกคนออนไลน์ทั้งหมด</button>
+        <button id="selFreeOnlyBtn" type="button" class="qsel-btn free-only">เฉพาะคนว่าง</button>
+        <button id="selClearBtn" type="button" class="qsel-btn">ล้างที่เลือก</button>
+      </div>
+      <div id="groupMemberList" class="member-list"></div>
+    </div>
+
     <div class="quick-alert-grid">
       <button class="quick-alert-btn emergency-btn" type="button" data-msg="🚨 เหตุฉุกเฉิน! ต้องการความช่วยเหลือด่วน">
         <span>🚨 เหตุฉุกเฉิน! ต้องการความช่วยเหลือด่วน</span>
@@ -460,7 +644,8 @@ const OFFLINE_MS = 15 * 60 * 1000;  // เกิน 15 นาที = ออฟ�
 const PAIR_FRESH_MS = 5 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
 const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
 const DRV_STORAGE_KEY = "drvId_v7"; // เปลี่ยนจาก v6 -> ล้างรหัสเก่าที่อาจจับคู่ผิดไว้
-const SEEN_ALERT_KEY = "seenAlertTs_v1";
+const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
+const MAX_GROUPS_PER_OWNER = 15;
 const ALERT_TTL_MS = 10 * 60 * 1000; // แจ้งเตือนหมดอายุหลัง 10 นาที
 const ALERT_REMIND_MS = 8 * 1000;    // ย้ำเสียงทุก 8 วินาทีจนกว่าจะกดรับทราบ
 const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
@@ -902,13 +1087,22 @@ let lastInfoHeight = 0;
 let unlocked = false;
 let kickedFromMap = false;
 let gotData = false;
-let store = {}, es = null, alertEs = null;
-let latestAlert = null;
+let store = {}, es = null, alertAllEs = null, alertGroupsEs = null, groupsStreamEs = null;
+let alertGroups = {};
+let groupAlertsMap = {};
+let latestAllAlert = null;
+let activeAlert = null;
+let selectedTargetValue = "ALL";
+let editingGroupId = null;
+let draftMemberSet = new Set();
 let lastShownAlertSignature = "";
 let lastChimeAt = 0;
 let loopTick = 0;
-let seenAlertTs = 0;
-try { seenAlertTs = Number(localStorage.getItem(SEEN_ALERT_KEY) || "0") || 0; } catch (e) {}
+let seenAlertMap = {};
+try {
+  const rawMap = JSON.parse(localStorage.getItem(SEEN_ALERT_MAP_KEY) || "{}");
+  if (rawMap && typeof rawMap === "object") seenAlertMap = rawMap;
+} catch (e) {}
 let myPos = null;
 let meDot = null;
 let watching = false;
@@ -944,20 +1138,94 @@ let stats = {
   lastJobTime: null
 };
 
+function dbNodeUrl(path) {
+  const sep = SECRET ? "&" : "?";
+  const cleanPath = String(path || "").replace(/^\/+/, "");
+  return DB_URL + "/" + cleanPath + (SECRET ? "?auth=" + SECRET : "") + sep + "_t=" + Date.now();
+}
+
+function dbStreamUrl(path) {
+  const cleanPath = String(path || "").replace(/^\/+/, "");
+  return DB_URL + "/" + cleanPath + (SECRET ? "?auth=" + SECRET : "");
+}
+
+function canEditGroup(grpObj) {
+  if (!grpObj) return true; // สร้างกลุ่มใหม่
+  if (!grpObj.ownerId) return true; // กลุ่มเดิมที่ยังไม่มี ownerId
+  return !!(myId && grpObj.ownerId === myId);
+}
+
+function alertChannelKey(alertObj) {
+  if (!alertObj || typeof alertObj !== "object") return "all";
+  return (alertObj.scope === "group" && alertObj.groupId) ? ("group_" + alertObj.groupId) : "all";
+}
+
+function getSeenTsForChannel(chKey) {
+  return Number(seenAlertMap[chKey] || 0) || 0;
+}
+
+function setSeenTsForChannel(chKey, tsVal) {
+  const nextVal = Math.max(getSeenTsForChannel(chKey), Number(tsVal) || 0);
+  seenAlertMap[chKey] = nextVal;
+  try { localStorage.setItem(SEEN_ALERT_MAP_KEY, JSON.stringify(seenAlertMap)); } catch (e) {}
+}
+
+function isMemberOfAlert(alertObj) {
+  if (!alertObj || typeof alertObj !== "object") return false;
+  if (alertObj.scope !== "group") return true;
+  if (!myId) return false;
+  const grp = alertObj.groupId ? alertGroups[alertObj.groupId] : null;
+  if (grp && grp.members && typeof grp.members === "object") {
+    return !!grp.members[myId];
+  }
+  if (Array.isArray(alertObj.targetIds)) {
+    return alertObj.targetIds.includes(myId);
+  }
+  return false;
+}
+
 function alertSignature(raw) {
   if (!raw || typeof raw !== "object") return "";
   const txt = String(raw.text || "").trim();
   const ts = normalizeTsMs(raw.ts) || 0;
-  return txt + "|" + ts;
+  const ch = alertChannelKey(raw);
+  return ch + "|" + txt + "|" + ts;
+}
+
+function pickActiveAlert(nowMs = Date.now()) {
+  if (!unlocked) return null;
+  const candidates = [];
+
+  if (latestAllAlert && typeof latestAllAlert.text === "string" && latestAllAlert.text.trim()) {
+    candidates.push(Object.assign({}, latestAllAlert, { scope: "all" }));
+  }
+
+  for (const gid in groupAlertsMap) {
+    const ga = groupAlertsMap[gid];
+    if (!ga || typeof ga.text !== "string" || !ga.text.trim()) continue;
+    const item = Object.assign({}, ga, { scope: "group", groupId: ga.groupId || gid });
+    if (isMemberOfAlert(item)) {
+      candidates.push(item);
+    }
+  }
+
+  const valid = candidates.filter(a => {
+    const ts = normalizeTsMs(a.ts) || 0;
+    if (ts && (nowMs - ts) > ALERT_TTL_MS) return false;
+    const chKey = alertChannelKey(a);
+    const seenTs = getSeenTsForChannel(chKey);
+    if (ts && ts <= seenTs) return false;
+    return true;
+  });
+
+  if (!valid.length) return null;
+  valid.sort((a, b) => (normalizeTsMs(b.ts) || 0) - (normalizeTsMs(a.ts) || 0));
+  return valid[0];
 }
 
 function hasActiveUnackedAlert(nowMs = Date.now()) {
-  if (!unlocked || !latestAlert || typeof latestAlert.text !== "string" || !latestAlert.text.trim()) return false;
-  const ts = normalizeTsMs(latestAlert.ts) || 0;
-  if (!ts) return true;
-  if ((nowMs - ts) > ALERT_TTL_MS) return false;
-  if (ts <= seenAlertTs) return false;
-  return true;
+  activeAlert = pickActiveAlert(nowMs);
+  return !!activeAlert;
 }
 
 function playAlertChime(force = false) {
@@ -1048,15 +1316,6 @@ document.getElementById("clearGateBtn").onclick = () => {
   clearAllSiteData();
 };
 
-function alertDbJsonUrl() {
-  const sep = SECRET ? "&" : "?";
-  return DB_URL + "/alerts/latest.json" + (SECRET ? "?auth=" + SECRET : "") + sep + "_t=" + Date.now();
-}
-
-function alertStreamUrl() {
-  return DB_URL + "/alerts/latest.json" + (SECRET ? "?auth=" + SECRET : "");
-}
-
 function hasValidAlertCoords(raw) {
   if (!raw || typeof raw.lat !== "number" || typeof raw.lon !== "number") return false;
   return Number.isFinite(raw.lat) && Number.isFinite(raw.lon);
@@ -1064,10 +1323,10 @@ function hasValidAlertCoords(raw) {
 
 function renderAlertRadarMarker() {
   alertMarkerLayer.clearLayers();
-  if (!hasActiveUnackedAlert()) return;
-  if (!hasValidAlertCoords(latestAlert)) return;
+  if (!hasActiveUnackedAlert() || !activeAlert) return;
+  if (!hasValidAlertCoords(activeAlert)) return;
 
-  const marker = L.marker([latestAlert.lat, latestAlert.lon], {
+  const marker = L.marker([activeAlert.lat, activeAlert.lon], {
     zIndexOffset: 600,
     icon: L.divIcon({
       className: "",
@@ -1078,35 +1337,40 @@ function renderAlertRadarMarker() {
 
   marker.on("click", () => {
     const url = "https://www.google.com/maps/dir/?api=1&destination=" +
-      encodeURIComponent(latestAlert.lat + "," + latestAlert.lon);
+      encodeURIComponent(activeAlert.lat + "," + activeAlert.lon);
     window.open(url, "_blank", "noopener,noreferrer");
   });
 }
 
 function renderAlertBanner() {
   const banner = document.getElementById("alertBanner");
+  const badgeEl = document.getElementById("alertBannerBadge");
   const textEl = document.getElementById("alertBannerText");
   const metaEl = document.getElementById("alertBannerMeta");
   const navLink = document.getElementById("alertNavLink");
 
   renderAlertRadarMarker();
 
-  if (!hasActiveUnackedAlert()) {
+  if (!hasActiveUnackedAlert() || !activeAlert) {
     banner.style.display = "none";
     navLink.style.display = "none";
     return;
   }
 
-  const cleanText = latestAlert.text.trim();
-  const ts = normalizeTsMs(latestAlert.ts) || Date.now();
+  const isGrp = activeAlert.scope === "group";
+  const grpName = activeAlert.groupName || (activeAlert.groupId && alertGroups[activeAlert.groupId] && alertGroups[activeAlert.groupId].name) || "กลุ่มเฉพาะ";
+  badgeEl.textContent = isGrp ? ("แจ้งเตือนกลุ่ม: " + grpName) : "ประกาศถึงคนขับทุกคน";
+
+  const cleanText = activeAlert.text.trim();
+  const ts = normalizeTsMs(activeAlert.ts) || Date.now();
   textEl.textContent = cleanText;
   const timeInfo = formatBkkHm(ts);
-  const zTxt = latestAlert.zone ? ("โซน" + latestAlert.zone) : "";
+  const zTxt = activeAlert.zone ? ("โซน" + activeAlert.zone) : "";
   metaEl.textContent = [zTxt, timeInfo ? ("เวลา " + timeInfo.hm) : ""].filter(Boolean).join(" · ");
 
-  if (hasValidAlertCoords(latestAlert)) {
+  if (hasValidAlertCoords(activeAlert)) {
     navLink.href = "https://www.google.com/maps/dir/?api=1&destination=" +
-      encodeURIComponent(latestAlert.lat + "," + latestAlert.lon);
+      encodeURIComponent(activeAlert.lat + "," + activeAlert.lon);
     navLink.style.display = "block";
   } else {
     navLink.style.display = "none";
@@ -1114,7 +1378,7 @@ function renderAlertBanner() {
 
   banner.style.display = "flex";
 
-  const sig = alertSignature(latestAlert);
+  const sig = alertSignature(activeAlert);
   if (sig && sig !== lastShownAlertSignature) {
     lastShownAlertSignature = sig;
     playAlertChime(true);
@@ -1123,63 +1387,441 @@ function renderAlertBanner() {
   }
 }
 
-function handleAlertPayload(raw) {
-  if (!raw || typeof raw !== "object" || !raw.text || !String(raw.text).trim()) return;
-  const incomingTs = normalizeTsMs(raw.ts) || Date.now();
-  const prevTs = latestAlert ? (normalizeTsMs(latestAlert.ts) || 0) : 0;
-  const prevText = latestAlert ? String(latestAlert.text || "").trim() : "";
-  const nextText = String(raw.text || "").trim();
-
-  latestAlert = Object.assign({}, raw, { ts: incomingTs });
-
-  if (incomingTs > seenAlertTs && (incomingTs > prevTs || nextText !== prevText) && unlocked) {
-    playAlertChime(true);
+function handleAllAlertPayload(raw) {
+  if (!raw || typeof raw !== "object" || !raw.text || !String(raw.text).trim()) {
+    latestAllAlert = null;
+    renderAlertBanner();
+    return;
   }
+  const incomingTs = normalizeTsMs(raw.ts) || Date.now();
+  latestAllAlert = Object.assign({}, raw, { scope: "all", ts: incomingTs });
   renderAlertBanner();
 }
 
-function fetchLatestAlert() {
-  return fetch(alertDbJsonUrl(), {cache: "no-store"})
-    .then(r => r.ok ? r.json() : null)
-    .then(data => {
-      if (data) handleAlertPayload(data);
-    })
-    .catch(() => {});
+function handleGroupAlertsSnapshot(data) {
+  groupAlertsMap = (data && typeof data === "object") ? data : {};
+  renderAlertBanner();
 }
 
-function connectAlertStream() {
-  if (alertEs) return;
-  alertEs = new EventSource(alertStreamUrl());
-  alertEs.addEventListener("put", e => {
-    try {
-      const m = JSON.parse(e.data);
-      const val = m && m.path === "/" ? m.data : (m && m.data);
-      if (val && typeof val === "object") handleAlertPayload(val);
-    } catch (err) {}
-  });
-  alertEs.addEventListener("patch", e => {
-    try {
-      const m = JSON.parse(e.data);
-      if (m && m.data && typeof m.data === "object") {
-        handleAlertPayload(Object.assign({}, latestAlert || {}, m.data));
-      }
-    } catch (err) {}
-  });
-  alertEs.onerror = () => {
-    if (alertEs) {
-      alertEs.close();
-      alertEs = null;
-    }
-    if (document.visibilityState === "visible") fetchLatestAlert();
-  };
+function handleGroupsSnapshot(data) {
+  alertGroups = (data && typeof data === "object") ? data : {};
+  renderTargetSelect();
+  renderGroupManager();
+  renderAlertBanner();
 }
 
-function disconnectAlertStream() {
-  if (alertEs) {
-    alertEs.close();
-    alertEs = null;
+function fetchAlertsAndGroups() {
+  return Promise.all([
+    fetch(dbNodeUrl("alerts/latest.json"), {cache: "no-store"})
+      .then(r => r.ok ? r.json() : null)
+      .then(d => handleAllAlertPayload(d))
+      .catch(() => {}),
+    fetch(dbNodeUrl("alerts/byGroup.json"), {cache: "no-store"})
+      .then(r => r.ok ? r.json() : null)
+      .then(d => handleGroupAlertsSnapshot(d))
+      .catch(() => {}),
+    fetch(dbNodeUrl("alertGroups.json"), {cache: "no-store"})
+      .then(r => r.ok ? r.json() : null)
+      .then(d => handleGroupsSnapshot(d))
+      .catch(() => {})
+  ]);
+}
+
+function connectAlertStreams() {
+  if (!alertAllEs) {
+    alertAllEs = new EventSource(dbStreamUrl("alerts/latest.json"));
+    alertAllEs.addEventListener("put", e => {
+      try {
+        const m = JSON.parse(e.data);
+        const val = m && m.path === "/" ? m.data : (m && m.data);
+        handleAllAlertPayload(val);
+      } catch (err) {}
+    });
+    alertAllEs.addEventListener("patch", e => {
+      try {
+        const m = JSON.parse(e.data);
+        if (m && m.data && typeof m.data === "object") {
+          handleAllAlertPayload(Object.assign({}, latestAllAlert || {}, m.data));
+        }
+      } catch (err) {}
+    });
+    alertAllEs.onerror = () => {
+      if (alertAllEs) { alertAllEs.close(); alertAllEs = null; }
+      if (document.visibilityState === "visible") fetchAlertsAndGroups();
+    };
+  }
+
+  if (!alertGroupsEs) {
+    alertGroupsEs = new EventSource(dbStreamUrl("alerts/byGroup.json"));
+    alertGroupsEs.addEventListener("put", e => {
+      try {
+        const m = JSON.parse(e.data);
+        if (!m || m.path === "/") {
+          handleGroupAlertsSnapshot(m && m.data);
+        } else {
+          const gid = String(m.path || "").split("/").filter(Boolean)[0];
+          if (gid) {
+            if (m.data === null) delete groupAlertsMap[gid];
+            else groupAlertsMap[gid] = m.data;
+            renderAlertBanner();
+          }
+        }
+      } catch (err) {}
+    });
+    alertGroupsEs.addEventListener("patch", e => {
+      try {
+        const m = JSON.parse(e.data);
+        if (m && m.path === "/" && m.data && typeof m.data === "object") {
+          groupAlertsMap = Object.assign({}, groupAlertsMap, m.data);
+          renderAlertBanner();
+        }
+      } catch (err) {}
+    });
+    alertGroupsEs.onerror = () => {
+      if (alertGroupsEs) { alertGroupsEs.close(); alertGroupsEs = null; }
+    };
+  }
+
+  if (!groupsStreamEs) {
+    groupsStreamEs = new EventSource(dbStreamUrl("alertGroups.json"));
+    groupsStreamEs.addEventListener("put", e => {
+      try {
+        const m = JSON.parse(e.data);
+        if (!m || m.path === "/") {
+          handleGroupsSnapshot(m && m.data);
+        } else {
+          const gid = String(m.path || "").split("/").filter(Boolean)[0];
+          if (gid) {
+            if (m.data === null) delete alertGroups[gid];
+            else alertGroups[gid] = m.data;
+            renderTargetSelect();
+            renderGroupManager();
+            renderAlertBanner();
+          }
+        }
+      } catch (err) {}
+    });
+    groupsStreamEs.addEventListener("patch", e => {
+      try {
+        const m = JSON.parse(e.data);
+        if (m && m.path === "/" && m.data && typeof m.data === "object") {
+          alertGroups = Object.assign({}, alertGroups, m.data);
+          renderTargetSelect();
+          renderGroupManager();
+          renderAlertBanner();
+        }
+      } catch (err) {}
+    });
+    groupsStreamEs.onerror = () => {
+      if (groupsStreamEs) { groupsStreamEs.close(); groupsStreamEs = null; }
+    };
   }
 }
+
+function disconnectAlertStreams() {
+  [alertAllEs, alertGroupsEs, groupsStreamEs].forEach(stream => {
+    if (stream) stream.close();
+  });
+  alertAllEs = null;
+  alertGroupsEs = null;
+  groupsStreamEs = null;
+}
+
+function getAllKnownDriverEntries(nowMs = Date.now()) {
+  const list = [];
+  for (const id in store) {
+    const d = store[id];
+    if (!d || typeof d !== "object") continue;
+    const ts = tsOf(d);
+    const active = isTrackcarActive(d, nowMs);
+    const isBusy = d.status === "busy";
+    const zName = (typeof d.lat === "number" && typeof d.lon === "number") ? zoneOf(d.lat, d.lon) : "ไม่ระบุโซน";
+    const stLabel = !ts ? "ไม่ทราบสถานะ" : (active ? (isBusy ? "รับงานอยู่" : "ว่าง") : "ออฟไลน์");
+    list.push({
+      id: id,
+      isMe: !!(myId && id === myId),
+      active: active,
+      isFree: active && !isBusy,
+      ts: ts || 0,
+      zName: zName,
+      stLabel: stLabel
+    });
+  }
+  list.sort((a, b) => {
+    if (a.isMe !== b.isMe) return a.isMe ? -1 : 1;
+    if (a.active !== b.active) return a.active ? -1 : 1;
+    return (b.ts || 0) - (a.ts || 0);
+  });
+  return list;
+}
+
+function renderTargetSelect() {
+  const sel = document.getElementById("targetSelect");
+  const sumEl = document.getElementById("targetSummary");
+  if (!sel || !sumEl) return;
+
+  const grpIds = Object.keys(alertGroups || {});
+  let html = '<option value="ALL">ส่งถึง: ทุกคน</option>';
+  for (const gid of grpIds) {
+    const g = alertGroups[gid];
+    if (!g || !g.name) continue;
+    const mCount = (g.members && typeof g.members === "object") ? Object.keys(g.members).filter(k => !!g.members[k]).length : 0;
+    const escName = String(g.name).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    html += `<option value="GRP:${gid}">กลุ่ม: ${escName} (${mCount} เครื่อง)</option>`;
+  }
+  sel.innerHTML = html;
+
+  if (selectedTargetValue !== "ALL" && !selectedTargetValue.startsWith("GRP:")) {
+    selectedTargetValue = "ALL";
+  }
+  if (selectedTargetValue.startsWith("GRP:")) {
+    const gid = selectedTargetValue.slice(4);
+    if (!alertGroups[gid]) selectedTargetValue = "ALL";
+  }
+  sel.value = selectedTargetValue;
+
+  if (selectedTargetValue === "ALL") {
+    sumEl.textContent = "ส่งถึงคนขับทุกคนที่เปิดระบบอยู่";
+  } else {
+    const gid = selectedTargetValue.slice(4);
+    const g = alertGroups[gid];
+    const mCount = (g && g.members) ? Object.keys(g.members).filter(k => !!g.members[k]).length : 0;
+    sumEl.textContent = `ส่งเฉพาะสมาชิกในกลุ่ม "${g ? g.name : gid}" (${mCount} เครื่อง)`;
+  }
+}
+
+function renderGroupManager() {
+  const box = document.getElementById("groupMgrBox");
+  const chipsEl = document.getElementById("groupChips");
+  const ownerNoteEl = document.getElementById("grpOwnerNote");
+  const nameInp = document.getElementById("groupNameInput");
+  const saveBtn = document.getElementById("saveGroupBtn");
+  const delBtn = document.getElementById("deleteGroupBtn");
+  const quickSelRow = document.getElementById("quickSelectRow");
+  const memListEl = document.getElementById("groupMemberList");
+  if (!box || !chipsEl || !nameInp || !delBtn || !memListEl) return;
+  if (box.style.display !== "flex") return;
+
+  const grpIds = Object.keys(alertGroups || {});
+  let chipsHtml = "";
+  for (const gid of grpIds) {
+    const g = alertGroups[gid];
+    if (!g || !g.name) continue;
+    const activeCls = (editingGroupId === gid) ? " active" : "";
+    const escName = String(g.name).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    chipsHtml += `<button type="button" class="grp-chip${activeCls}" data-gid="${gid}">${escName}</button>`;
+  }
+  chipsEl.innerHTML = chipsHtml || '<span style="font-size:12px;color:#64748b">ยังไม่มีกลุ่ม กด + สร้างกลุ่มใหม่</span>';
+
+  chipsEl.querySelectorAll(".grp-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const gid = btn.getAttribute("data-gid");
+      const g = alertGroups[gid];
+      if (!g) return;
+      editingGroupId = gid;
+      nameInp.value = g.name || "";
+      draftMemberSet = new Set(
+        Object.keys(g.members || {}).filter(k => !!(g.members && g.members[k]))
+      );
+      renderGroupManager();
+    });
+  });
+
+  const targetGrp = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+  const editable = canEditGroup(targetGrp);
+
+  nameInp.disabled = !editable;
+  if (saveBtn) saveBtn.style.display = editable ? "inline-block" : "none";
+  if (quickSelRow) quickSelRow.style.display = editable ? "flex" : "none";
+  delBtn.style.display = (targetGrp && editable) ? "inline-block" : "none";
+
+  if (ownerNoteEl) {
+    if (targetGrp && !editable) {
+      ownerNoteEl.textContent = "กลุ่มนี้สร้างโดยเครื่อง " + targetGrp.ownerId + " (ดูรายชื่อและส่งข้อความได้ แต่แก้ไข/ลบได้เฉพาะผู้สร้าง)";
+      ownerNoteEl.style.display = "block";
+    } else {
+      ownerNoteEl.style.display = "none";
+    }
+  }
+
+  const entries = getAllKnownDriverEntries();
+  if (!entries.length) {
+    memListEl.innerHTML = '<div style="font-size:12px;color:#64748b">ไม่พบรายการเครื่องในระบบ</div>';
+    return;
+  }
+
+  memListEl.innerHTML = entries.map(item => {
+    const checked = draftMemberSet.has(item.id) ? " checked" : "";
+    const disabledAttr = editable ? "" : " disabled";
+    const meBadge = item.isMe ? " <b>(คุณ)</b>" : "";
+    const escId = String(item.id).replace(/</g, "&lt;");
+    const escZone = String(item.zName).replace(/</g, "&lt;");
+    return (
+      `<div class="member-item">` +
+        `<label><input type="checkbox" class="grp-mem-cb" value="${escId}"${checked}${disabledAttr}><span>${escId}${meBadge}</span></label>` +
+        `<span class="member-meta">${escZone} · ${item.stLabel}</span>` +
+      `</div>`
+    );
+  }).join("");
+
+  if (editable) {
+    memListEl.querySelectorAll(".grp-mem-cb").forEach(cb => {
+      cb.addEventListener("change", () => {
+        if (cb.checked) draftMemberSet.add(cb.value);
+        else draftMemberSet.delete(cb.value);
+      });
+    });
+  }
+}
+
+document.getElementById("selOnlineAllBtn").onclick = () => {
+  const targetGrp = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+  if (!canEditGroup(targetGrp)) return;
+  const entries = getAllKnownDriverEntries();
+  draftMemberSet = new Set(entries.filter(x => x.active || x.isMe).map(x => x.id));
+  renderGroupManager();
+};
+
+document.getElementById("selFreeOnlyBtn").onclick = () => {
+  const targetGrp = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+  if (!canEditGroup(targetGrp)) return;
+  const entries = getAllKnownDriverEntries();
+  draftMemberSet = new Set(entries.filter(x => x.isFree || x.isMe).map(x => x.id));
+  renderGroupManager();
+};
+
+document.getElementById("selClearBtn").onclick = () => {
+  const targetGrp = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+  if (!canEditGroup(targetGrp)) return;
+  draftMemberSet = new Set();
+  renderGroupManager();
+};
+
+document.getElementById("targetSelect").addEventListener("change", e => {
+  selectedTargetValue = e.target.value || "ALL";
+  renderTargetSelect();
+});
+
+document.getElementById("openGroupMgrBtn").onclick = () => {
+  const box = document.getElementById("groupMgrBox");
+  const isOpen = box.style.display === "flex";
+  if (isOpen) {
+    box.style.display = "none";
+    return;
+  }
+  box.style.display = "flex";
+  if (selectedTargetValue.startsWith("GRP:")) {
+    const gid = selectedTargetValue.slice(4);
+    if (alertGroups[gid]) {
+      editingGroupId = gid;
+      document.getElementById("groupNameInput").value = alertGroups[gid].name || "";
+      draftMemberSet = new Set(Object.keys(alertGroups[gid].members || {}).filter(k => alertGroups[gid].members[k]));
+      renderGroupManager();
+      return;
+    }
+  }
+  editingGroupId = null;
+  document.getElementById("groupNameInput").value = "";
+  draftMemberSet = new Set(myId ? [myId] : []);
+  renderGroupManager();
+};
+
+document.getElementById("newGroupModeBtn").onclick = () => {
+  editingGroupId = null;
+  document.getElementById("groupNameInput").value = "";
+  draftMemberSet = new Set(myId ? [myId] : []);
+  renderGroupManager();
+};
+
+document.getElementById("saveGroupBtn").onclick = () => {
+  const statusEl = document.getElementById("alertSendStatus");
+  const nameInp = document.getElementById("groupNameInput");
+  const existing = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+
+  if (existing && !canEditGroup(existing)) {
+    statusEl.textContent = "คุณไม่ใช่ผู้สร้างกลุ่มนี้ จึงแก้ไขไม่ได้";
+    return;
+  }
+
+  const cleanName = String(nameInp.value || "").trim();
+  if (cleanName.length < 2) {
+    statusEl.textContent = "กรุณาตั้งชื่อกลุ่มอย่างน้อย 2 ตัวอักษร";
+    return;
+  }
+  if (!draftMemberSet.size && myId) {
+    draftMemberSet.add(myId);
+  }
+  if (!draftMemberSet.size) {
+    statusEl.textContent = "กรุณาเลือกสมาชิกเข้ากลุ่มอย่างน้อย 1 เครื่อง";
+    return;
+  }
+
+  const ownedCount = Object.values(alertGroups || {}).filter(g => g && g.ownerId === myId).length;
+  if (!editingGroupId && myId && ownedCount >= MAX_GROUPS_PER_OWNER) {
+    statusEl.textContent = "สร้างกลุ่มครบจำนวนสูงสุดแล้ว (" + MAX_GROUPS_PER_OWNER + " กลุ่ม)";
+    return;
+  }
+
+  const nowTs = Date.now();
+  const gid = editingGroupId || ("grp_" + nowTs + "_" + Math.random().toString(36).slice(2, 6));
+  const membersObj = {};
+  draftMemberSet.forEach(mId => { membersObj[mId] = true; });
+
+  const grpPayload = {
+    name: cleanName,
+    ownerId: (existing && existing.ownerId) || myId || null,
+    members: membersObj,
+    createdAt: (existing && existing.createdAt) || nowTs,
+    updatedAt: nowTs
+  };
+
+  statusEl.textContent = "กำลังบันทึกกลุ่ม…";
+  fetch(dbNodeUrl("alertGroups/" + gid + ".json"), {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(grpPayload)
+  })
+    .then(r => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      alertGroups[gid] = grpPayload;
+      editingGroupId = gid;
+      selectedTargetValue = "GRP:" + gid;
+      renderTargetSelect();
+      renderGroupManager();
+      statusEl.textContent = 'บันทึกกลุ่ม "' + cleanName + '" แล้ว';
+    })
+    .catch(() => {
+      statusEl.textContent = "บันทึกกลุ่มไม่สำเร็จ ลองใหม่อีกครั้ง";
+    });
+};
+
+document.getElementById("deleteGroupBtn").onclick = () => {
+  if (!editingGroupId || !alertGroups[editingGroupId]) return;
+  const statusEl = document.getElementById("alertSendStatus");
+  const gid = editingGroupId;
+  const grpObj = alertGroups[gid];
+  if (!canEditGroup(grpObj)) {
+    statusEl.textContent = "ลบกลุ่มได้เฉพาะเครื่องผู้สร้างกลุ่มเท่านั้น";
+    return;
+  }
+  const gName = grpObj.name || gid;
+  statusEl.textContent = "กำลังลบกลุ่ม…";
+  fetch(dbNodeUrl("alertGroups/" + gid + ".json"), { method: "DELETE" })
+    .then(r => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      delete alertGroups[gid];
+      if (selectedTargetValue === "GRP:" + gid) selectedTargetValue = "ALL";
+      editingGroupId = null;
+      document.getElementById("groupNameInput").value = "";
+      draftMemberSet = new Set(myId ? [myId] : []);
+      renderTargetSelect();
+      renderGroupManager();
+      statusEl.textContent = 'ลบกลุ่ม "' + gName + '" แล้ว';
+    })
+    .catch(() => {
+      statusEl.textContent = "ลบกลุ่มไม่สำเร็จ ลองใหม่อีกครั้ง";
+    });
+};
 
 function getAlertCoordinates() {
   if (myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
@@ -1198,27 +1840,67 @@ function sendBroadcastAlert(msgText) {
     statusEl.textContent = "กรุณาเลือกปุ่มหรือพิมพ์ข้อความก่อนส่ง";
     return;
   }
+
+  let isGroup = false;
+  let grpId = null;
+  let grpObj = null;
+  let targetIds = null;
+
+  if (selectedTargetValue.startsWith("GRP:")) {
+    grpId = selectedTargetValue.slice(4);
+    grpObj = alertGroups[grpId];
+    if (!grpObj) {
+      statusEl.textContent = "ไม่พบกลุ่มที่เลือก กรุณาเลือกใหม่อีกครั้ง";
+      selectedTargetValue = "ALL";
+      renderTargetSelect();
+      return;
+    }
+    targetIds = Object.keys(grpObj.members || {}).filter(k => !!grpObj.members[k]);
+    if (!targetIds.length) {
+      statusEl.textContent = "กลุ่มนี้ยังไม่มีสมาชิก";
+      return;
+    }
+    isGroup = true;
+  }
+
   playAlertChime(true);
-  statusEl.textContent = "กำลังส่งแจ้งเตือน…";
+  statusEl.textContent = isGroup
+    ? ('กำลังส่งถึงกลุ่ม "' + grpObj.name + '"…')
+    : "กำลังส่งแจ้งเตือนถึงทุกคน…";
+
   const coords = getAlertCoordinates();
   const nowTs = Date.now();
   const payload = {
     text: clean,
+    scope: isGroup ? "group" : "all",
+    groupId: isGroup ? grpId : null,
+    groupName: isGroup ? grpObj.name : null,
+    targetIds: isGroup ? targetIds : null,
+    senderId: myId || null,
     zone: (coords.lat !== null && coords.lon !== null) ? zoneOf(coords.lat, coords.lon) : null,
     lat: coords.lat,
     lon: coords.lon,
     ts: nowTs
   };
-  fetch(alertDbJsonUrl(), {
+
+  const targetPath = isGroup
+    ? ("alerts/byGroup/" + grpId + ".json")
+    : "alerts/latest.json";
+
+  fetch(dbNodeUrl(targetPath), {
     method: "PUT",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify(payload)
   })
     .then(r => {
       if (!r.ok) throw new Error("HTTP " + r.status);
-      statusEl.textContent = "ส่งแจ้งเตือนถึงทุกคนแล้ว";
+      if (isGroup) groupAlertsMap[grpId] = payload;
+      else latestAllAlert = payload;
+      statusEl.textContent = isGroup
+        ? ('ส่งแจ้งเตือนถึงกลุ่ม "' + grpObj.name + '" แล้ว')
+        : "ส่งแจ้งเตือนถึงทุกคนแล้ว";
       document.getElementById("customAlertInput").value = "";
-      fetchLatestAlert();
+      renderAlertBanner();
       setTimeout(() => {
         document.getElementById("alertModal").style.display = "none";
         statusEl.textContent = "";
@@ -1232,6 +1914,8 @@ function sendBroadcastAlert(msgText) {
 document.getElementById("alertFab").onclick = () => {
   playAlertChime(true);
   document.getElementById("alertSendStatus").textContent = "";
+  renderTargetSelect();
+  renderGroupManager();
   document.getElementById("alertModal").style.display = "flex";
 };
 
@@ -1256,9 +1940,10 @@ document.getElementById("sendCustomAlertBtn").onclick = () => {
 };
 
 document.getElementById("alertBannerAck").onclick = () => {
-  const ts = latestAlert ? (normalizeTsMs(latestAlert.ts) || Date.now()) : Date.now();
-  seenAlertTs = Math.max(seenAlertTs, ts);
-  try { localStorage.setItem(SEEN_ALERT_KEY, String(seenAlertTs)); } catch (e) {}
+  const targetAlert = activeAlert || latestAllAlert;
+  const chKey = alertChannelKey(targetAlert);
+  const ts = targetAlert ? (normalizeTsMs(targetAlert.ts) || Date.now()) : Date.now();
+  setSeenTsForChannel(chKey, ts);
   renderAlertBanner();
 };
 
@@ -1287,8 +1972,7 @@ function onData(e, merge) {
 }
 
 function dbJsonUrl() {
-  const sep = SECRET ? "&" : "?";
-  return DB_URL + "/drivers.json" + (SECRET ? "?auth=" + SECRET : "") + sep + "_t=" + Date.now();
+  return dbNodeUrl("drivers.json");
 }
 
 function fetchSnapshot() {
@@ -1312,7 +1996,7 @@ function connect(forceReconnect = false) {
     es = null;
   }
   if (!es) {
-    es = new EventSource(DB_URL + "/drivers.json" + (SECRET ? "?auth=" + SECRET : ""));
+    es = new EventSource(dbStreamUrl("drivers.json"));
     es.addEventListener("put", e => onData(e, false));
     es.addEventListener("patch", e => onData(e, true));
     es.onerror = () => {
@@ -1325,10 +2009,10 @@ function connect(forceReconnect = false) {
       }
     };
   }
-  connectAlertStream();
+  connectAlertStreams();
   if (forceReconnect) {
     fetchSnapshot();
-    fetchLatestAlert();
+    fetchAlertsAndGroups();
   }
 }
 
@@ -1337,14 +2021,14 @@ function disconnect() {
     es.close();
     es = null;
   }
-  disconnectAlertStream();
+  disconnectAlertStreams();
 }
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     connect(true);
     if (unlocked) {
-      fetchLatestAlert().then(() => {
+      fetchAlertsAndGroups().then(() => {
         if (hasActiveUnackedAlert()) playAlertChime(true);
       });
       renderMine();
@@ -1893,7 +2577,7 @@ setInterval(() => {
   loopTick++;
   if (document.visibilityState === "visible") {
     if (!es) connect();
-    if (unlocked && loopTick % 4 === 0) fetchLatestAlert();
+    if (unlocked && loopTick % 4 === 0) fetchAlertsAndGroups();
   }
   if (unlocked) {
     renderMine();
@@ -2053,7 +2737,7 @@ function unlockView() {
   document.getElementById("switchBtn").style.display = "block";
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
-  fetchLatestAlert().then(() => {
+  fetchAlertsAndGroups().then(() => {
     if (hasActiveUnackedAlert()) playAlertChime(true);
   });
   load();
