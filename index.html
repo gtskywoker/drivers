@@ -1192,6 +1192,14 @@ function canEditGroup(grpObj) {
   return !!(myId && grpObj.ownerId === myId);
 }
 
+// เครื่องตัวเองขึ้น "เครื่องของคุณ" ส่วนเครื่องอื่นขึ้นเป็นลำดับและเลขท้าย 4 หลักแบบปิดบังหน้า
+function formatMaskedDriverLabel(id, isMe, index) {
+  if (isMe) return "เครื่องของคุณ";
+  const cleanId = String(id || "").trim();
+  const tail4 = cleanId.slice(-4);
+  return "#" + index + " ••••" + tail4;
+}
+
 function alertChannelKey(alertObj) {
   if (!alertObj || typeof alertObj !== "object") return "all";
   return (alertObj.scope === "group" && alertObj.groupId) ? ("group_" + alertObj.groupId) : "all";
@@ -1674,7 +1682,7 @@ function renderGroupManager() {
 
   if (ownerNoteEl) {
     if (targetGrp && !editable) {
-      ownerNoteEl.textContent = "กลุ่มนี้สร้างโดยเครื่อง " + targetGrp.ownerId + " (ดูรายชื่อและส่งข้อความได้ แต่แก้ไข/ลบได้เฉพาะผู้สร้าง)";
+      ownerNoteEl.textContent = "กลุ่มนี้สร้างโดยผู้ใช้อื่น...";
       ownerNoteEl.style.display = "block";
     } else {
       ownerNoteEl.style.display = "none";
@@ -1687,15 +1695,16 @@ function renderGroupManager() {
     return;
   }
 
-  memListEl.innerHTML = entries.map(item => {
+  memListEl.innerHTML = entries.map((item, idx) => {
     const checked = draftMemberSet.has(item.id) ? " checked" : "";
     const disabledAttr = editable ? "" : " disabled";
-    const meBadge = item.isMe ? " <b>(คุณ)</b>" : "";
-    const escId = String(item.id).replace(/</g, "&lt;");
+    const labelText = formatMaskedDriverLabel(item.id, item.isMe, idx + 1);
+    const escId = String(item.id).replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    const escLabel = String(labelText).replace(/</g, "&lt;");
     const escZone = String(item.zName).replace(/</g, "&lt;");
     return (
       `<div class="member-item">` +
-        `<label><input type="checkbox" class="grp-mem-cb" value="${escId}"${checked}${disabledAttr}><span>${escId}${meBadge}</span></label>` +
+        `<label><input type="checkbox" class="grp-mem-cb" value="${escId}"${checked}${disabledAttr}><span>${escLabel}</span></label>` +
         `<span class="member-meta">${escZone} · ${item.stLabel}</span>` +
       `</div>`
     );
