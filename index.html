@@ -13,6 +13,8 @@
         box-shadow:0 2px 8px rgba(0,0,0,.22);display:flex;justify-content:space-between;align-items:baseline}
   .pill b{font-size:24px}
   #free{background:#1f8a5b}#busy{background:#d97724}
+  #switchBtn{pointer-events:auto;border:0;border-radius:14px;padding:8px 11px;background:#0f172a;color:#fff;
+             font:600 12px system-ui,"Noto Sans Thai",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.22);cursor:pointer;white-space:nowrap}
   #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#ffffffee;color:#334155;padding:3px 8px;border-radius:8px}
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#1f8a5b;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -542,6 +544,7 @@
 <div id="bar">
   <div class="pill" id="free"><span>ว่าง</span><b id="nf">0</b></div>
   <div class="pill" id="busy"><span>รับงานอยู่</span><b id="nb">0</b></div>
+  <button id="switchBtn" type="button" title="อัปเดตตำแหน่งและข้อมูลล่าสุด">«รีเฟรสข้อมูล»</button>
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 
@@ -2743,6 +2746,32 @@ function tryPair() {
   tryBindOrRebindMyId(now, false);
   unlockView();
 }
+
+document.getElementById("switchBtn").onclick = () => {
+  const st = document.getElementById("status");
+  if (st) st.textContent = "กำลังรีเฟรสข้อมูล…";
+  startWatch();
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      p => {
+        onPosition(p);
+        load();
+      },
+      () => {
+        load();
+      },
+      {enableHighAccuracy: true, timeout: 15000, maximumAge: 0}
+    );
+  }
+  connect(false);
+  fetchSnapshot().then(() => {
+    if (unlocked) {
+      fetchAlertsAndGroups();
+      fitMapAwayFromInfo(true);
+    }
+    load();
+  });
+};
 
 document.getElementById("gobtn").onclick = () => {
   setGateError("");
