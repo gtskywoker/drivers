@@ -77,7 +77,6 @@
     }
   }
 
-  /* หมุดเรดาร์เป้าหมายพิกัดคนแจ้ง */
   .alert-radar-wrap{
     position:relative;
     width:46px;
@@ -182,7 +181,6 @@
     margin-left:6px;
   }
 
-  /* ปุ่มลอยมุมขวาล่าง (Floating Action Button) */
   #alertFab{
     display:none;
     position:fixed;
@@ -204,7 +202,6 @@
   #alertFab:active{transform:scale(.96)}
   #alertFab svg{width:17px;height:17px;flex-shrink:0}
 
-  /* แถบแจ้งเตือนเด้งด้านบนใต้แถบสถานะ (คงสีดำไว้ตามเดิม) */
   #alertBanner{
     display:none;
     position:fixed;
@@ -260,7 +257,6 @@
     white-space:nowrap;
   }
 
-  /* Bottom Sheet ส่งแจ้งเตือน */
   #alertModal{
     display:none;
     position:fixed;
@@ -504,7 +500,6 @@
   }
   #alertSendStatus{font-size:12px;color:#475569;min-height:16px;text-align:center}
 
-  /* คงพื้นหลังหน้า Gate สีดำ (#1e293b) ตามเดิม */
   #gate{position:fixed;inset:0;z-index:3000;background:#1e293b;color:#f8fafc;display:flex;flex-direction:column;
         align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
   #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:320px;line-height:1.5}
@@ -698,38 +693,36 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 // ====== แก้ 2 บรรทัดนี้ ======
-const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app"; // Firebase Realtime Database URL
-const SECRET = "";            // ถ้าตั้งรหัสอ่าน ใส่ที่นี่ (ไม่ใช้ก็ปล่อยว่าง)
+const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
+const SECRET = "";
 // =============================
-const OFFLINE_MS = 15 * 60 * 1000;  // เกิน 15 นาที = ออฟไลน์
-const PAIR_FRESH_MS = 5 * 60 * 1000; // ใช้จับคู่เฉพาะคนขับที่ส่งพิกัดภายในเวลานี้
-const DAY_CUTOFF_HOUR = 5;          // ตัดรอบวันทำงานตอน 05:00 (00:00-04:59 ยังนับเป็นวันก่อนหน้า)
-const DRV_STORAGE_KEY = "drvId_v7"; // กุญแจยืนยันเครื่องอัตโนมัติ (ไม่ต้องเลือก ID เอง)
+const OFFLINE_MS = 15 * 60 * 1000;
+const PAIR_FRESH_MS = 5 * 60 * 1000;
+const DAY_CUTOFF_HOUR = 5;
+const DRV_STORAGE_KEY = "drvId_v7";
 const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
 const MAX_GROUPS_PER_OWNER = 15;
-const ALERT_TTL_MS = 10 * 60 * 1000; // แจ้งเตือนหมดอายุหลัง 10 นาที
-const ALERT_REMIND_MS = 8 * 1000;    // ย้ำเสียงทุก 8 วินาทีจนกว่าจะกดรับทราบ
+const ALERT_TTL_MS = 10 * 60 * 1000;
+const ALERT_REMIND_MS = 8 * 1000;
 const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
-const MIN_SEQ_GAP_MS = 30 * 1000;   // ขั้นต่ำ 30 วินาที กันค่า 0 วินาที/เวลาซ้อน
+const MIN_SEQ_GAP_MS = 30 * 1000;
 
-// ===== ยืนยันเครื่อง (ไม่ให้เห็นงานของคนอื่น & ลดโอกาสจับคู่ผิดให้ต่ำสุด) =====
-const SOLO_RADIUS_M = 60;           // เครื่อง Traccar ต้องอยู่ห่างมือถือไม่เกินนี้
-const SOLO_CLEAR_M = 80;            // และต้องไม่มีเครื่องอื่นในระยะนี้
-const SOLO_MAX_ACC_M = 50;          // GPS มือถือต้องแม่นกว่านี้ถึงจะยืนยัน
-const SOLO_CONFIRM_RADIUS_M = 20;   // ต้องอยู่ใกล้ระดับนี้จริงๆ ถึงจะผูก myId
-const SOLO_CONFIRM_ACC_M = 25;      // GPS มือถือต้องแม่นพอสมควรก่อนผูกเครื่อง
-const SOLO_CONFIRM_STREAK = 3;      // ต้องเจอรถคันเดิมใกล้ตัวครบ 3 รอบติดกันก่อนผูกเครื่อง
-const MAX_GPS_JUMP_M = 350;         // ระยะกระโดดสูงสุดที่ยอมรับต่อรอบกัน GPS เพี้ยน
-const MAX_IMPLIED_SPEED_MPS = 45;   // ความเร็วแฝงสูงสุด (~162 กม./ชม.) กันพิกัดกระโดดข้ามเกาะ
-const MOVEMENT_CHECK_MIN_MOVE_M = 25; // เมื่อขยับเกินระยะนี้ ให้ตรวจว่าทิศการขยับสอดคล้องกับคันผู้สมัคร
-const CANDIDATE_MIN_SCORE = 55;     // คะแนนขั้นต่ำก่อนผูกเครื่องใหม่
+const SOLO_RADIUS_M = 60;
+const SOLO_CLEAR_M = 80;
+const SOLO_MAX_ACC_M = 50;
+const SOLO_CONFIRM_RADIUS_M = 20;
+const SOLO_CONFIRM_ACC_M = 25;
+const SOLO_CONFIRM_STREAK = 3;
+const MAX_GPS_JUMP_M = 350;
+const MAX_IMPLIED_SPEED_MPS = 45;
+const MOVEMENT_CHECK_MIN_MOVE_M = 25;
+const CANDIDATE_MIN_SCORE = 55;
 
-// ต้องส่งตำแหน่งภายในเวลานี้ถึงจะเข้าดูได้ (ปิด Traccar = ล็อก) ขยายเป็น 5 นาทีกันเด้งตอนจอดนิ่ง
 const LIVE_MS = 5 * 60 * 1000;
-const LOCK_GRACE_MS = 60 * 1000; // ผ่อนผันหลังเกิน LIVE_MS เพื่อให้ดึงข้อมูลสดและรอพิกัดรอบถัดไปก่อนล็อก
+const LOCK_GRACE_MS = 60 * 1000;
 
 const ISLAND_BOUNDS = [[9.68, 99.96], [9.79, 100.07]];
-const map = L.map("map", {zoomSnap: 0.25, zoomControl: false}); // เกาะพะงัน
+const map = L.map("map", {zoomSnap: 0.25, zoomControl: false});
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: "© OpenStreetMap"
@@ -752,44 +745,55 @@ const zonePolyLayer = L.layerGroup().addTo(map);
 const alertMarkerLayer = L.layerGroup().addTo(map);
 const layer = L.layerGroup().addTo(map);
 
-// จุดรอยต่อและจุดอ้างอิงบนเกาะพะงัน (อัปเดตตามพิกัดที่ยืนยันล่าสุด)
 const JUNCTION_REFS = {
-  naThapJunction: [9.7118, 100.0016],          // แยกบ้านหน้าทับ รอยต่อท้องศาลา/บ้านใต้/บ้านในสวน
-  naiSuanToMaDueaWan: [9.7235, 100.0005],     // รอยต่อบ้านในสวนกับมะเดื่อหวาน
-  khlongMuangChaiCanal: [9.7368, 100.0018],    // คลองเหมืองชัย รอยต่อมะเดื่อหวานกับสมัยคงคา
-  wokTumToHinKong: [9.7382, 99.9788],         // รอยต่อวกตุ่มกับหินกอง ถ.เลียบชายฝั่งตะวันตก
-  hinKongToSriThanu: [9.7545, 99.9685],        // รอยต่อหินกองกับศรีธนู
-  banKhaiMain: [9.6980, 100.0365],             // บ้านค่าย รอยต่อบ้านใต้กับหาดริ้น
-  thongNaiPanJunction: [9.7660, 99.9810],     // จุดเชื่อมโซนตอนบนแถบหาดแม่/โฉลกหลำ/สมัยคงคา
-  thanSadetMouth: [9.7495, 100.0668]           // ปากอ่าวน้ำตกธารเสด็จ ขอบใต้ฝั่งตะวันออก
+  naThapJunction: [9.7118, 100.0016],
+  naiSuanToMaDueaWan: [9.7235, 100.0005],
+  khlongMuangChaiCanal: [9.7368, 100.0018],
+  wokTumToHinKong: [9.7382, 99.9788],
+  hinKongToSriThanu: [9.7545, 99.9685],
+  banKhaiMain: [9.6980, 100.0365],
+  thongNaiPanJunction: [9.7660, 99.9825],
+  thanSadetMouth: [9.7495, 100.0668]
 };
 
-// กรอบ Polygon ของ 11 โซน (z0-z10) ตรงกับ CONFIG.ZONES ใน Apps Script (อัปเดตจุดตามที่ยืนยันล่าสุด)
+// ปรับขอบเขตให้ชัดเจน ไม่เกยกัน และดึงจุดพิกัดที่ยืนยันแล้วเข้าโซนตรงเป้า
 const RAW_ZONES = [
   {
-    k: "z0",
-    name: "ท้องศาลา",
-    labelPoint: [9.7115, 99.9895],
+    k: "z3",
+    name: "ศรีธนู/หาดยาว",
+    labelPoint: [9.7660, 99.9765],
     points: [
-      [9.7060, 99.9795],
-      [9.7160, 99.9785],
-      [9.7160, 99.9945],
-      [9.7118, 100.0016],
-      [9.7060, 100.0016],
-      [9.7060, 99.9795]
+      [9.7510, 99.9575],
+      [9.7780, 99.9575],
+      [9.7780, 99.9825],
+      [9.7660, 99.9825],
+      [9.7510, 99.9785],
+      [9.7510, 99.9575]
     ]
   },
   {
-    k: "z1",
-    name: "หินกอง",
-    labelPoint: [9.7458, 99.9725],
+    k: "z4",
+    name: "โฉลกหลำ/หาดขอม",
+    labelPoint: [9.7765, 99.9845],
     points: [
-      [9.7382, 99.9640],
-      [9.7545, 99.9610],
-      [9.7545, 99.9685],
-      [9.7460, 99.9788],
-      [9.7382, 99.9788],
-      [9.7382, 99.9640]
+      [9.7660, 99.9825],
+      [9.7785, 99.9825],
+      [9.7785, 100.0325],
+      [9.7660, 100.0325],
+      [9.7660, 99.9885],
+      [9.7660, 99.9825]
+    ]
+  },
+  {
+    k: "z10",
+    name: "สมัยคงคา",
+    labelPoint: [9.7525, 99.9860],
+    points: [
+      [9.7505, 99.9785],
+      [9.7659, 99.9825],
+      [9.7659, 99.9885],
+      [9.7505, 99.9885],
+      [9.7505, 99.9785]
     ]
   },
   {
@@ -806,80 +810,42 @@ const RAW_ZONES = [
     ]
   },
   {
-    k: "z3",
-    name: "ศรีธนู/หาดยาว",
-    labelPoint: [9.7660, 99.9765],
-    points: [
-      [9.7510, 99.9575],
-      [9.7780, 99.9575],
-      [9.7780, 99.9805],
-      [9.7660, 99.9810],
-      [9.7510, 99.9785],
-      [9.7510, 99.9575]
-    ]
-  },
-  {
-    k: "z4",
-    name: "โฉลกหลำ/หาดขอม",
-    labelPoint: [9.7765, 99.9835],
-    points: [
-      [9.7660, 99.9810],
-      [9.7785, 99.9805],
-      [9.7785, 100.0450],
-      [9.7660, 100.0450],
-      [9.7660, 99.9875],
-      [9.7660, 99.9810]
-    ]
-  },
-  {
-    k: "z5",
-    name: "บ้านใต้",
-    labelPoint: [9.7010, 100.0198],
-    points: [
-      [9.6935, 100.0018],
-      [9.7118, 100.0016],
-      [9.7125, 100.0325],
-      [9.6980, 100.0365],
-      [9.6935, 100.0365],
-      [9.6935, 100.0018]
-    ]
-  },
-  {
     k: "z6",
     name: "บ้านในสวน",
     labelPoint: [9.7195, 100.0007],
     points: [
       [9.7118, 100.0016],
-      [9.7140, 99.9970],
-      [9.7235, 99.9970],
-      [9.7235, 100.0045],
-      [9.7140, 100.0045],
+      [9.7135, 99.9970],
+      [9.7234, 99.9970],
+      [9.7234, 100.0045],
+      [9.7135, 100.0045],
       [9.7118, 100.0016]
     ]
   },
   {
-    k: "z7",
-    name: "หาดริ้น",
-    labelPoint: [9.6772, 100.0580],
+    k: "z0",
+    name: "ท้องศาลา",
+    labelPoint: [9.7115, 99.9895],
     points: [
-      [9.6670, 100.0325],
-      [9.6980, 100.0365],
-      [9.6980, 100.0730],
-      [9.6670, 100.0730],
-      [9.6670, 100.0325]
+      [9.7060, 99.9795],
+      [9.7159, 99.9785],
+      [9.7159, 99.9945],
+      [9.7118, 100.0016],
+      [9.7060, 100.0016],
+      [9.7060, 99.9795]
     ]
   },
   {
-    k: "z8",
-    name: "ท้องนายปาน/ฝั่งตะวันออก",
-    labelPoint: [9.7660, 100.0485],
+    k: "z1",
+    name: "หินกอง",
+    labelPoint: [9.7458, 99.9725],
     points: [
-      [9.7495, 100.0325],
-      [9.7830, 100.0325],
-      [9.7830, 100.0595],
-      [9.7685, 100.0635],
-      [9.7495, 100.0668],
-      [9.7495, 100.0325]
+      [9.7382, 99.9640],
+      [9.7509, 99.9610],
+      [9.7509, 99.9725],
+      [9.7460, 99.9788],
+      [9.7382, 99.9788],
+      [9.7382, 99.9640]
     ]
   },
   {
@@ -888,23 +854,48 @@ const RAW_ZONES = [
     labelPoint: [9.7285, 99.9830],
     points: [
       [9.7160, 99.9720],
-      [9.7382, 99.9720],
-      [9.7382, 99.9788],
+      [9.7381, 99.9720],
+      [9.7381, 99.9788],
       [9.7368, 99.9945],
       [9.7160, 99.9945],
       [9.7160, 99.9720]
     ]
   },
   {
-    k: "z10",
-    name: "สมัยคงคา",
-    labelPoint: [9.7525, 99.9860],
+    k: "z5",
+    name: "บ้านใต้",
+    labelPoint: [9.7010, 100.0198],
     points: [
-      [9.7505, 99.9785],
-      [9.7660, 99.9810],
-      [9.7660, 99.9885],
-      [9.7505, 99.9885],
-      [9.7505, 99.9785]
+      [9.6981, 100.0018],
+      [9.7117, 100.0016],
+      [9.7117, 100.0325],
+      [9.6981, 100.0325],
+      [9.6981, 100.0018]
+    ]
+  },
+  {
+    k: "z7",
+    name: "หาดริ้น",
+    labelPoint: [9.6772, 100.0580],
+    points: [
+      [9.6670, 100.0018],
+      [9.6980, 100.0018],
+      [9.6980, 100.0730],
+      [9.6670, 100.0730],
+      [9.6670, 100.0018]
+    ]
+  },
+  {
+    k: "z8",
+    name: "ท้องนายปาน/ฝั่งตะวันออก",
+    labelPoint: [9.7660, 100.0485],
+    points: [
+      [9.7495, 100.0326],
+      [9.7830, 100.0326],
+      [9.7830, 100.0595],
+      [9.7685, 100.0635],
+      [9.7495, 100.0668],
+      [9.7495, 100.0326]
     ]
   }
 ];
