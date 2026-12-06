@@ -503,12 +503,51 @@
     cursor:pointer;
   }
   #clearGateBtn:disabled{opacity:.6}
-  #info{position:absolute;z-index:1000;top:74px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 20px)}
-  #me,#mine{font-size:13px;background:#fafaf9f2;backdrop-filter:blur(4px);color:#1e293b;padding:5px 10px;border-radius:10px;border:1px solid rgba(51,65,85,.12);box-shadow:0 2px 6px rgba(15,23,42,.12)}
-  #mine{font-weight:600;line-height:1.58}
-  .mine-sec{padding-bottom:5px;margin-bottom:5px;border-bottom:1px dashed rgba(100,116,139,.28)}
-  .mine-sec:last-child{padding-bottom:0;margin-bottom:0;border-bottom:0}
-  .mine-top-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  #info{
+    position:absolute;
+    z-index:1000;
+    top:74px;
+    left:10px;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:6px;
+    width:calc(100% - 20px);
+    max-width:440px;
+  }
+  #me{
+    font-size:12.5px;
+    font-weight:600;
+    background:rgba(255,255,255,.94);
+    backdrop-filter:blur(6px);
+    color:#0f172a;
+    padding:7px 11px;
+    border-radius:11px;
+    border:1px solid rgba(148,163,184,.42);
+    box-shadow:0 3px 10px rgba(15,23,42,.12);
+  }
+  #mine{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    font-size:12.5px;
+    font-weight:600;
+    line-height:1.56;
+    color:#1e293b;
+    background:transparent;
+    padding:0;
+    border:0;
+    box-shadow:none;
+  }
+  .mine-sec{
+    background:rgba(255,255,255,.93);
+    backdrop-filter:blur(6px);
+    border:1px solid rgba(148,163,184,.42);
+    border-radius:11px;
+    padding:8px 11px;
+    box-shadow:0 3px 10px rgba(15,23,42,.11);
+  }
+  .mine-top-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
   .my-st-free{color:#15803d;font-weight:700;white-space:nowrap;margin-left:auto}
   .my-st-busy{color:#c2410c;font-weight:700;white-space:nowrap;margin-left:auto}
 </style>
@@ -1150,8 +1189,8 @@ function dbStreamUrl(path) {
 }
 
 function canEditGroup(grpObj) {
-  if (!grpObj) return true; // สร้างกลุ่มใหม่
-  if (!grpObj.ownerId) return true; // กลุ่มเดิมที่ยังไม่มี ownerId
+  if (!grpObj) return true;
+  if (!grpObj.ownerId) return true;
   return !!(myId && grpObj.ownerId === myId);
 }
 
@@ -1764,14 +1803,15 @@ document.getElementById("saveGroupBtn").onclick = () => {
 
   const nowTs = Date.now();
   const gid = editingGroupId || ("grp_" + nowTs + "_" + Math.random().toString(36).slice(2, 6));
+  const existingGrp = editingGroupId ? alertGroups[gid] : null;
   const membersObj = {};
   draftMemberSet.forEach(mId => { membersObj[mId] = true; });
 
   const grpPayload = {
     name: cleanName,
-    ownerId: (existing && existing.ownerId) || myId || null,
+    ownerId: (existingGrp && existingGrp.ownerId) || myId || null,
     members: membersObj,
-    createdAt: (existing && existing.createdAt) || nowTs,
+    createdAt: (existingGrp && existingGrp.createdAt) || nowTs,
     updatedAt: nowTs
   };
 
@@ -2421,7 +2461,7 @@ function renderMine() {
     "<div class='mine-sec'>" + secZone + "</div>" +
     "<div class='mine-sec'>" + secHot + "</div>" +
     "<div class='mine-sec'>" + secDay + "</div>";
-  el.style.display = "block";
+  el.style.display = "flex";
 
   const infoEl = document.getElementById("info");
   const curH = infoEl ? infoEl.offsetHeight : 0;
