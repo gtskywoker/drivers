@@ -756,7 +756,7 @@ const JUNCTION_REFS = {
   thanSadetMouth: [9.7495, 100.0668]
 };
 
-// ปรับขอบเขตให้ชัดเจน ไม่เกยกัน และดึงจุดพิกัดที่ยืนยันแล้วเข้าโซนตรงเป้า
+// ปรับกรอบโซนให้แยกขาด ไม่เหลื่อม และตรงจุดพิกัดยิ่งขึ้น
 const RAW_ZONES = [
   {
     k: "z3",
@@ -790,8 +790,8 @@ const RAW_ZONES = [
     labelPoint: [9.7525, 99.9860],
     points: [
       [9.7505, 99.9785],
-      [9.7659, 99.9825],
-      [9.7659, 99.9885],
+      [9.7660, 99.9825],
+      [9.7660, 99.9885],
       [9.7505, 99.9885],
       [9.7505, 99.9785]
     ]
@@ -814,12 +814,11 @@ const RAW_ZONES = [
     name: "บ้านในสวน",
     labelPoint: [9.7195, 100.0007],
     points: [
-      [9.7118, 100.0016],
       [9.7135, 99.9970],
       [9.7234, 99.9970],
       [9.7234, 100.0045],
       [9.7135, 100.0045],
-      [9.7118, 100.0016]
+      [9.7135, 99.9970]
     ]
   },
   {
@@ -899,7 +898,7 @@ const RAW_ZONES = [
     ]
   }
 ];
-const POLYGON_EDGE_TOLERANCE_M = 100;
+const POLYGON_EDGE_TOLERANCE_M = 60;
 const ZONE_WARN_MIN_M = 800;
 
 function distM(la1, lo1, la2, lo2) {
@@ -1031,18 +1030,6 @@ function zoneNameByKey(k) {
   return (k && ZONE_NAME_MAP[k]) ? ZONE_NAME_MAP[k] : "นอกโซน";
 }
 
-(function logZoneOverlapCheck() {
-  for (let i = 0; i < ZONES.length; i++) {
-    for (let j = i + 1; j < ZONES.length; j++) {
-      const d = Math.round(distM(ZONES[i].lat, ZONES[i].lon, ZONES[j].lat, ZONES[j].lon));
-      if (d < ZONE_WARN_MIN_M) {
-        console.warn("[ZoneOverlap] " + ZONES[i].name + " (" + ZONES[i].k + ") <-> " +
-          ZONES[j].name + " (" + ZONES[j].k + ") ห่างกัน " + d + " ม.");
-      }
-    }
-  }
-})();
-
 function nearestZone(lat, lon) {
   const edgeTolKm = POLYGON_EDGE_TOLERANCE_M / 1000;
   let best = null, bestEdgeKm = Infinity;
@@ -1169,6 +1156,7 @@ let fitted = false;
 let unlocked = false;
 let kickedFromMap = false;
 let gotData = false;
+let lastMapSignature = "";
 let store = {}, es = null, alertAllEs = null, alertGroupsEs = null, groupsStreamEs = null;
 let alertGroups = {};
 let groupAlertsMap = {};
@@ -1410,6 +1398,7 @@ function clearAllSiteData() {
   myId = null;
   pairHint = null;
   kickedFromMap = false;
+  lastMapSignature = "";
   prevValidPos = null;
   prevValidPosTs = 0;
   candidateHistory = {};
@@ -2099,7 +2088,7 @@ function onData(e, merge) {
   applyChange(m.path, m.data, merge);
   gotData = true;
   if (!unlocked) tryPair();
-  load();
+  load(false);
 }
 
 function dbJsonUrl() {
@@ -2114,7 +2103,7 @@ function fetchSnapshot() {
         store = data;
         gotData = true;
         if (!unlocked) tryPair();
-        load();
+        load(false);
       }
       return data;
     })
@@ -2164,7 +2153,7 @@ document.addEventListener("visibilitychange", () => {
       });
       renderMine();
       renderAlertBanner();
-      load();
+      load(true);
     }
   } else {
     disconnect();
@@ -2565,6 +2554,7 @@ function lockToGate(msg) {
   unlocked = false;
   if (wasUnlocked) kickedFromMap = true;
   staleSince = 0;
+  lastMapSignature = "";
   activeDrawerZoneKey = null;
   renderBusyDrawer();
   renderAlertBanner();
@@ -2581,7 +2571,34 @@ function lockToGate(msg) {
   syncGateClearBtn();
 }
 
-function load() {
+function renderZoneMarkers(hourMap, maxHourCount, chaseZoneKey) {
+  layer.clearLayers();
+  for (const z of ZONES) {
+    if (z.f + z.b === 0) continue;
+    const hCount = Number(hourMap[z.k]) || 0;
+    const hCls = hourHeatClass(hCount, maxHourCount);
+    const cCls = (chaseZoneKey && z.k === chaseZoneKey) ? " latest-chase" : "";
+    const canOpenDrawer = z.b > 0;
+    const bCls = canOpenDrawer ? " has-busy" : "";
+    const marker = L.marker([z.lat, z.lon], {
+      zIndexOffset: canOpenDrawer ? 250 : 0,
+      icon: L.divIcon({
+        className: "",
+        iconSize: [0, 0],
+        html: `<div class="zone ${hCls}${cCls}${bCls}"><div class="zn">${z.name}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
+      })
+    }).addTo(layer);
+
+    if (canOpenDrawer) {
+      marker.on("click", () => {
+        activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
+        renderBusyDrawer();
+      });
+    }
+  }
+}
+
+function load(forceMapRedraw = false) {
   if (!unlocked) return;
   const st = document.getElementById("status");
   try {
@@ -2613,7 +2630,6 @@ function load() {
 
     computeStats(now);
 
-    layer.clearLayers();
     let nf = 0, nb = 0;
     ZONES.forEach(z => { z.f = 0; z.b = 0; });
 
@@ -2658,28 +2674,15 @@ function load() {
       if (c > maxHourCount) maxHourCount = c;
     }
 
-    for (const z of ZONES) {
-      if (z.f + z.b === 0) continue;
-      const hCount = Number(hourMap[z.k]) || 0;
-      const hCls = hourHeatClass(hCount, maxHourCount);
-      const cCls = (chaseZoneKey && z.k === chaseZoneKey) ? " latest-chase" : "";
-      const canOpenDrawer = z.b > 0;
-      const bCls = canOpenDrawer ? " has-busy" : "";
-      const marker = L.marker([z.lat, z.lon], {
-        zIndexOffset: canOpenDrawer ? 250 : 0,
-        icon: L.divIcon({
-          className: "",
-          iconSize: [0, 0],
-          html: `<div class="zone ${hCls}${cCls}${bCls}"><div class="zn">${z.name}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
-        })
-      }).addTo(layer);
+    const mapSig = JSON.stringify({
+      zones: ZONES.map(z => [z.k, z.f, z.b, Number(hourMap[z.k]) || 0]),
+      maxHour: maxHourCount,
+      chase: chaseZoneKey
+    });
 
-      if (canOpenDrawer) {
-        marker.on("click", () => {
-          activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
-          renderBusyDrawer();
-        });
-      }
+    if (forceMapRedraw || mapSig !== lastMapSignature) {
+      lastMapSignature = mapSig;
+      renderZoneMarkers(hourMap, maxHourCount, chaseZoneKey);
     }
 
     if (activeDrawerZoneKey) {
@@ -2709,8 +2712,8 @@ setInterval(() => {
   if (unlocked) {
     renderMine();
     renderAlertBanner();
+    if (loopTick % 5 === 0) load(false);
   }
-  load();
 }, 1000);
 
 function setMeDot(lat, lon) {
@@ -2968,7 +2971,7 @@ function unlockView() {
   fetchAlertsAndGroups().then(() => {
     if (hasActiveUnackedAlert()) playAlertChime(true);
   });
-  load();
+  load(true);
   setTimeout(() => fitMapAwayFromInfo(false), 60);
 }
 
@@ -3073,7 +3076,7 @@ document.getElementById("switchBtn").onclick = () => {
       }
 
       fitMapAwayFromInfo(true);
-      load();
+      load(true);
       if (st) {
         st.textContent = pos
           ? "รีเฟรสแล้ว " + new Date(now).toLocaleTimeString("th-TH")
@@ -3082,7 +3085,7 @@ document.getElementById("switchBtn").onclick = () => {
     })
     .catch(() => {
       fitMapAwayFromInfo(true);
-      load();
+      load(true);
       if (st) st.textContent = "รีเฟรสไม่สมบูรณ์ ลองใหม่อีกครั้ง";
     })
     .finally(() => {
