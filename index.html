@@ -255,82 +255,11 @@
     flex-direction:column;
     gap:5px;
   }
-  .hud-stat-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:10px;
-  }
-  .hud-stat-row + .hud-stat-row{
-    padding-top:5px;
-    border-top:1px dashed rgba(15,23,42,.14);
-  }
-  .hud-stat-label{
-    font-size:12px;
-    font-weight:800;
-    color:rgba(15,23,42,.72);
-    line-height:1.22;
-  }
-  .hud-stat-sub{
-    font-size:10.5px;
-    font-weight:700;
-    color:rgba(30,41,59,.64);
-    line-height:1.2;
-  }
-  .hud-trophy-badge{
-    display:inline-flex;
-    align-items:center;
-    gap:4px;
-    font-size:11px;
-    font-weight:800;
-    border-radius:999px;
-    padding:1px 7px;
-    margin-top:2px;
-  }
-  .hud-trophy-badge.rank-1{
-    color:rgba(146,64,14,.92);
-    background:rgba(254,243,199,.78);
-    border:1px solid rgba(217,119,6,.36);
-  }
-  .hud-trophy-badge.rank-2{
-    color:rgba(51,65,85,.92);
-    background:rgba(241,245,249,.82);
-    border:1px solid rgba(100,116,139,.36);
-  }
-  .hud-trophy-badge.rank-3{
-    color:rgba(124,45,18,.92);
-    background:rgba(255,237,213,.80);
-    border:1px solid rgba(194,65,12,.34);
-  }
-  .hud-stat-nums{
-    font-size:26px;
-    font-weight:900;
-    line-height:1;
-    letter-spacing:-0.8px;
-    font-variant-numeric:tabular-nums;
-    white-space:nowrap;
-    text-shadow:0 1px 0 rgba(255,255,255,.72);
-    display:inline-flex;
-    align-items:center;
-  }
-  .hud-num-me{color:rgba(6,95,70,.85)}
-  .hud-num-champ{color:rgba(146,64,14,.92)}
-  .hud-num-silver{color:rgba(51,65,85,.90)}
-  .hud-num-bronze{color:rgba(154,52,18,.90)}
-  .hud-num-sep{color:rgba(15,23,42,.38);font-size:20px;margin:0 4px}
-  .hud-num-other{color:rgba(154,52,18,.84)}
-  .hud-medal-inline{
-    font-size:20px;
-    line-height:1;
-    margin-right:3px;
-  }
 
   .hud-rank-strip{
     display:grid;
     grid-template-columns:repeat(4,minmax(0,1fr));
     gap:5px;
-    padding-top:5px;
-    border-top:1px dashed rgba(15,23,42,.15);
   }
   .hud-rank-cell{
     display:flex;
@@ -1038,7 +967,7 @@ const CANDIDATE_MIN_SCORE = 65;
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
 
-const ISLAND_BOUNDS = [[9.68, 99.96], [9.80, 100.07]];
+const ISLAND_BOUNDS = [[9.665, 99.955], [9.805, 100.075]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false});
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
@@ -1084,55 +1013,6 @@ function buildAnalogClockSvg(nowMs) {
       `<circle cx="50" cy="50" r="3.4" fill="rgba(15,23,42,0.88)"/>` +
     `</svg>`
   );
-}
-
-function getRankByScore(myScore, allScores) {
-  const score = Number(myScore) || 0;
-  if (score <= 0) return 0;
-  const distinctDesc = Array.from(
-    new Set((allScores || []).map(v => Number(v) || 0).filter(v => v > 0))
-  ).sort((a, b) => b - a);
-  const idx = distinctDesc.indexOf(score);
-  if (idx === 0) return 1;
-  if (idx === 1) return 2;
-  if (idx === 2) return 3;
-  return 0;
-}
-
-function getMedalGlyph(rank) {
-  if (rank === 1) return "🏆";
-  if (rank === 2) return "🥈";
-  if (rank === 3) return "🥉";
-  return "";
-}
-
-function getTodayRankAndTop(myTodayJobs, activeDay) {
-  const scores = [];
-  for (const id in store) {
-    const d = store[id];
-    if (!d || d.jobsDay !== activeDay) continue;
-    const c = Number(d.jobs) || 0;
-    if (c > 0) scores.push(c);
-  }
-  const topScore = scores.length ? Math.max.apply(null, scores) : (Number(stats.maxTotal) || 0);
-  const myRank = getRankByScore(myTodayJobs, scores);
-  const topRank = getRankByScore(topScore, scores);
-  return { myRank, topScore, topRank };
-}
-
-function getZoneRankAndTop(zoneKey, myZoneJobs, activeDay) {
-  if (!zoneKey) return { myRank: 0, topScore: 0, topRank: 0 };
-  const scores = [];
-  for (const id in store) {
-    const d = store[id];
-    if (!d || d.jobsDay !== activeDay) continue;
-    const c = (d.jz && typeof d.jz === "object") ? (Number(d.jz[zoneKey]) || 0) : 0;
-    if (c > 0) scores.push(c);
-  }
-  const topScore = scores.length ? Math.max.apply(null, scores) : (Number(stats.zoneMax && stats.zoneMax[zoneKey]) || 0);
-  const myRank = getRankByScore(myZoneJobs, scores);
-  const topRank = getRankByScore(topScore, scores);
-  return { myRank, topScore, topRank };
 }
 
 function computeTierBreakdown(scoresList) {
@@ -1307,64 +1187,6 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
   );
 }
 
-function formatLeftSideNum(myJobs, myRank) {
-  const safeMe = Number(myJobs) || 0;
-  const medal = getMedalGlyph(myRank);
-  const cls = myRank === 1 ? "hud-num-champ"
-    : myRank === 2 ? "hud-num-silver"
-    : myRank === 3 ? "hud-num-bronze"
-    : "hud-num-me";
-  if (!medal) {
-    return `<span class="${cls}">${safeMe}</span>`;
-  }
-  return `<span class="${cls}"><span class="hud-medal-inline">${medal}</span>${safeMe}</span>`;
-}
-
-function formatRightSideNum(topJobs, topRank) {
-  const safeTop = Number(topJobs) || 0;
-  const medal = getMedalGlyph(topRank);
-  const cls = topRank === 1 ? "hud-num-champ"
-    : topRank === 2 ? "hud-num-silver"
-    : topRank === 3 ? "hud-num-bronze"
-    : "hud-num-other";
-  if (!medal || safeTop <= 0) {
-    return `<span class="${cls}">${safeTop}</span>`;
-  }
-  return `<span class="${cls}"><span class="hud-medal-inline">${medal}</span>${safeTop}</span>`;
-}
-
-function buildHudRowView(info, scopeLabel, fallbackSub) {
-  const safeMe = Number(info.myJobs) || 0;
-  const safeTop = Math.max(safeMe, Number(info.topScore) || 0);
-  const myRank = info.myRank || 0;
-  const topRank = info.topRank || 0;
-
-  const isLeadingSole = (myRank === 1 && safeMe > 0 && safeMe >= safeTop);
-  const leftHtml = formatLeftSideNum(safeMe, myRank);
-
-  if (isLeadingSole) {
-    const badgeHtml = `<div class="hud-trophy-badge rank-1">🏆 คุณนำสูงสุด${scopeLabel}</div>`;
-    const numsHtml = `<div class="hud-stat-nums">${leftHtml}</div>`;
-    return { badgeHtml, numsHtml };
-  }
-
-  let badgeHtml = `<div class="hud-stat-sub">${fallbackSub}</div>`;
-  if (myRank >= 1 && myRank <= 3) {
-    const medal = getMedalGlyph(myRank);
-    const title = myRank === 1 ? `คุณนำ${scopeLabel}` : `อันดับ ${myRank} ${scopeLabel}`;
-    badgeHtml = `<div class="hud-trophy-badge rank-${myRank}">${medal} ${title}</div>`;
-  } else if (topRank >= 1 && safeTop > 0) {
-    const medal = getMedalGlyph(topRank);
-    badgeHtml = `<div class="hud-trophy-badge rank-${topRank}">${medal} ผู้นำ${scopeLabel}นำอยู่ (${safeTop})</div>`;
-  }
-
-  const showRightMedal = (myRank !== 1);
-  const rightHtml = formatRightSideNum(safeTop, showRightMedal ? topRank : 0);
-  const numsHtml = `<div class="hud-stat-nums">${leftHtml}<span class="hud-num-sep">/</span>${rightHtml}</div>`;
-
-  return { badgeHtml, numsHtml };
-}
-
 function renderMiniHudClock(nowMs = Date.now()) {
   const hudEl = document.getElementById("miniHudClock");
   if (!hudEl) return;
@@ -1377,21 +1199,9 @@ function renderMiniHudClock(nowMs = Date.now()) {
     const curDriver = myId ? store[myId] : null;
     const isToday = !!(curDriver && curDriver.jobsDay === activeDay);
     const myTodayJobs = isToday ? (Number(curDriver.jobs) || 0) : 0;
-    const dayInfo = getTodayRankAndTop(myTodayJobs, activeDay);
-    const dayView = buildHudRowView(
-      Object.assign({ myJobs: myTodayJobs }, dayInfo),
-      "วันนี้",
-      "แตะสลับดูนาฬิกาเข็ม"
-    );
 
     const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
     const myZoneJobs = (z && isToday && curDriver && curDriver.jz) ? (Number(curDriver.jz[z.k]) || 0) : 0;
-    const zoneInfo = z ? getZoneRankAndTop(z.k, myZoneJobs, activeDay) : { myRank: 0, topScore: 0, topRank: 0 };
-    const zoneView = buildHudRowView(
-      Object.assign({ myJobs: myZoneJobs }, zoneInfo),
-      "โซนนี้",
-      "เฉพาะในโซนวันนี้"
-    );
     const zoneLabel = z ? ("โซน" + z.name) : "นอกโซน";
 
     const tierScores = [];
@@ -1419,20 +1229,6 @@ function renderMiniHudClock(nowMs = Date.now()) {
 
     hudEl.innerHTML =
       `<div class="hud-page-stats">` +
-        `<div class="hud-stat-row">` +
-          `<div>` +
-            `<div class="hud-stat-label">งานเรา vs สูงสุดวันนี้</div>` +
-            dayView.badgeHtml +
-          `</div>` +
-          dayView.numsHtml +
-        `</div>` +
-        `<div class="hud-stat-row">` +
-          `<div>` +
-            `<div class="hud-stat-label">งานเรา vs สูงสุด (${zoneLabel})</div>` +
-            zoneView.badgeHtml +
-          `</div>` +
-          zoneView.numsHtml +
-        `</div>` +
         rankStripHtml +
         slotBarHtml +
       `</div>`;
@@ -1495,7 +1291,7 @@ function applyUiMinimizedState(animate = false) {
 function fitMapAwayFromInfo(animate = false) {
   if (isUiMinimized) {
     map.fitBounds(ISLAND_BOUNDS, {
-      paddingTopLeft: [16, 225],
+      paddingTopLeft: [16, 155],
       paddingBottomRight: [16, 48],
       animate: animate
     });
@@ -1525,8 +1321,8 @@ const RAW_ZONES = [
     points: [
       [9.7510, 99.9575],
       [9.7780, 99.9575],
-      [9.7780, 99.9821],
-      [9.7660, 99.9826],
+      [9.7780, 99.9822],
+      [9.7660, 99.9822],
       [9.7505, 99.9810],
       [9.7510, 99.9575]
     ]
@@ -1536,12 +1332,11 @@ const RAW_ZONES = [
     name: "โฉลกหลำ/หาดขอม",
     labelPoint: [9.7785, 99.9865],
     points: [
-      [9.7665, 99.9822],
+      [9.7660, 99.9822],
       [9.7990, 99.9822],
       [9.7990, 100.0325],
       [9.7665, 100.0325],
-      [9.7665, 99.9885],
-      [9.7665, 99.9822]
+      [9.7660, 99.9822]
     ]
   },
   {
@@ -1549,11 +1344,11 @@ const RAW_ZONES = [
     name: "สมัยคงคา",
     labelPoint: [9.7525, 99.9860],
     points: [
-      [9.7400, 99.9785],
-      [9.7664, 99.9822],
-      [9.7664, 99.9915],
-      [9.7400, 99.9915],
-      [9.7400, 99.9785]
+      [9.7382, 99.9788],
+      [9.7660, 99.9822],
+      [9.7660, 99.9916],
+      [9.7382, 99.9916],
+      [9.7382, 99.9788]
     ]
   },
   {
@@ -1577,8 +1372,8 @@ const RAW_ZONES = [
     points: [
       [9.7118, 100.0016],
       [9.7135, 99.9970],
-      [9.7234, 99.9970],
-      [9.7234, 100.0045],
+      [9.7235, 99.9970],
+      [9.7235, 100.0045],
       [9.7135, 100.0045],
       [9.7118, 100.0016]
     ]
@@ -1614,8 +1409,8 @@ const RAW_ZONES = [
     labelPoint: [9.7285, 99.9830],
     points: [
       [9.7160, 99.9720],
-      [9.7381, 99.9720],
-      [9.7381, 99.9788],
+      [9.7382, 99.9720],
+      [9.7382, 99.9788],
       [9.7368, 99.9945],
       [9.7160, 99.9945],
       [9.7160, 99.9720]
@@ -1626,11 +1421,11 @@ const RAW_ZONES = [
     name: "บ้านใต้",
     labelPoint: [9.7010, 100.0198],
     points: [
-      [9.6981, 100.0018],
-      [9.7117, 100.0016],
-      [9.7117, 100.0325],
-      [9.6981, 100.0325],
-      [9.6981, 100.0018]
+      [9.6980, 100.0018],
+      [9.7118, 100.0016],
+      [9.7118, 100.0325],
+      [9.6980, 100.0325],
+      [9.6980, 100.0018]
     ]
   },
   {
@@ -1650,12 +1445,12 @@ const RAW_ZONES = [
     name: "ท้องนายปาน/ฝั่งตะวันออก",
     labelPoint: [9.7660, 100.0485],
     points: [
-      [9.7495, 100.0326],
-      [9.7830, 100.0326],
+      [9.7495, 100.0325],
+      [9.7830, 100.0325],
       [9.7830, 100.0595],
       [9.7685, 100.0635],
       [9.7495, 100.0668],
-      [9.7495, 100.0326]
+      [9.7495, 100.0325]
     ]
   }
 ];
@@ -3949,7 +3744,6 @@ document.getElementById("gobtn").onclick = () => {
 
 syncGateClearBtn();
 startWatch();
-connect(true);
 </script>
 </body>
 </html>
