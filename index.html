@@ -814,9 +814,46 @@
   #alertSendStatus{font-size:12px;color:#475569;min-height:16px;text-align:center}
 
   #gate{position:fixed;inset:0;z-index:3000;background:#1e293b;color:#f8fafc;display:flex;flex-direction:column;
-        align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
-  #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:320px;line-height:1.5}
-  #gate button.primary-gate-btn{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#1f8a5b;color:#fff;cursor:pointer}
+        align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif;overflow-y:auto}
+  #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:340px;line-height:1.5;font-size:13.5px}
+  #gate button.primary-gate-btn{border:0;border-radius:14px;padding:15px 22px;font:600 17px inherit;background:#1f8a5b;color:#fff;cursor:pointer;width:100%;max-width:320px}
+  .manual-id-box{
+    width:100%;
+    max-width:320px;
+    background:rgba(15,23,42,.55);
+    border:1px solid rgba(148,163,184,.35);
+    border-radius:14px;
+    padding:12px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    text-align:left;
+  }
+  .manual-id-title{font-size:13px;font-weight:700;color:#fde68a}
+  .manual-id-tip{font-size:12px;color:#cbd5e1;line-height:1.45}
+  .manual-id-row{display:flex;gap:8px}
+  #manualDrvIdInput{
+    flex:1;
+    min-width:0;
+    border:1.5px solid #64748b;
+    border-radius:10px;
+    padding:9px 10px;
+    background:#0f172a;
+    color:#f8fafc;
+    font:600 13.5px system-ui,"Noto Sans Thai",sans-serif;
+    outline:none;
+  }
+  #manualDrvIdInput:focus{border-color:#38bdf8}
+  #applyManualIdBtn{
+    border:0;
+    border-radius:10px;
+    padding:0 14px;
+    background:#0284c7;
+    color:#fff;
+    font:700 13px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    white-space:nowrap;
+  }
   #clearGateBtn{
     display:none;
     border:1px solid rgba(248,250,252,.28);
@@ -998,8 +1035,16 @@
 
 <div id="gate">
   <h2>แชร์ตำแหน่งก่อนดูข้อมูล</h2>
-  <p>ต้องเปิดแอปติดตามค้างไว้ และแชร์ตำแหน่งของคุณ ระบบจะตรวจว่าเป็นเครื่องคนขับที่ลงทะเบียนอยู่ จึงจะเห็นข้อมูลได้ ข้อมูลของคุณจะแสดงเป็นจำนวนในโซนเท่านั้น ไม่มีชื่อ</p>
+  <p>ต้องเปิดแอปติดตามค้างไว้ และแชร์ตำแหน่งของคุณ ระบบจะผูก ID ของเครื่องคุณไว้ใช้งานต่อเนื่อง</p>
   <button id="gobtn" class="primary-gate-btn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
+  <div class="manual-id-box">
+    <div class="manual-id-title">ผูก ID เครื่องครั้งเดียว (เหมือน Register Code)</div>
+    <div class="manual-id-tip">ดูรหัส/ID เครื่องที่ <b>Traccar Client</b> แล้วกรอกด้านล่าง ระบบจะจำติดเครื่องไว้ถาวร</div>
+    <div class="manual-id-row">
+      <input id="manualDrvIdInput" type="text" autocomplete="off" spellcheck="false" placeholder="ใส่ ID จาก Traccar Client">
+      <button id="applyManualIdBtn" type="button">ผูก ID</button>
+    </div>
+  </div>
   <p id="gerr" style="color:#fca5a5"></p>
   <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
 </div>
@@ -1051,6 +1096,12 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: "© OpenStreetMap"
 }).addTo(map);
 
+function safeNum_(val, fallback = 0) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return n;
+}
+
 let isUiMinimized = false;
 try { isUiMinimized = localStorage.getItem(MINIMIZED_KEY) === "1"; } catch (e) {}
 
@@ -1099,12 +1150,12 @@ function trainAiFromOutcome_(driverKey, meObj, activeDay, nowMs) {
 
   if (profile.day !== activeDay) {
     profile.day = activeDay;
-    profile.lastJobs = (meObj.jobsDay === activeDay) ? (Number(meObj.jobs) || 0) : 0;
+    profile.lastJobs = (meObj.jobsDay === activeDay) ? safeNum_(meObj.jobs, 0) : 0;
     profile.activeRec = null;
   }
 
-  const curJobs = (meObj.jobsDay === activeDay) ? (Number(meObj.jobs) || 0) : 0;
-  const prevJobs = Number(profile.lastJobs) || 0;
+  const curJobs = (meObj.jobsDay === activeDay) ? safeNum_(meObj.jobs, 0) : 0;
+  const prevJobs = safeNum_(profile.lastJobs, 0);
   const rec = profile.activeRec;
 
   if (rec && rec.zoneKey) {
@@ -1117,7 +1168,7 @@ function trainAiFromOutcome_(driverKey, meObj, activeDay, nowMs) {
       profile.hourBias[hr][rec.zoneKey] = Math.min(28, (Number(profile.hourBias[hr][rec.zoneKey]) || 0) + gained * 6);
       profile.zoneBias[rec.zoneKey] = Math.min(18, profile.zoneBias[rec.zoneKey] + gained * 2.5);
       rec.scored = true;
-    } else if (!rec.scored && !rec.penalized && (nowMs - (rec.atTs || nowMs)) >= 22 * 60 * 1000) {
+    } else if (!rec.scored && !rec.penalized && (nowMs - safeNum_(rec.atTs, nowMs)) >= 22 * 60 * 1000) {
       profile.hourBias[hr][rec.zoneKey] = Math.max(-22, (Number(profile.hourBias[hr][rec.zoneKey]) || 0) - 4);
       profile.zoneBias[rec.zoneKey] = Math.max(-14, profile.zoneBias[rec.zoneKey] - 1.5);
       rec.penalized = true;
@@ -1166,7 +1217,7 @@ function buildAnalogClockSvg(nowMs) {
 
 function computeTierBreakdown(scoresList) {
   const positive = (scoresList || [])
-    .map(v => Number(v) || 0)
+    .map(v => safeNum_(v, 0))
     .filter(v => v > 0)
     .sort((a, b) => b - a);
   if (!positive.length) {
@@ -1182,7 +1233,7 @@ function computeTierBreakdown(scoresList) {
 
 function buildRankStripHtml(scoresList, myScore, scopeShort) {
   const { r1, r2, r3, minVal } = computeTierBreakdown(scoresList);
-  const me = Number(myScore) || 0;
+  const me = safeNum_(myScore, 0);
   const hit1 = me > 0 && r1 > 0 && me === r1 ? " is-me-hit" : "";
   const hit2 = me > 0 && r2 > 0 && me === r2 ? " is-me-hit" : "";
   const hit3 = me > 0 && r3 > 0 && me === r3 ? " is-me-hit" : "";
@@ -1226,21 +1277,21 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
       if (!slotMap || typeof slotMap !== "object") continue;
       let add = 0;
       if (filterZoneKey) {
-        add = Number(slotMap[filterZoneKey]) || 0;
+        add = safeNum_(slotMap[filterZoneKey], 0);
       } else {
         for (const zk in slotMap) {
-          add += (Number(slotMap[zk]) || 0);
+          add += safeNum_(slotMap[zk], 0);
         }
       }
       if (add > 0) {
-        slotTotals[hk] = (slotTotals[hk] || 0) + add;
+        slotTotals[hk] = safeNum_(slotTotals[hk], 0) + add;
         grandTotal += add;
       }
     }
   }
 
-  if (grandTotal <= 0 && (Number(stats.dayTotal) || 0) > 0 && !filterZoneKey) {
-    const fb = Number(stats.dayTotal) || 0;
+  if (grandTotal <= 0 && safeNum_(stats.dayTotal, 0) > 0 && !filterZoneKey) {
+    const fb = safeNum_(stats.dayTotal, 0);
     slotTotals[currentHh] = fb;
     grandTotal = fb;
   }
@@ -1248,7 +1299,7 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
   const orderedHours = Object.keys(slotTotals).sort((a, b) => {
     if (a === currentHh) return -1;
     if (b === currentHh) return 1;
-    return (Number(slotTotals[b]) || 0) - (Number(slotTotals[a]) || 0) || String(a).localeCompare(String(b));
+    return safeNum_(slotTotals[b], 0) - safeNum_(slotTotals[a], 0) || String(a).localeCompare(String(b));
   });
 
   const titleText = filterZoneKey
@@ -1266,10 +1317,10 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
 
   const topHours = orderedHours.slice(0, 5);
   const otherHours = orderedHours.slice(5);
-  const otherSum = otherHours.reduce((acc, hk) => acc + (slotTotals[hk] || 0), 0);
+  const otherSum = otherHours.reduce((acc, hk) => acc + safeNum_(slotTotals[hk], 0), 0);
 
   const rawSegs = topHours.map(hk => {
-    const cnt = slotTotals[hk] || 0;
+    const cnt = safeNum_(slotTotals[hk], 0);
     const pct = Math.max(1, Math.round((cnt / grandTotal) * 100));
     const ratio = cnt / grandTotal;
     return {
@@ -1341,12 +1392,12 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
  */
 function computeDriverAiRecommendation(nowMs = Date.now()) {
   const meObj = myId ? store[myId] : null;
-  const baseLat = (myPos && typeof myPos.lat === "number")
+  const baseLat = (myPos && typeof myPos.lat === "number" && Number.isFinite(myPos.lat))
     ? myPos.lat
-    : (meObj && typeof meObj.lat === "number" ? meObj.lat : null);
-  const baseLon = (myPos && typeof myPos.lon === "number")
+    : ((meObj && typeof meObj.lat === "number" && Number.isFinite(meObj.lat)) ? meObj.lat : null);
+  const baseLon = (myPos && typeof myPos.lon === "number" && Number.isFinite(myPos.lon))
     ? myPos.lon
-    : (meObj && typeof meObj.lon === "number" ? meObj.lon : null);
+    : ((meObj && typeof meObj.lon === "number" && Number.isFinite(meObj.lon)) ? meObj.lon : null);
 
   if (typeof baseLat !== "number" || typeof baseLon !== "number") {
     return {
@@ -1362,18 +1413,18 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
   const activeDay = stats.today || parts.day;
   const currentHh = parts.hh;
   const { prev: prevHh, next: nextHh } = getNeighborHours_(currentHh);
-  const brainKey = myId || "guest_gps";
+  const brainKey = myId || null;
 
-  if (myId && meObj) {
-    trainAiFromOutcome_(myId, meObj, activeDay, nowMs);
+  if (brainKey && meObj) {
+    trainAiFromOutcome_(brainKey, meObj, activeDay, nowMs);
   }
 
-  const brain = loadAiBrain_();
-  const profile = brain[brainKey] || { hourBias: {}, zoneBias: {}, activeRec: null };
+  const brain = brainKey ? loadAiBrain_() : {};
+  const profile = (brainKey && brain[brainKey]) ? brain[brainKey] : { hourBias: {}, zoneBias: {}, activeRec: null };
   const myHourBiasMap = (profile.hourBias && profile.hourBias[currentHh]) || {};
   const myZoneBiasMap = profile.zoneBias || {};
 
-  const myJobs = (meObj && meObj.jobsDay === activeDay) ? (Number(meObj.jobs) || 0) : 0;
+  const myJobs = (meObj && meObj.jobsDay === activeDay) ? safeNum_(meObj.jobs, 0) : 0;
   const sinceMs = normalizeTsMs(meObj && (meObj.statusSinceTs || meObj.ts));
   const isFree = !meObj || meObj.status !== "busy";
   const idleMs = (isFree && sinceMs) ? Math.max(0, nowMs - sinceMs) : 0;
@@ -1384,7 +1435,7 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
     for (const hk in meObj.hz) {
       const slotMap = meObj.hz[hk];
       if (!slotMap || typeof slotMap !== "object") continue;
-      const sumSlot = Object.values(slotMap).reduce((a, b) => a + (Number(b) || 0), 0);
+      const sumSlot = Object.values(slotMap).reduce((a, b) => a + safeNum_(b, 0), 0);
       if (sumSlot > 0) activeHoursCount++;
     }
   }
@@ -1409,14 +1460,14 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
     if (!d || d.jobsDay !== activeDay) continue;
     const jz = d.jz || {};
     for (const zk in jz) {
-      dayZoneDemand[zk] = (dayZoneDemand[zk] || 0) + (Number(jz[zk]) || 0);
+      dayZoneDemand[zk] = safeNum_(dayZoneDemand[zk], 0) + safeNum_(jz[zk], 0);
     }
     if (d.hz && typeof d.hz === "object") {
       const hMap = d.hz[currentHh] || {};
       for (const zk in hMap) {
-        const c = Number(hMap[zk]) || 0;
+        const c = safeNum_(hMap[zk], 0);
         if (c > 0) {
-          hourZoneDemand[zk] = (hourZoneDemand[zk] || 0) + c;
+          hourZoneDemand[zk] = safeNum_(hourZoneDemand[zk], 0) + c;
           totalHourDemandAll += c;
         }
       }
@@ -1424,9 +1475,9 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
       const nMap = d.hz[nextHh] || {};
       const allAdjKeys = new Set([...Object.keys(pMap), ...Object.keys(nMap)]);
       allAdjKeys.forEach(zk => {
-        const adjVal = 0.5 * ((Number(pMap[zk]) || 0) + (Number(nMap[zk]) || 0));
+        const adjVal = 0.5 * (safeNum_(pMap[zk], 0) + safeNum_(nMap[zk], 0));
         if (adjVal > 0) {
-          adjHourZoneDemand[zk] = (adjHourZoneDemand[zk] || 0) + adjVal;
+          adjHourZoneDemand[zk] = safeNum_(adjHourZoneDemand[zk], 0) + adjVal;
         }
       });
     }
@@ -1440,16 +1491,15 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
   for (const z of ZONES) {
     if (!z || typeof z.lat !== "number" || typeof z.lon !== "number") continue;
     const distKm = distM(baseLat, baseLon, z.lat, z.lon) / 1000;
-    const hCount = hourZoneDemand[z.k] || 0;
-    const adjCount = adjHourZoneDemand[z.k] || 0;
-    const dCount = dayZoneDemand[z.k] || 0;
-    const myPersonalDayZone = (meObj && meObj.jobsDay === activeDay && meObj.jz) ? (Number(meObj.jz[z.k]) || 0) : 0;
-    const fCount = Number(z.f || 0);
-    const bCount = Number(z.b || 0);
-    const learnedHour = Number(myHourBiasMap[z.k]) || 0;
-    const learnedZone = Number(myZoneBiasMap[z.k]) || 0;
+    const hCount = safeNum_(hourZoneDemand[z.k], 0);
+    const adjCount = safeNum_(adjHourZoneDemand[z.k], 0);
+    const dCount = safeNum_(dayZoneDemand[z.k], 0);
+    const myPersonalDayZone = (meObj && meObj.jobsDay === activeDay && meObj.jz) ? safeNum_(meObj.jz[z.k], 0) : 0;
+    const fCount = safeNum_(z.f, 0);
+    const bCount = safeNum_(z.b, 0);
+    const learnedHour = Number.isFinite(Number(myHourBiasMap[z.k])) ? Number(myHourBiasMap[z.k]) : 0;
+    const learnedZone = Number.isFinite(Number(myZoneBiasMap[z.k])) ? Number(myZoneBiasMap[z.k]) : 0;
 
-    // อัตราส่วนงานเข้าชั่วโมงนี้ต่อจำนวนคนว่างในโซน
     const pressureBonus = (hCount + adjCount * 0.5) / Math.max(1, fCount + 0.5);
 
     let score =
@@ -1469,7 +1519,7 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
                   (meObj && meObj.zoneBestSeq && meObj.zoneBestSeq[z.k]);
 
     if (mode === "momentum") {
-      if (mySeq && typeof mySeq.gapMs === "number") {
+      if (mySeq && typeof mySeq.gapMs === "number" && Number.isFinite(mySeq.gapMs) && mySeq.gapMs >= 0) {
         const gapMin = mySeq.gapMs / 60000;
         score += Math.max(0, 28 - gapMin * 1.4);
       }
@@ -1482,6 +1532,8 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
     } else {
       score -= distKm * 5.8;
     }
+
+    if (!Number.isFinite(score)) score = 0;
 
     let reason = `ชั่วโมง ${currentHh}.00 เข้า ${hCount} งาน · ว่าง ${fCount} คน · ห่าง ~${distKm.toFixed(1)} กม.`;
     if (learnedHour >= 6 || learnedZone >= 3) {
@@ -1520,14 +1572,14 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
     };
   }
 
-  if (myId) {
+  if (brainKey) {
     const prevRec = profile.activeRec;
     const sameZoneSlot = prevRec && prevRec.zoneKey === best.zoneKey && prevRec.hh === currentHh && prevRec.day === activeDay;
     profile.activeRec = {
       day: activeDay,
       hh: currentHh,
       zoneKey: best.zoneKey,
-      atTs: sameZoneSlot ? prevRec.atTs : nowMs,
+      atTs: sameZoneSlot ? safeNum_(prevRec.atTs, nowMs) : nowMs,
       scored: sameZoneSlot ? !!prevRec.scored : false,
       penalized: sameZoneSlot ? !!prevRec.penalized : false
     };
@@ -1537,7 +1589,7 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
 
   if (lockedAiRec && lockedAiRec.ready && (nowMs - lockedAiRecTs) < AI_LOCK_HOLD_MS) {
     const stillNearSameSpot = distM(baseLat, baseLon, lockedAiRec.lat, lockedAiRec.lon) > 80;
-    const scoreMargin = best.score - (lockedAiRec.score || 0);
+    const scoreMargin = best.score - safeNum_(lockedAiRec.score, 0);
     if (stillNearSameSpot && best.zoneKey !== lockedAiRec.zoneKey && scoreMargin < 14) {
       const updatedDistKm = distM(baseLat, baseLon, lockedAiRec.lat, lockedAiRec.lon) / 1000;
       return Object.assign({}, lockedAiRec, {
@@ -1583,10 +1635,10 @@ function renderMiniHudClock(nowMs = Date.now()) {
     const activeDay = stats.today || parts.day;
     const curDriver = myId ? store[myId] : null;
     const isToday = !!(curDriver && curDriver.jobsDay === activeDay);
-    const myTodayJobs = isToday ? (Number(curDriver.jobs) || 0) : 0;
+    const myTodayJobs = isToday ? safeNum_(curDriver.jobs, 0) : 0;
 
     const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
-    const myZoneJobs = (z && isToday && curDriver && curDriver.jz) ? (Number(curDriver.jz[z.k]) || 0) : 0;
+    const myZoneJobs = (z && isToday && curDriver && curDriver.jz) ? safeNum_(curDriver.jz[z.k], 0) : 0;
     const zoneLabel = z ? ("โซน" + z.name) : "นอกโซน";
 
     const tierScores = [];
@@ -1594,14 +1646,14 @@ function renderMiniHudClock(nowMs = Date.now()) {
       for (const id in store) {
         const d = store[id];
         if (!d || d.jobsDay !== activeDay) continue;
-        const c = (d.jz && typeof d.jz === "object") ? (Number(d.jz[z.k]) || 0) : 0;
+        const c = (d.jz && typeof d.jz === "object") ? safeNum_(d.jz[z.k], 0) : 0;
         if (c > 0) tierScores.push(c);
       }
     } else {
       for (const id in store) {
         const d = store[id];
         if (!d || d.jobsDay !== activeDay) continue;
-        const c = Number(d.jobs) || 0;
+        const c = safeNum_(d.jobs, 0);
         if (c > 0) tierScores.push(c);
       }
     }
@@ -2022,7 +2074,7 @@ function todayKey() {
 
 function formatBkkHm(ms) {
   const n = Number(ms);
-  if (!n) return null;
+  if (!n || !Number.isFinite(n) || n <= 0) return null;
   const fullMs = n < 1e12 ? n * 1000 : n;
   const d = new Date(fullMs + 7 * 3600 * 1000);
   const cutoffDate = new Date(fullMs + (7 - DAY_CUTOFF_HOUR) * 3600 * 1000);
@@ -2035,7 +2087,7 @@ function formatBkkHm(ms) {
 }
 
 function formatGapTh(ms) {
-  const sec = Math.max(0, Math.round(Number(ms) / 1000));
+  const sec = Math.max(0, Math.round(safeNum_(ms, 0) / 1000));
   if (sec < 60) return sec + " วินาที";
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -2043,20 +2095,22 @@ function formatGapTh(ms) {
 }
 
 function tsOf(d) {
+  if (!d) return 0;
   let ts = Number(d.ts);
+  if (!Number.isFinite(ts) || ts <= 0) return 0;
   if (ts < 1e12) ts *= 1000;
   return ts;
 }
 
 function normalizeTsMs(rawTs) {
   const n = Number(rawTs);
-  if (!n || !Number.isFinite(n)) return null;
+  if (!n || !Number.isFinite(n) || n <= 0) return null;
   return n < 1e12 ? n * 1000 : n;
 }
 
 function formatStatusCounter(sinceRaw, nowMs = Date.now()) {
   const sinceMs = normalizeTsMs(sinceRaw);
-  if (!sinceMs) return null;
+  if (!sinceMs || sinceMs > nowMs + 60000) return null;
   const totalSec = Math.max(0, Math.floor((nowMs - sinceMs) / 1000));
   const mins = Math.floor(totalSec / 60);
   const secs = totalSec % 60;
@@ -2085,7 +2139,12 @@ function hasLiveNear(now) {
 }
 
 function liveOk(now) {
-  return myId ? isLive(store[myId], now) : hasLiveNear(now);
+  if (myId) return true;
+  if (hasLiveNear(now)) return true;
+  for (const id in store) {
+    if (isLive(store[id], now)) return true;
+  }
+  return false;
 }
 
 let fitted = false;
@@ -2180,11 +2239,11 @@ function alertChannelKey(alertObj) {
 }
 
 function getSeenTsForChannel(chKey) {
-  return Number(seenAlertMap[chKey] || 0) || 0;
+  return safeNum_(seenAlertMap[chKey], 0);
 }
 
 function setSeenTsForChannel(chKey, tsVal) {
-  const nextVal = Math.max(getSeenTsForChannel(chKey), Number(tsVal) || 0);
+  const nextVal = Math.max(getSeenTsForChannel(chKey), safeNum_(tsVal, 0));
   seenAlertMap[chKey] = nextVal;
   try { localStorage.setItem(SEEN_ALERT_MAP_KEY, JSON.stringify(seenAlertMap)); } catch (e) {}
 }
@@ -2332,12 +2391,6 @@ function resetSoloStreak() {
   soloStreakCount = 0;
 }
 
-function clearSavedMyId() {
-  myId = null;
-  resetSoloStreak();
-  try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
-}
-
 function syncGateClearBtn() {
   const gateEl = document.getElementById("gate");
   const btnEl = document.getElementById("clearGateBtn");
@@ -2388,6 +2441,36 @@ document.getElementById("clearGateBtn").onclick = () => {
   btn.disabled = true;
   btn.textContent = "กำลังล้างข้อมูล…";
   clearAllSiteData();
+};
+
+function applyManualDriverId_() {
+  const inp = document.getElementById("manualDrvIdInput");
+  const rawVal = inp ? String(inp.value || "").trim() : "";
+  if (!rawVal) {
+    setGateError("กรุณาใส่ ID ของเครื่องคุณที่ดูได้จาก Traccar Client ก่อนครับ");
+    return;
+  }
+  setMyId(rawVal);
+  const found = store[rawVal];
+  if (found && typeof found === "object" && myPos && typeof found.lat === "number" && typeof found.lon === "number") {
+    candidateHistory[rawVal] = {
+      phoneLat: myPos.lat,
+      phoneLon: myPos.lon,
+      carLat: found.lat,
+      carLon: found.lon,
+      ts: Date.now()
+    };
+  }
+  unlockView();
+}
+
+document.getElementById("applyManualIdBtn").onclick = () => {
+  playButtonSound("refresh");
+  if (!gotData) {
+    fetchSnapshot().then(() => applyManualDriverId_());
+    return;
+  }
+  applyManualDriverId_();
 };
 
 function hasValidAlertCoords(raw) {
@@ -3145,7 +3228,7 @@ function extractBusyJobInfo(d, currentZoneKey, today) {
         toZone: c.toZone || currentZoneKey,
         atTs: normalizeTsMs(c.atTs),
         hm: info ? info.hm : null,
-        gapMs: (typeof c.gapMs === "number") ? c.gapMs : null
+        gapMs: (typeof c.gapMs === "number" && Number.isFinite(c.gapMs) && c.gapMs >= 0) ? c.gapMs : null
       };
     }
   }
@@ -3165,7 +3248,7 @@ function extractBusyJobInfo(d, currentZoneKey, today) {
           toZone: c.toZone || zk,
           atTs: tMs || null,
           hm: info ? info.hm : null,
-          gapMs: (typeof c.gapMs === "number") ? c.gapMs : null
+          gapMs: (typeof c.gapMs === "number" && Number.isFinite(c.gapMs) && c.gapMs >= 0) ? c.gapMs : null
         };
       }
     }
@@ -3271,7 +3354,7 @@ function computeStats(nowMs = Date.now()) {
   for (const id in store) {
     const d = store[id];
     if (!d || d.jobsDay !== today) continue;
-    const n = Number(d.jobs) || 0;
+    const n = safeNum_(d.jobs, 0);
     dayTotal += n;
     if (n > maxTotal) maxTotal = n;
 
@@ -3293,12 +3376,12 @@ function computeStats(nowMs = Date.now()) {
 
     const jz = d.jz || {};
     for (const k in jz) {
-      const c = Number(jz[k]) || 0;
+      const c = safeNum_(jz[k], 0);
       if (c > 0) {
-        zoneDayJobs[k] = (zoneDayJobs[k] || 0) + c;
+        zoneDayJobs[k] = safeNum_(zoneDayJobs[k], 0) + c;
         allZoneDayJobs += c;
       }
-      if (c > (zoneMax[k] || 0)) zoneMax[k] = c;
+      if (c > safeNum_(zoneMax[k], 0)) zoneMax[k] = c;
     }
 
     if (d.hz && typeof d.hz === "object") {
@@ -3306,11 +3389,11 @@ function computeStats(nowMs = Date.now()) {
         const slotMap = d.hz[hk];
         if (!slotMap || typeof slotMap !== "object") continue;
         for (const zk in slotMap) {
-          const cnt = Number(slotMap[zk]) || 0;
+          const cnt = safeNum_(slotMap[zk], 0);
           if (cnt > 0) {
-            hourTotalSum[hk] = (hourTotalSum[hk] || 0) + cnt;
+            hourTotalSum[hk] = safeNum_(hourTotalSum[hk], 0) + cnt;
             if (hk === hh) {
-              hourZoneSum[zk] = (hourZoneSum[zk] || 0) + cnt;
+              hourZoneSum[zk] = safeNum_(hourZoneSum[zk], 0) + cnt;
               hourTotal += cnt;
             }
           }
@@ -3321,7 +3404,7 @@ function computeStats(nowMs = Date.now()) {
     const zbs = d.zoneBestSeq || {};
     for (const zk in zbs) {
       const rec = zbs[zk];
-      if (!rec || typeof rec.gapMs !== "number" || rec.gapMs < MIN_SEQ_GAP_MS) continue;
+      if (!rec || typeof rec.gapMs !== "number" || !Number.isFinite(rec.gapMs) || rec.gapMs < MIN_SEQ_GAP_MS) continue;
       const atInfo = formatBkkHm(rec.atTs);
       if (atInfo && atInfo.day !== today) continue;
       if (!zoneBestSeqMap[zk] || rec.gapMs < zoneBestSeqMap[zk].gapMs) {
@@ -3330,7 +3413,7 @@ function computeStats(nowMs = Date.now()) {
           fromZone: rec.fromZone || null,
           toZone: rec.toZone || zk,
           hm: atInfo ? atInfo.hm : "-",
-          atTs: rec.atTs || 0
+          atTs: safeNum_(rec.atTs, 0)
         };
       }
     }
@@ -3338,7 +3421,7 @@ function computeStats(nowMs = Date.now()) {
     const zls = d.zoneLatestSeq || {};
     for (const zk in zls) {
       const lrec = zls[zk];
-      if (!lrec || typeof lrec.gapMs !== "number" || lrec.gapMs < MIN_SEQ_GAP_MS) continue;
+      if (!lrec || typeof lrec.gapMs !== "number" || !Number.isFinite(lrec.gapMs) || lrec.gapMs < MIN_SEQ_GAP_MS) continue;
       const latInfo = formatBkkHm(lrec.atTs);
       if (latInfo && latInfo.day !== today) continue;
       if (!zoneLatestSeqMap[zk] || latInfo.ms > zoneLatestSeqMap[zk].ms) {
@@ -3348,7 +3431,7 @@ function computeStats(nowMs = Date.now()) {
           toZone: lrec.toZone || zk,
           hm: latInfo ? latInfo.hm : "-",
           ms: latInfo ? latInfo.ms : 0,
-          atTs: lrec.atTs || 0
+          atTs: safeNum_(lrec.atTs, 0)
         };
       }
     }
@@ -3363,7 +3446,7 @@ function computeStats(nowMs = Date.now()) {
   if (curDriver && curDriver.jobsDay === today && curDriver.jz && typeof curDriver.jz === "object") {
     let bestCnt = 0;
     for (const z of ZONES) {
-      const c = Number(curDriver.jz[z.k]) || 0;
+      const c = safeNum_(curDriver.jz[z.k], 0);
       if (c > bestCnt) {
         bestCnt = c;
         myTopZone = { name: z.name, count: c };
@@ -3372,7 +3455,7 @@ function computeStats(nowMs = Date.now()) {
   }
 
   const hourTopZones = ZONES
-    .map(z => ({name: z.name, count: hourZoneSum[z.k] || 0}))
+    .map(z => ({name: z.name, count: safeNum_(hourZoneSum[z.k], 0)}))
     .filter(x => x.count > 0)
     .sort((a, b) => b.count - a.count)
     .slice(0, 2);
@@ -3381,7 +3464,7 @@ function computeStats(nowMs = Date.now()) {
     .map(hk => ({
       hh: hk,
       slot: formatHourSlot(hk),
-      count: hourTotalSum[hk] || 0
+      count: safeNum_(hourTotalSum[hk], 0)
     }))
     .filter(x => x.count > 0)
     .sort((a, b) => b.count - a.count || String(a.hh).localeCompare(String(b.hh)));
@@ -3424,18 +3507,18 @@ function renderMine() {
   if (myId) {
     const d = store[myId];
     const isToday = !!(d && d.jobsDay === activeDay);
-    const mine = isToday ? (Number(d.jobs) || 0) : 0;
+    const mine = isToday ? safeNum_(d.jobs, 0) : 0;
     const pct = stats.maxTotal > 0 ? Math.min(100, Math.round(mine / stats.maxTotal * 100)) : 0;
     const isBusy = d && d.status === "busy";
-    const counterText = formatStatusCounter(d && (d.statusSinceTs || d.ts), nowMs);
+    const counterText = d ? formatStatusCounter(d.statusSinceTs || d.ts, nowMs) : null;
     const stText = (isBusy ? "รับงานอยู่" : "ว่าง") + (counterText ? " " + counterText : "");
     const stBadge = isBusy
       ? "<span class='my-st-busy'>" + stText + "</span>"
       : "<span class='my-st-free'>" + stText + "</span>";
     secMe += "<div class='mine-top-row'><span>งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%</span>" + stBadge + "</div>";
     if (z) {
-      const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
-      const zMax = stats.zoneMax[z.k] || 0;
+      const zMine = (isToday && d && d.jz) ? safeNum_(d.jz[z.k], 0) : 0;
+      const zMax = safeNum_(stats.zoneMax[z.k], 0);
       secZone += "ได้งานในโซน " + z.name + ": " + zMine + " งาน · " +
         (zMax > 0 ? Math.min(100, Math.round(zMine / zMax * 100)) + "%" : "ยังไม่มีใครได้งาน");
     }
@@ -3444,8 +3527,8 @@ function renderMine() {
         (mine > 0 ? Math.min(100, Math.round(stats.myTopZone.count / mine * 100)) + "%" : "0%") + ")"
       : "ยังไม่มี");
   } else {
-    secMe += "<span style='color:#9a3412'>🔒 ยังไม่แสดงงานของคุณ</span><br>" +
-      "<span style='font-weight:400'>" + (pairHint || "กำลังตรวจสอบเครื่องของคุณ…") + "</span>";
+    secMe += "<span style='color:#9a3412'>🔒 ยังไม่ได้ผูก ID เครื่อง</span><br>" +
+      "<span style='font-weight:400'>" + (pairHint || "กำลังผูก ID เครื่องอัตโนมัติ หรือกรอก ID ที่หน้าล็อกครั้งเดียว") + "</span>";
   }
 
   const tz = stats.hourTopZones || [];
@@ -3457,15 +3540,15 @@ function renderMine() {
   const zBest = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
   const zLatest = z ? (stats.zoneLatestSeqMap[z.k] || null) : null;
   if (z) {
-    const zJobs = Number(stats.zoneDayJobs[z.k]) || 0;
-    const denom = (Number(stats.allZoneDayJobs) > 0)
-      ? Number(stats.allZoneDayJobs)
-      : (Number(stats.dayTotal) || 0);
+    const zJobs = safeNum_(stats.zoneDayJobs[z.k], 0);
+    const denom = (safeNum_(stats.allZoneDayJobs, 0) > 0)
+      ? safeNum_(stats.allZoneDayJobs, 0)
+      : safeNum_(stats.dayTotal, 0);
     const zoneSharePct = (zJobs > 0 && denom > 0)
       ? Math.min(100, Math.round(zJobs / denom * 100))
       : 0;
-    const zHourJobs = Number((stats.hourZoneSum && stats.hourZoneSum[z.k]) || 0);
-    const hourDenom = Number(stats.hourTotal) || 0;
+    const zHourJobs = safeNum_(stats.hourZoneSum && stats.hourZoneSum[z.k], 0);
+    const hourDenom = safeNum_(stats.hourTotal, 0);
     const zoneHourPct = (zHourJobs > 0 && hourDenom > 0)
       ? Math.min(100, Math.round(zHourJobs / hourDenom * 100))
       : 0;
@@ -3616,13 +3699,13 @@ function load() {
     const hourMap = stats.hourZoneSum || {};
     let maxHourCount = 0;
     for (const z of ZONES) {
-      const c = Number(hourMap[z.k]) || 0;
+      const c = safeNum_(hourMap[z.k], 0);
       if (c > maxHourCount) maxHourCount = c;
     }
 
     const zoneSigParts = [nf, nb, chaseZoneKey || ""];
     for (const z of ZONES) {
-      const hCount = Number(hourMap[z.k]) || 0;
+      const hCount = safeNum_(hourMap[z.k], 0);
       zoneSigParts.push(z.k + ":" + z.f + "/" + z.b + "/" + hourHeatClass(hCount, maxHourCount));
     }
     const nextZoneSig = zoneSigParts.join("|");
@@ -3633,7 +3716,7 @@ function load() {
 
       for (const z of ZONES) {
         if (z.f + z.b === 0) continue;
-        const hCount = Number(hourMap[z.k]) || 0;
+        const hCount = safeNum_(hourMap[z.k], 0);
         const hCls = hourHeatClass(hCount, maxHourCount);
         const cCls = (chaseZoneKey && z.k === chaseZoneKey) ? " latest-chase" : "";
         const canOpenDrawer = z.b > 0;
@@ -3876,34 +3959,23 @@ function findBestCandidate(now) {
 
 function tryBindOrRebindMyId(now, forceRebind = false) {
   if (!myPos) return false;
-  const cand = findBestCandidate(now);
 
   if (myId) {
     const cur = store[myId];
-    if (cur && isTrackcarActive(cur, now)) {
-      const curDist = distM(myPos.lat, myPos.lon, cur.lat, cur.lon);
-      const hist = candidateHistory[myId];
-      let movedApart = false;
-      if (hist && typeof hist.phoneLat === "number" && typeof hist.carLat === "number") {
-        const myMoveM = distM(hist.phoneLat, hist.phoneLon, myPos.lat, myPos.lon);
-        const carMoveM = distM(hist.carLat, hist.carLon, cur.lat, cur.lon);
-        if (myMoveM >= MOVEMENT_CHECK_MIN_MOVE_M && carMoveM < 5 && curDist > SOLO_CONFIRM_RADIUS_M) {
-          movedApart = true;
-        }
-      }
-      if (!movedApart && curDist <= SOLO_CLEAR_M) {
-        if (cand && cand.id === myId) {
-          pairHint = null;
-          resetSoloStreak();
-        }
-        return true;
-      }
-      clearSavedMyId();
-    } else {
-      clearSavedMyId();
+    if (cur && typeof cur.lat === "number" && typeof cur.lon === "number") {
+      candidateHistory[myId] = {
+        phoneLat: myPos.lat,
+        phoneLon: myPos.lon,
+        carLat: cur.lat,
+        carLon: cur.lon,
+        ts: now
+      };
     }
+    pairHint = null;
+    return true;
   }
 
+  const cand = findBestCandidate(now);
   if (cand && cand.nearCount === 1 && cand.score >= CANDIDATE_MIN_SCORE) {
     if (soloStreakId === cand.id) {
       soloStreakCount++;
@@ -3912,14 +3984,12 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
       soloStreakCount = 1;
     }
     if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
-      if (myId !== cand.id) {
-        setMyId(cand.id);
-      }
+      setMyId(cand.id);
       pairHint = null;
       resetSoloStreak();
       return true;
     }
-    pairHint = "กำลังยืนยันเครื่องของคุณ (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
+    pairHint = "กำลังผูก ID เครื่องของคุณ (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
     return false;
   }
 
@@ -3931,9 +4001,9 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
 }
 
 function hintFor(r) {
-  if (r.state === "crowd") return "มีรถจอดใกล้คุณ " + r.n + " คัน ระบบยังแยกไม่ได้ว่าคันไหนของคุณ<br>👉 ขับออกจากกลุ่มแล้วกด «รีเฟรสข้อมูล» (หรือรอ ระบบเช็กให้เอง)";
+  if (r.state === "crowd") return "มีรถจอดใกล้คุณ " + r.n + " คัน ระบบยังแยกไม่ได้ว่าคันไหนของคุณ<br>👉 ดู ID ที่ Traccar Client แล้วผูกที่หน้าล็อกครั้งเดียว";
   if (r.state === "gps") return "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
-  return "ยังหาเครื่องของคุณไม่เจอ ตรวจว่าเปิด Traccar แล้วกด «รีเฟรสข้อมูล»";
+  return "ยังไม่ได้ผูก ID เครื่องของคุณ ตรวจว่าเปิด Traccar แล้วกด «รีเฟรสข้อมูล» หรือใส่ ID จาก Traccar Client";
 }
 
 function autoConfirm(now) {
@@ -3966,25 +4036,15 @@ function unlockView() {
 }
 
 function tryPair() {
-  if (unlocked || !myPos || !gotData) return;
+  if (unlocked || !gotData) return;
   const now = Date.now();
-
   if (myId) {
-    if (isLive(store[myId], now)) unlockView();
-    else setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
+    unlockView();
     return;
   }
-
-  const r = checkSolo(now);
-  if (r.state === "none") {
-    setGateError("Traccar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-    return;
+  if (myPos) {
+    tryBindOrRebindMyId(now, false);
   }
-  if (!hasLiveNear(now)) {
-    setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-    return;
-  }
-  tryBindOrRebindMyId(now, false);
   unlockView();
 }
 
@@ -4045,18 +4105,7 @@ document.getElementById("switchBtn").onclick = () => {
 
       if (pos && typeof pos.lat === "number" && typeof pos.lon === "number") {
         const gpsReliable = (typeof acc === "number" && acc <= SOLO_CONFIRM_ACC_M);
-
-        if (myId) {
-          const cur = store[myId];
-          const curDist = (cur && isTrackcarActive(cur, now))
-            ? distM(pos.lat, pos.lon, cur.lat, cur.lon)
-            : Infinity;
-          if (!cur || !isTrackcarActive(cur, now) || curDist > SOLO_CLEAR_M) {
-            clearSavedMyId();
-          }
-        }
-
-        if (gpsReliable) {
+        if (!myId && gpsReliable) {
           tryBindOrRebindMyId(now, true);
         } else if (!myId) {
           pairHint = "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
@@ -4143,3 +4192,4 @@ startWatch();
 </script>
 </body>
 </html>
+
