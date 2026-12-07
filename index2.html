@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Koh Phangan Drivers Live Map — Full &amp; Driver Widget</title>
+  <title>Koh Phangan Drivers Live Map — Smart Route AI &amp; Full Analytics</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -52,7 +52,7 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
-      max-height: 54vh;
+      max-height: 56vh;
       overflow-y: auto;
       pointer-events: none;
       scrollbar-width: none;
@@ -167,6 +167,51 @@
       color: var(--text-main);
     }
 
+    /* Clean Route AI Card (Minimal for Driver) */
+    .route-ai-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+
+    .route-ai-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--teal);
+      margin-bottom: 2px;
+    }
+
+    .route-ai-dest {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .btn-nav-go {
+      border: none;
+      border-radius: 10px;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 9px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(13, 148, 136, 0.28);
+    }
+
+    .btn-nav-go:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
     /* Driver Widget Block */
     .drv-header {
       display: flex;
@@ -233,40 +278,6 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-
-    .rec-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 6px 9px;
-    }
-
-    .rec-text {
-      font-size: 11.5px;
-      line-height: 1.35;
-      flex: 1;
-    }
-
-    .btn-nav {
-      border: none;
-      border-radius: 8px;
-      background: var(--teal);
-      color: #fff;
-      font-weight: 700;
-      font-size: 11.5px;
-      padding: 6px 10px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .btn-nav:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
     }
 
     /* Rank Row */
@@ -606,6 +617,15 @@
         </select>
       </div>
 
+      <!-- Smart Route AI: Clean destination + map link only -->
+      <div class="route-ai-card">
+        <div>
+          <div class="route-ai-tag">AI นำทางตามพฤติกรรมช่วงเวลานี้</div>
+          <div id="route-ai-dest" class="route-ai-dest">กำลังคำนวณจุดที่เหมาะที่สุด...</div>
+        </div>
+        <button id="btn-nav-go" type="button" class="btn-nav-go" disabled>นำทางไป</button>
+      </div>
+
       <!-- 1. Driver Widget Section -->
       <div id="sec-widget" style="display: flex; flex-direction: column; gap: 7px;">
         <div class="drv-header">
@@ -629,11 +649,6 @@
             <span class="kpi-label">รับงานต่อโซน</span>
             <span id="kpi-seq" class="kpi-val">--</span>
           </div>
-        </div>
-
-        <div class="rec-row">
-          <div id="rec-text" class="rec-text">กำลังประเมินโซนแนะนำ...</div>
-          <button id="btn-nav" type="button" class="btn-nav" disabled>นำทางไป</button>
         </div>
       </div>
 
@@ -715,6 +730,7 @@
     const FIREBASE_DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
     const OFFLINE_MS = 10 * 60 * 1000;
     const ALERT_TTL_MS = 60 * 60 * 1000;
+    const AI_MEMORY_KEY = "koh_driver_ai_weights_v1";
     const BAR_COLORS = ["#2563eb", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#1d4ed8"];
 
     const ZONES = [
@@ -734,7 +750,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     let activeDeviceId = (urlParams.get("id") || localStorage.getItem("koh_drv_id") || "").trim();
     let selectedZoneKey = "all";
-    let viewMode = "both"; // "both" | "widget" | "analytics"
+    let viewMode = "both";
 
     const app = initializeApp({ databaseURL: FIREBASE_DB_URL });
     const db = getDatabase(app);
@@ -764,7 +780,136 @@
     let alertGroups = {};
     let latestAlert = null;
     let groupAlerts = {};
-    let recommendedZone = null;
+    let recommendedRoute = null;
+
+    // --- Self-Tuning Route AI Helpers ---
+    function loadAiMemory_() {
+      try { return JSON.parse(localStorage.getItem(AI_MEMORY_KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function saveAiMemory_(mem) {
+      try { localStorage.setItem(AI_MEMORY_KEY, JSON.stringify(mem)); } catch (e) {}
+    }
+    function getAdjacentHours_(hhStr) {
+      const h = Number(hhStr) || 0;
+      return {
+        current: hhStr,
+        prev: String((h + 23) % 24).padStart(2, "0"),
+        next: String((h + 1) % 24).padStart(2, "0")
+      };
+    }
+
+    function learnFromDriverOutcome_(deviceId, drv, nowMs) {
+      if (!deviceId || !drv) return;
+      const mem = loadAiMemory_();
+      const devMem = mem[deviceId] || {
+        lastSuggested: null,
+        zoneHourBias: {},
+        zoneTotalBias: {}
+      };
+      const prevJobs = typeof devMem.lastSeenJobs === "number" ? devMem.lastSeenJobs : (drv.jobs || 0);
+      const curJobs = typeof drv.jobs === "number" ? drv.jobs : 0;
+      const sug = devMem.lastSuggested;
+
+      if (sug && sug.zoneKey && !sug.learnedWin) {
+        const hr = sug.hour || currentHourKey(nowMs);
+        devMem.zoneHourBias[hr] = devMem.zoneHourBias[hr] || {};
+        devMem.zoneTotalBias[sug.zoneKey] = devMem.zoneTotalBias[sug.zoneKey] || 0;
+
+        if (curJobs > prevJobs) {
+          devMem.zoneHourBias[hr][sug.zoneKey] = Math.min(25, (devMem.zoneHourBias[hr][sug.zoneKey] || 0) + 4);
+          devMem.zoneTotalBias[sug.zoneKey] = Math.min(15, devMem.zoneTotalBias[sug.zoneKey] + 1.5);
+          sug.learnedWin = true;
+        } else if (nowMs - (sug.atTs || nowMs) > 25 * 60 * 1000) {
+          devMem.zoneHourBias[hr][sug.zoneKey] = Math.max(-20, (devMem.zoneHourBias[hr][sug.zoneKey] || 0) - 3);
+          devMem.zoneTotalBias[sug.zoneKey] = Math.max(-12, devMem.zoneTotalBias[sug.zoneKey] - 1);
+          sug.learnedWin = true;
+        }
+      }
+      devMem.lastSeenJobs = curJobs;
+      mem[deviceId] = devMem;
+      saveAiMemory_(mem);
+    }
+
+    function computeSmartRoute_(deviceId, drv, zStats, totalOnlineJobsHour, nowMs) {
+      if (!drv) return null;
+      const lat = typeof drv.lat === "number" ? drv.lat : drv.lastLat;
+      const lon = typeof drv.lon === "number" ? drv.lon : drv.lastLon;
+      if (typeof lat !== "number" || typeof lon !== "number") return null;
+
+      const hhNow = currentHourKey(nowMs);
+      const { current, prev, next } = getAdjacentHours_(hhNow);
+      const mem = loadAiMemory_();
+      const devMem = (deviceId && mem[deviceId]) || { zoneHourBias: {}, zoneTotalBias: {}, lastSuggested: null };
+
+      const idleMs = drv.status === "free" && typeof drv.statusSinceTs === "number"
+        ? Math.max(0, nowMs - drv.statusSinceTs) : 0;
+      const longIdle = idleMs >= 45 * 60 * 1000;
+      const quietPeriod = totalOnlineJobsHour <= 2;
+
+      const freePenaltyWeight = quietPeriod ? 5 : 12;
+      const distWeight = longIdle ? 5 : 9;
+
+      let best = null;
+      let bestScore = -Infinity;
+
+      for (const z of ZONES) {
+        const lp = z.labelPoint || z.points[0];
+        const distKm = haversineKm(lat, lon, lp[0], lp[1]);
+        if (distKm === null) continue;
+
+        const st = zStats[z.k];
+        const myHourJobs = (drv.hz?.[current]?.[z.k] || 0) + 0.5 * ((drv.hz?.[prev]?.[z.k] || 0) + (drv.hz?.[next]?.[z.k] || 0));
+        const myDayJobs = drv.jz?.[z.k] || 0;
+        const learnedHour = devMem.zoneHourBias?.[current]?.[z.k] || 0;
+        const learnedTotal = devMem.zoneTotalBias?.[z.k] || 0;
+
+        let seqBonus = 0;
+        const seqMs = st.latestGapMs?.gapMs ?? st.bestGapMs;
+        if (typeof seqMs === "number" && seqMs > 0) {
+          const mins = seqMs / 60000;
+          if (mins <= 10) seqBonus = 6;
+          else if (mins <= 20) seqBonus = 2;
+        }
+
+        const score =
+          (st.hourJobs * 9) +
+          (myHourJobs * 7) +
+          (Math.min(myDayJobs, 12) * 1.4) +
+          seqBonus +
+          learnedHour +
+          learnedTotal -
+          (st.free * freePenaltyWeight) -
+          (distKm * distWeight);
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = {
+            zoneKey: z.k,
+            zoneName: z.name,
+            lat: lp[0],
+            lon: lp[1],
+            distKm,
+            seqMs: seqMs || null,
+            mapUrl: `https://www.google.com/maps/dir/?api=1&destination=${lp[0]},${lp[1]}&travelmode=driving`
+          };
+        }
+      }
+
+      if (best && deviceId) {
+        const prevSug = devMem.lastSuggested;
+        const isSameZone = prevSug && prevSug.zoneKey === best.zoneKey && prevSug.hour === current;
+        devMem.lastSuggested = {
+          zoneKey: best.zoneKey,
+          hour: current,
+          atTs: isSameZone ? prevSug.atTs : nowMs,
+          learnedWin: isSameZone ? prevSug.learnedWin : false
+        };
+        mem[deviceId] = devMem;
+        saveAiMemory_(mem);
+      }
+
+      return best;
+    }
 
     function haversineKm(lat1, lon1, lat2, lon2) {
       if ([lat1, lon1, lat2, lon2].some(v => typeof v !== "number" || Number.isNaN(v))) return null;
@@ -920,6 +1065,7 @@
       const hourTotals = {};
       let totalFree = 0;
       let totalBusy = 0;
+      let totalOnlineJobsHour = 0;
       const onlineIds = [];
 
       for (const [id, drv] of Object.entries(allDrivers || {})) {
@@ -945,6 +1091,7 @@
               }
               if (hrKey === hhNow && zStats[zk]) {
                 zStats[zk].hourJobs += cnt;
+                totalOnlineJobsHour += cnt;
               }
             }
           }
@@ -998,6 +1145,10 @@
         activeDeviceId = onlineIds[0];
       }
 
+      if (activeDeviceId && allDrivers[activeDeviceId]) {
+        learnFromDriverOutcome_(activeDeviceId, allDrivers[activeDeviceId], now);
+      }
+
       document.getElementById("total-free").textContent = String(totalFree);
       document.getElementById("total-busy").textContent = String(totalBusy);
       document.getElementById("now-chip").textContent = `ช่วงนี้ ${hhNow}.00`;
@@ -1017,7 +1168,6 @@
         }
       });
 
-      // Rank Grid (Top 1, Top 2, Top 3, Min)
       const sortedZones = Object.values(zStats).sort((a, b) => b.dayJobs - a.dayJobs);
       const top1 = sortedZones[0] || { dayJobs: 0, zone: { name: "-" } };
       const top2 = sortedZones[1] || { dayJobs: 0, zone: { name: "-" } };
@@ -1040,7 +1190,6 @@
         });
       });
 
-      // Hourly Breakdown
       const totalJobs = Object.values(hourTotals).reduce((s, n) => s + n, 0);
       const scopeLabel = selectedZoneKey === "all" ? "" : ` (${ZONES.find(z => z.k === selectedZoneKey)?.name || selectedZoneKey})`;
       document.getElementById("hourly-title").textContent = `สัดส่วนงานตามช่วงเวลา${scopeLabel} (รวม ${totalJobs} งาน)`;
@@ -1078,11 +1227,11 @@
       }
 
       renderClock(hourTotals, totalJobs, now);
-      renderDriverWidget(now, zStats);
+      renderDriverWidget(now, zStats, totalOnlineJobsHour);
       renderAlertBanner(now);
     }
 
-    function renderDriverWidget(now, zStats) {
+    function renderDriverWidget(now, zStats, totalOnlineJobsHour) {
       const drv = activeDeviceId ? allDrivers[activeDeviceId] : null;
       const badge = document.getElementById("drv-badge");
       const durEl = document.getElementById("drv-duration");
@@ -1090,8 +1239,8 @@
       const jobsEl = document.getElementById("kpi-jobs");
       const lastJobEl = document.getElementById("kpi-last-job");
       const seqEl = document.getElementById("kpi-seq");
-      const recEl = document.getElementById("rec-text");
-      const navBtn = document.getElementById("btn-nav");
+      const routeDestEl = document.getElementById("route-ai-dest");
+      const navBtn = document.getElementById("btn-nav-go");
 
       if (!drv) {
         badge.textContent = "รอข้อมูล";
@@ -1101,9 +1250,9 @@
         jobsEl.textContent = "0 งาน";
         lastJobEl.textContent = "--";
         seqEl.textContent = "--";
-        recEl.textContent = "ยังไม่มีข้อมูลพิกัดสดในระบบ";
+        routeDestEl.textContent = "กำลังรอพิกัดอุปกรณ์...";
         navBtn.disabled = true;
-        recommendedZone = null;
+        recommendedRoute = null;
         return;
       }
 
@@ -1130,31 +1279,16 @@
       jobsEl.textContent = `${typeof drv.jobs === "number" ? drv.jobs : 0} งาน`;
       lastJobEl.textContent = typeof drv.lastJobTs === "number" ? `${formatDur(Math.max(0, now - drv.lastJobTs))}ก่อน` : "ยังไม่มี";
 
-      const lat = typeof drv.lat === "number" ? drv.lat : drv.lastLat;
-      const lon = typeof drv.lon === "number" ? drv.lon : drv.lastLon;
+      const pick = computeSmartRoute_(activeDeviceId, drv, zStats, totalOnlineJobsHour, now);
+      recommendedRoute = pick;
 
-      let bestScore = -Infinity;
-      let bestPick = null;
-      for (const z of ZONES) {
-        const st = zStats[z.k];
-        const lp = z.labelPoint || z.points[0];
-        const distKm = haversineKm(lat, lon, lp[0], lp[1]);
-        const score = (st.hourJobs * 8) - (st.free * 15) - ((distKm || 0) * 6);
-        if (score > bestScore) {
-          bestScore = score;
-          bestPick = { zone: z, lp, distKm, free: st.free, hourJobs: st.hourJobs, latestGapMs: st.latestGapMs?.gapMs ?? st.bestGapMs ?? null };
-        }
-      }
-
-      recommendedZone = bestPick;
-      if (bestPick) {
-        seqEl.textContent = bestPick.latestGapMs ? formatDur(bestPick.latestGapMs) : "--";
-        const dTxt = bestPick.distKm !== null ? ` (~${bestPick.distKm.toFixed(1)} กม.)` : "";
-        recEl.innerHTML = `แนะนำ: <strong>${bestPick.zone.name}</strong>${dTxt} · ว่าง ${bestPick.free} · ชม.นี้ ${bestPick.hourJobs} งาน`;
+      if (pick) {
+        seqEl.textContent = pick.seqMs ? formatDur(pick.seqMs) : "--";
+        routeDestEl.textContent = `ไปโซน${pick.zoneName} (~${pick.distKm.toFixed(1)} กม.)`;
         navBtn.disabled = false;
       } else {
         seqEl.textContent = "--";
-        recEl.textContent = "ยังไม่มีคำแนะนำโซน";
+        routeDestEl.textContent = "กำลังประเมินเส้นทาง...";
         navBtn.disabled = true;
       }
     }
@@ -1189,11 +1323,9 @@
 
     document.getElementById("btn-refresh").addEventListener("click", renderAll);
 
-    document.getElementById("btn-nav").addEventListener("click", () => {
-      if (!recommendedZone) return;
-      const [tLat, tLon] = recommendedZone.lp;
-      const url = `https://www.google.com/maps/dir/?api=1&destination=${tLat},${tLon}&travelmode=driving`;
-      window.open(url, "_blank", "noopener,noreferrer");
+    document.getElementById("btn-nav-go").addEventListener("click", () => {
+      if (!recommendedRoute || !recommendedRoute.mapUrl) return;
+      window.open(recommendedRoute.mapUrl, "_blank", "noopener,noreferrer");
     });
 
     // Alert modal
