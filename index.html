@@ -312,6 +312,12 @@
     font-weight:800;
     color:rgba(15,23,42,.74);
   }
+  .hud-slotbar-note{
+    font-size:9.5px;
+    font-weight:700;
+    color:rgba(51,65,85,.72);
+    line-height:1.25;
+  }
   .hud-slotbar-livepill{
     display:inline-flex;
     align-items:center;
@@ -323,6 +329,7 @@
     color:#065f46;
     background:rgba(167,243,208,.75);
     border:1px solid rgba(16,185,129,.4);
+    white-space:nowrap;
   }
   .hud-slotbar-dot{
     width:6px;
@@ -1103,14 +1110,14 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
   });
 
   const titleText = filterZoneKey
-    ? `สัดส่วนงานตามช่วงเวลา (${zoneNameByKey(filterZoneKey)})`
-    : `สัดส่วนงานตามช่วงเวลา (รวม ${grandTotal} งาน)`;
+    ? `สัดส่วนงานรายชั่วโมง (${zoneNameByKey(filterZoneKey)} · รวม ${grandTotal} งาน)`
+    : `สัดส่วนงานรายชั่วโมง (รวม ${grandTotal} งาน)`;
 
   if (!orderedHours.length || grandTotal <= 0) {
     return (
       `<div class="hud-slotbar-wrap">` +
-        `<div class="hud-slotbar-head"><span>${titleText}</span><span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>LIVE ${currentHh}:00</span></div>` +
-        `<div class="hud-possession-bar"><div class="hud-poss-empty">รอข้อมูลงานรายชั่วโมงวันนี้</div></div>` +
+        `<div class="hud-slotbar-head"><span>${titleText}</span><span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ชั่วโมงนี้ ${currentHh}.00</span></div>` +
+        `<div class="hud-possession-bar"><div class="hud-poss-empty">ยังไม่มีงานของวันนี้ในกราฟ</div></div>` +
       `</div>`
     );
   }
@@ -1137,7 +1144,7 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     const pct = Math.max(1, Math.round((otherSum / grandTotal) * 100));
     rawSegs.push({
       key: "other",
-      label: "อื่นๆ",
+      label: "ชั่วโมงรองลงมา",
       cnt: otherSum,
       pct,
       ratio: otherSum / grandTotal,
@@ -1175,14 +1182,19 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     );
   }).join("");
 
+  const noteText = otherSum > 0
+    ? "% คือสัดส่วนงานเทียบกับงานรวมวันนี้ · ชั่วโมงรองลงมา = รวมชั่วโมงถัดจาก 5 อันดับแรก"
+    : "% คือสัดส่วนงานเทียบกับงานรวมวันนี้ (กรอบเขียว = ชั่วโมงปัจจุบัน)";
+
   return (
     `<div class="hud-slotbar-wrap">` +
       `<div class="hud-slotbar-head">` +
         `<span>${titleText}</span>` +
-        `<span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ช่วงนี้ ${currentHh}.00</span>` +
+        `<span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ชั่วโมงนี้ ${currentHh}.00</span>` +
       `</div>` +
       `<div class="hud-possession-bar">${barSegsHtml}</div>` +
       `<div class="hud-slotbar-legend">${legendHtml}</div>` +
+      `<div class="hud-slotbar-note">${noteText}</div>` +
     `</div>`
   );
 }
@@ -1291,7 +1303,7 @@ function applyUiMinimizedState(animate = false) {
 function fitMapAwayFromInfo(animate = false) {
   if (isUiMinimized) {
     map.fitBounds(ISLAND_BOUNDS, {
-      paddingTopLeft: [16, 155],
+      paddingTopLeft: [16, 175],
       paddingBottomRight: [16, 48],
       animate: animate
     });
