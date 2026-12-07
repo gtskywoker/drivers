@@ -222,6 +222,109 @@
     border-color:#5eead4;
   }
 
+  #miniHudClock{
+    display:none;
+    position:absolute;
+    z-index:950;
+    top:62px;
+    left:12px;
+    right:34px;
+    max-width:440px;
+    padding:8px 13px;
+    border-radius:18px;
+    background:rgba(255,255,255,.38);
+    border:1px solid rgba(15,23,42,.14);
+    backdrop-filter:blur(2px);
+    -webkit-backdrop-filter:blur(2px);
+    box-shadow:0 3px 12px rgba(15,23,42,.09);
+    color:rgba(15,23,42,.76);
+    user-select:none;
+    cursor:pointer;
+    pointer-events:auto;
+    transition:transform .2s ease, background-color .2s ease;
+  }
+  body.ui-minimized.is-unlocked #miniHudClock{
+    display:block;
+  }
+  #miniHudClock:active{
+    transform:scale(.985);
+    background:rgba(255,255,255,.54);
+  }
+  .hud-page-stats{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .hud-stat-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .hud-stat-row + .hud-stat-row{
+    padding-top:4px;
+    border-top:1px dashed rgba(15,23,42,.14);
+  }
+  .hud-stat-label{
+    font-size:12.5px;
+    font-weight:800;
+    color:rgba(15,23,42,.68);
+    line-height:1.25;
+  }
+  .hud-stat-sub{
+    font-size:11px;
+    font-weight:700;
+    color:rgba(30,41,59,.62);
+    line-height:1.2;
+  }
+  .hud-stat-nums{
+    font-size:32px;
+    font-weight:900;
+    line-height:1;
+    letter-spacing:-1px;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+    text-shadow:0 1px 0 rgba(255,255,255,.7);
+  }
+  .hud-num-me{color:rgba(6,95,70,.78)}
+  .hud-num-sep{color:rgba(15,23,42,.38);font-size:24px;margin:0 3px}
+  .hud-num-other{color:rgba(154,52,18,.78)}
+
+  .hud-page-clock{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    padding:2px 4px;
+  }
+  .analog-clock-svg{
+    width:92px;
+    height:92px;
+    flex-shrink:0;
+    filter:drop-shadow(0 1px 2px rgba(15,23,42,.18));
+  }
+  .clock-digital-info{
+    flex:1;
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .clock-digital-time{
+    font-size:34px;
+    font-weight:900;
+    line-height:1.05;
+    letter-spacing:-0.8px;
+    font-variant-numeric:tabular-nums;
+    color:rgba(15,23,42,.74);
+    text-shadow:0 1px 0 rgba(255,255,255,.7);
+  }
+  .clock-digital-sub{
+    font-size:12px;
+    font-weight:700;
+    color:rgba(30,41,59,.66);
+  }
+
   #alertBanner{
     display:none;
     position:fixed;
@@ -599,6 +702,8 @@
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 
+<div id="miniHudClock" role="button" tabindex="0" aria-label="แตะเพื่อสลับหน้าจอสถิติและนาฬิกาเข็ม"></div>
+
 <button id="miniDockBtn" type="button" aria-label="ย่อหรือขยายแผงข้อมูล">ย่อจอ</button>
 
 <button id="alertFab" type="button" aria-label="แจ้งเตือนคนขับ">
@@ -729,6 +834,7 @@ const MAX_GROUPS_PER_OWNER = 15;
 const ALERT_TTL_MS = 10 * 60 * 1000;
 const ALERT_REMIND_MS = 12 * 1000;
 const LOOP_INTERVAL_MS = 3000;
+const CLOCK_TICK_MS = 1000;
 const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
 const MIN_SEQ_GAP_MS = 30 * 1000;
 
@@ -756,6 +862,137 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 let isUiMinimized = false;
 try { isUiMinimized = localStorage.getItem(MINIMIZED_KEY) === "1"; } catch (e) {}
 
+let miniHudPage = 0; // 0 = หน้าจอ 1 (งานเรา vs สูงสุดวันนี้ & ในโซน), 1 = หน้าจอ 2 (นาฬิกาเข็ม analog)
+let miniHudClockTimer = null;
+
+function buildAnalogClockSvg(nowMs) {
+  const bkkDate = new Date(nowMs + 7 * 3600 * 1000);
+  const hours12 = bkkDate.getUTCHours() % 12;
+  const mins = bkkDate.getUTCMinutes();
+  const secs = bkkDate.getUTCSeconds();
+
+  const secDeg = secs * 6;
+  const minDeg = mins * 6 + secs * 0.1;
+  const hourDeg = hours12 * 30 + mins * 0.5 + secs * (0.5 / 60);
+
+  const ticks = [];
+  for (let i = 0; i < 12; i++) {
+    const ang = (i * 30) * Math.PI / 180;
+    const isMajor = i % 3 === 0;
+    const rOuter = 42;
+    const rInner = isMajor ? 34 : 37.5;
+    const x1 = (50 + rInner * Math.sin(ang)).toFixed(2);
+    const y1 = (50 - rInner * Math.cos(ang)).toFixed(2);
+    const x2 = (50 + rOuter * Math.sin(ang)).toFixed(2);
+    const y2 = (50 - rOuter * Math.cos(ang)).toFixed(2);
+    ticks.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(15,23,42,${isMajor ? "0.72" : "0.38"})" stroke-width="${isMajor ? "2.4" : "1.3"}" stroke-linecap="round"/>`);
+  }
+
+  return (
+    `<svg class="analog-clock-svg" viewBox="0 0 100 100" aria-hidden="true">` +
+      `<circle cx="50" cy="50" r="46" fill="rgba(255,255,255,0.45)" stroke="rgba(15,23,42,0.55)" stroke-width="2.4"/>` +
+      ticks.join("") +
+      `<line x1="50" y1="50" x2="50" y2="25" stroke="rgba(15,23,42,0.82)" stroke-width="3.6" stroke-linecap="round" transform="rotate(${hourDeg.toFixed(2)} 50 50)"/>` +
+      `<line x1="50" y1="50" x2="50" y2="15" stroke="rgba(15,23,42,0.74)" stroke-width="2.4" stroke-linecap="round" transform="rotate(${minDeg.toFixed(2)} 50 50)"/>` +
+      `<line x1="50" y1="56" x2="50" y2="12" stroke="rgba(220,38,38,0.82)" stroke-width="1.4" stroke-linecap="round" transform="rotate(${secDeg.toFixed(2)} 50 50)"/>` +
+      `<circle cx="50" cy="50" r="3.4" fill="rgba(15,23,42,0.88)"/>` +
+    `</svg>`
+  );
+}
+
+function getZoneOtherMaxJobs(zoneKey, activeDay) {
+  if (!zoneKey) return 0;
+  let maxOther = 0;
+  for (const id in store) {
+    if (myId && id === myId) continue;
+    const d = store[id];
+    if (!d || d.jobsDay !== activeDay) continue;
+    const c = (d.jz && typeof d.jz === "object") ? (Number(d.jz[zoneKey]) || 0) : 0;
+    if (c > maxOther) maxOther = c;
+  }
+  return maxOther;
+}
+
+function renderMiniHudClock(nowMs = Date.now()) {
+  const hudEl = document.getElementById("miniHudClock");
+  if (!hudEl) return;
+  if (!unlocked || !isUiMinimized) return;
+
+  if (miniHudPage === 0) {
+    const activeDay = stats.today || bkkParts(nowMs).day;
+    const curDriver = myId ? store[myId] : null;
+    const isToday = !!(curDriver && curDriver.jobsDay === activeDay);
+    const myTodayJobs = isToday ? (Number(curDriver.jobs) || 0) : 0;
+    const topTodayJobs = Number(stats.maxTotal) || 0;
+
+    const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
+    const myZoneJobs = (z && isToday && curDriver && curDriver.jz) ? (Number(curDriver.jz[z.k]) || 0) : 0;
+    const otherZoneJobs = z ? getZoneOtherMaxJobs(z.k, activeDay) : 0;
+    const zoneLabel = z ? ("โซน" + z.name) : "นอกโซน";
+
+    hudEl.innerHTML =
+      `<div class="hud-page-stats">` +
+        `<div class="hud-stat-row">` +
+          `<div>` +
+            `<div class="hud-stat-label">งานเรา vs สูงสุดวันนี้</div>` +
+            `<div class="hud-stat-sub">แตะสลับดูนาฬิกาเข็ม</div>` +
+          `</div>` +
+          `<div class="hud-stat-nums">` +
+            `<span class="hud-num-me">${myTodayJobs}</span>` +
+            `<span class="hud-num-sep">/</span>` +
+            `<span class="hud-num-other">${topTodayJobs}</span>` +
+          `</div>` +
+        `</div>` +
+        `<div class="hud-stat-row">` +
+          `<div>` +
+            `<div class="hud-stat-label">งานเรา vs คนอื่น (${zoneLabel})</div>` +
+            `<div class="hud-stat-sub">เฉพาะในโซนวันนี้</div>` +
+          `</div>` +
+          `<div class="hud-stat-nums">` +
+            `<span class="hud-num-me">${myZoneJobs}</span>` +
+            `<span class="hud-num-sep">/</span>` +
+            `<span class="hud-num-other">${otherZoneJobs}</span>` +
+          `</div>` +
+        `</div>` +
+      `</div>`;
+  } else {
+    const bkkDate = new Date(nowMs + 7 * 3600 * 1000);
+    const hh = String(bkkDate.getUTCHours()).padStart(2, "0");
+    const mm = String(bkkDate.getUTCMinutes()).padStart(2, "0");
+    const ss = String(bkkDate.getUTCSeconds()).padStart(2, "0");
+
+    hudEl.innerHTML =
+      `<div class="hud-page-clock">` +
+        buildAnalogClockSvg(nowMs) +
+        `<div class="clock-digital-info">` +
+          `<div class="clock-digital-time">${hh}:${mm}:${ss}</div>` +
+          `<div class="clock-digital-sub">นาฬิกาเข็ม · แตะสลับดูงาน</div>` +
+        `</div>` +
+      `</div>`;
+  }
+}
+
+function stopMiniHudClockTimer() {
+  if (miniHudClockTimer) {
+    clearInterval(miniHudClockTimer);
+    miniHudClockTimer = null;
+  }
+}
+
+function startMiniHudClockTimer() {
+  stopMiniHudClockTimer();
+  if (!unlocked || !isUiMinimized) return;
+  computeStats(Date.now());
+  renderMiniHudClock(Date.now());
+  miniHudClockTimer = setInterval(() => {
+    if (!unlocked || !isUiMinimized) {
+      stopMiniHudClockTimer();
+      return;
+    }
+    renderMiniHudClock(Date.now());
+  }, CLOCK_TICK_MS);
+}
+
 function applyUiMinimizedState(animate = false) {
   document.body.classList.toggle("ui-minimized", isUiMinimized);
   const dockBtn = document.getElementById("miniDockBtn");
@@ -766,8 +1003,10 @@ function applyUiMinimizedState(animate = false) {
   if (isUiMinimized) {
     activeDrawerZoneKey = null;
     renderBusyDrawer();
-  } else if (unlocked) {
-    renderMine();
+    startMiniHudClockTimer();
+  } else {
+    stopMiniHudClockTimer();
+    if (unlocked) renderMine();
   }
   fitMapAwayFromInfo(animate);
 }
@@ -775,7 +1014,7 @@ function applyUiMinimizedState(animate = false) {
 function fitMapAwayFromInfo(animate = false) {
   if (isUiMinimized) {
     map.fitBounds(ISLAND_BOUNDS, {
-      paddingTopLeft: [16, 68],
+      paddingTopLeft: [16, 175],
       paddingBottomRight: [16, 48],
       animate: animate
     });
@@ -1411,6 +1650,12 @@ document.getElementById("miniDockBtn").onclick = () => {
   isUiMinimized = !isUiMinimized;
   try { localStorage.setItem(MINIMIZED_KEY, isUiMinimized ? "1" : "0"); } catch (e) {}
   applyUiMinimizedState(true);
+};
+
+document.getElementById("miniHudClock").onclick = () => {
+  playButtonSound("alert");
+  miniHudPage = (miniHudPage + 1) % 2;
+  renderMiniHudClock(Date.now());
 };
 
 function resetSoloStreak() {
@@ -2197,10 +2442,12 @@ document.addEventListener("visibilitychange", () => {
         if (hasActiveUnackedAlert()) playAlertChime(true);
       });
       renderMine();
+      renderMiniHudClock(Date.now());
       renderAlertBanner();
       load();
     }
   } else {
+    stopMiniHudClockTimer();
     disconnect();
   }
 });
@@ -2209,6 +2456,7 @@ window.addEventListener("focus", () => {
   if (unlocked) {
     if (hasActiveUnackedAlert()) playAlertChime(true);
     renderMine();
+    renderMiniHudClock(Date.now());
     renderAlertBanner();
   }
 });
@@ -2602,6 +2850,8 @@ function renderMine() {
 function lockToGate(msg) {
   const wasUnlocked = unlocked;
   unlocked = false;
+  document.body.classList.remove("is-unlocked");
+  stopMiniHudClockTimer();
   if (wasUnlocked) kickedFromMap = true;
   staleSince = 0;
   activeDrawerZoneKey = null;
@@ -2747,6 +2997,7 @@ function load() {
       fitMapAwayFromInfo(false);
     }
     renderMine();
+    renderMiniHudClock(now);
     renderAlertBanner();
     st.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH");
   } catch (e) {
@@ -2762,6 +3013,7 @@ setInterval(() => {
   }
   if (unlocked) {
     renderMine();
+    renderMiniHudClock(Date.now());
     renderAlertBanner();
   }
   load();
@@ -3022,6 +3274,7 @@ function unlockView() {
     gateRetryTimer = null;
   }
   unlocked = true;
+  document.body.classList.add("is-unlocked");
   kickedFromMap = false;
   staleSince = 0;
   document.getElementById("gate").style.display = "none";
