@@ -230,14 +230,14 @@
     left:12px;
     right:34px;
     max-width:440px;
-    padding:8px 13px;
+    padding:8px 12px;
     border-radius:18px;
-    background:rgba(255,255,255,.38);
-    border:1px solid rgba(15,23,42,.14);
-    backdrop-filter:blur(2px);
-    -webkit-backdrop-filter:blur(2px);
-    box-shadow:0 3px 12px rgba(15,23,42,.09);
-    color:rgba(15,23,42,.76);
+    background:rgba(255,255,255,.46);
+    border:1px solid rgba(15,23,42,.15);
+    backdrop-filter:blur(3px);
+    -webkit-backdrop-filter:blur(3px);
+    box-shadow:0 3px 12px rgba(15,23,42,.11);
+    color:rgba(15,23,42,.82);
     user-select:none;
     cursor:pointer;
     pointer-events:auto;
@@ -248,12 +248,12 @@
   }
   #miniHudClock:active{
     transform:scale(.985);
-    background:rgba(255,255,255,.54);
+    background:rgba(255,255,255,.62);
   }
   .hud-page-stats{
     display:flex;
     flex-direction:column;
-    gap:4px;
+    gap:5px;
   }
   .hud-stat-row{
     display:flex;
@@ -262,67 +262,220 @@
     gap:10px;
   }
   .hud-stat-row + .hud-stat-row{
-    padding-top:4px;
+    padding-top:5px;
     border-top:1px dashed rgba(15,23,42,.14);
   }
   .hud-stat-label{
-    font-size:12.5px;
+    font-size:12px;
     font-weight:800;
-    color:rgba(15,23,42,.68);
-    line-height:1.25;
+    color:rgba(15,23,42,.72);
+    line-height:1.22;
   }
   .hud-stat-sub{
-    font-size:11px;
+    font-size:10.5px;
     font-weight:700;
-    color:rgba(30,41,59,.62);
+    color:rgba(30,41,59,.64);
     line-height:1.2;
   }
   .hud-trophy-badge{
     display:inline-flex;
     align-items:center;
     gap:4px;
-    font-size:11.5px;
+    font-size:11px;
     font-weight:800;
     border-radius:999px;
     padding:1px 7px;
     margin-top:2px;
   }
   .hud-trophy-badge.rank-1{
-    color:rgba(146,64,14,.90);
-    background:rgba(254,243,199,.74);
-    border:1px solid rgba(217,119,6,.34);
+    color:rgba(146,64,14,.92);
+    background:rgba(254,243,199,.78);
+    border:1px solid rgba(217,119,6,.36);
   }
   .hud-trophy-badge.rank-2{
-    color:rgba(51,65,85,.90);
-    background:rgba(241,245,249,.78);
-    border:1px solid rgba(100,116,139,.34);
+    color:rgba(51,65,85,.92);
+    background:rgba(241,245,249,.82);
+    border:1px solid rgba(100,116,139,.36);
   }
   .hud-trophy-badge.rank-3{
-    color:rgba(124,45,18,.90);
-    background:rgba(255,237,213,.76);
-    border:1px solid rgba(194,65,12,.32);
+    color:rgba(124,45,18,.92);
+    background:rgba(255,237,213,.80);
+    border:1px solid rgba(194,65,12,.34);
   }
   .hud-stat-nums{
-    font-size:30px;
+    font-size:26px;
     font-weight:900;
     line-height:1;
     letter-spacing:-0.8px;
     font-variant-numeric:tabular-nums;
     white-space:nowrap;
-    text-shadow:0 1px 0 rgba(255,255,255,.7);
+    text-shadow:0 1px 0 rgba(255,255,255,.72);
     display:inline-flex;
     align-items:center;
   }
-  .hud-num-me{color:rgba(6,95,70,.80)}
-  .hud-num-champ{color:rgba(146,64,14,.90)}
-  .hud-num-silver{color:rgba(51,65,85,.88)}
-  .hud-num-bronze{color:rgba(154,52,18,.88)}
-  .hud-num-sep{color:rgba(15,23,42,.38);font-size:22px;margin:0 4px}
-  .hud-num-other{color:rgba(154,52,18,.80)}
+  .hud-num-me{color:rgba(6,95,70,.85)}
+  .hud-num-champ{color:rgba(146,64,14,.92)}
+  .hud-num-silver{color:rgba(51,65,85,.90)}
+  .hud-num-bronze{color:rgba(154,52,18,.90)}
+  .hud-num-sep{color:rgba(15,23,42,.38);font-size:20px;margin:0 4px}
+  .hud-num-other{color:rgba(154,52,18,.84)}
   .hud-medal-inline{
-    font-size:22px;
+    font-size:20px;
     line-height:1;
     margin-right:3px;
+  }
+
+  /* บรรทัดที่ 3: อันดับ 1, 2, 3 และน้อยที่สุด */
+  .hud-rank-strip{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:5px;
+    padding-top:5px;
+    border-top:1px dashed rgba(15,23,42,.15);
+  }
+  .hud-rank-cell{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:3px 4px;
+    border-radius:9px;
+    background:rgba(255,255,255,.52);
+    border:1px solid rgba(15,23,42,.10);
+    line-height:1.15;
+    transition:transform .2s ease, background-color .25s ease, border-color .25s ease;
+  }
+  .hud-rank-cell.is-me-hit{
+    background:rgba(16,185,129,.22);
+    border-color:rgba(5,150,105,.55);
+    box-shadow:0 0 0 1px rgba(5,150,105,.25);
+  }
+  .hud-rank-tag{
+    font-size:10px;
+    font-weight:800;
+    color:rgba(30,41,59,.72);
+    white-space:nowrap;
+  }
+  .hud-rank-val{
+    font-size:15px;
+    font-weight:900;
+    font-variant-numeric:tabular-nums;
+    margin-top:1px;
+    color:rgba(15,23,42,.88);
+  }
+  .hud-rank-cell.r1 .hud-rank-val{color:rgba(146,64,14,.95)}
+  .hud-rank-cell.r2 .hud-rank-val{color:rgba(51,65,85,.95)}
+  .hud-rank-cell.r3 .hud-rank-val{color:rgba(154,52,18,.95)}
+  .hud-rank-cell.rlow .hud-rank-val{color:rgba(30,64,175,.90)}
+
+  /* บรรทัดที่ 4: แถบ % อัตรางานในแต่ละช่วงเวลา (อ่อนไปเข้ม แบบครองบอล + เปลี่ยนสี realtime) */
+  .hud-slotbar-wrap{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    padding-top:5px;
+    border-top:1px dashed rgba(15,23,42,.15);
+  }
+  .hud-slotbar-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    font-size:10.5px;
+    font-weight:800;
+    color:rgba(15,23,42,.74);
+  }
+  .hud-slotbar-livepill{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:1px 6px;
+    border-radius:999px;
+    font-size:10px;
+    font-weight:800;
+    color:#065f46;
+    background:rgba(167,243,208,.75);
+    border:1px solid rgba(16,185,129,.4);
+  }
+  .hud-slotbar-dot{
+    width:6px;
+    height:6px;
+    border-radius:999px;
+    background:#10b981;
+    animation:livePulseDot 1.3s ease-in-out infinite;
+  }
+  @keyframes livePulseDot{
+    0%,100%{opacity:1;transform:scale(1)}
+    50%{opacity:.45;transform:scale(.75)}
+  }
+  .hud-possession-bar{
+    display:flex;
+    align-items:stretch;
+    width:100%;
+    height:22px;
+    border-radius:999px;
+    overflow:hidden;
+    background:rgba(226,232,240,.65);
+    border:1px solid rgba(15,23,42,.16);
+    box-shadow:inset 0 1px 2px rgba(15,23,42,.08);
+  }
+  .hud-poss-seg{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
+    height:100%;
+    font-size:10px;
+    font-weight:900;
+    font-variant-numeric:tabular-nums;
+    color:#ffffff;
+    text-shadow:0 1px 2px rgba(15,23,42,.45);
+    transition:width .45s cubic-bezier(.22,1,.36,1), background .45s ease, box-shadow .3s ease;
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  .hud-poss-seg.is-current-slot{
+    box-shadow:inset 0 0 0 2px #ffffff, 0 0 0 1px rgba(15,23,42,.35);
+    z-index:2;
+  }
+  .hud-poss-empty{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:10.5px;
+    font-weight:700;
+    color:rgba(51,65,85,.72);
+  }
+  .hud-slotbar-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px 8px;
+    font-size:10px;
+    font-weight:700;
+    color:rgba(30,41,59,.78);
+  }
+  .hud-leg-item{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:1px 5px;
+    border-radius:6px;
+    background:rgba(255,255,255,.45);
+  }
+  .hud-leg-item.is-current{
+    font-weight:900;
+    color:#0f172a;
+    background:rgba(255,255,255,.85);
+    border:1px solid rgba(15,23,42,.22);
+  }
+  .hud-leg-swatch{
+    width:8px;
+    height:8px;
+    border-radius:999px;
+    flex-shrink:0;
+    border:1px solid rgba(15,23,42,.18);
   }
 
   .hud-page-clock{
@@ -897,7 +1050,7 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 let isUiMinimized = false;
 try { isUiMinimized = localStorage.getItem(MINIMIZED_KEY) === "1"; } catch (e) {}
 
-let miniHudPage = 0; // 0 = หน้าจอ 1 (งานเรา vs สูงสุดวันนี้ & ในโซน), 1 = หน้าจอ 2 (นาฬิกาเข็ม analog)
+let miniHudPage = 0; // 0 = หน้าจอ 1 (4 บรรทัด), 1 = หน้าจอ 2 (นาฬิกาเข็ม analog)
 let miniHudClockTimer = null;
 
 function buildAnalogClockSvg(nowMs) {
@@ -984,6 +1137,186 @@ function getZoneRankAndTop(zoneKey, myZoneJobs, activeDay) {
   return { myRank, topScore, topRank };
 }
 
+// คำนวณตัวเลข อันดับ 1, 2, 3 และน้อยที่สุด ของชุดคะแนน
+function computeTierBreakdown(scoresList) {
+  const positive = (scoresList || [])
+    .map(v => Number(v) || 0)
+    .filter(v => v > 0)
+    .sort((a, b) => b - a);
+  if (!positive.length) {
+    return { r1: 0, r2: 0, r3: 0, minVal: 0 };
+  }
+  const distinct = Array.from(new Set(positive));
+  const r1 = distinct[0] || 0;
+  const r2 = distinct[1] !== undefined ? distinct[1] : 0;
+  const r3 = distinct[2] !== undefined ? distinct[2] : 0;
+  const minVal = positive[positive.length - 1] || 0;
+  return { r1, r2, r3, minVal };
+}
+
+function buildRankStripHtml(scoresList, myScore, scopeShort) {
+  const { r1, r2, r3, minVal } = computeTierBreakdown(scoresList);
+  const me = Number(myScore) || 0;
+  const hit1 = me > 0 && r1 > 0 && me === r1 ? " is-me-hit" : "";
+  const hit2 = me > 0 && r2 > 0 && me === r2 ? " is-me-hit" : "";
+  const hit3 = me > 0 && r3 > 0 && me === r3 ? " is-me-hit" : "";
+  const hitMin = me > 0 && minVal > 0 && me === minVal ? " is-me-hit" : "";
+
+  return (
+    `<div class="hud-rank-strip" title="อันดับ 1 · 2 · 3 และน้อยที่สุด (${scopeShort})">` +
+      `<div class="hud-rank-cell r1${hit1}"><span class="hud-rank-tag">🥇 ที่ 1</span><span class="hud-rank-val">${r1}</span></div>` +
+      `<div class="hud-rank-cell r2${hit2}"><span class="hud-rank-tag">🥈 ที่ 2</span><span class="hud-rank-val">${r2}</span></div>` +
+      `<div class="hud-rank-cell r3${hit3}"><span class="hud-rank-tag">🥉 ที่ 3</span><span class="hud-rank-val">${r3}</span></div>` +
+      `<div class="hud-rank-cell rlow${hitMin}"><span class="hud-rank-tag">📉 น้อยสุด</span><span class="hud-rank-val">${minVal}</span></div>` +
+    `</div>`
+  );
+}
+
+// เฉดสีแบบแถบครองบอล: ไล่จากอ่อนไปเข้มตามสัดส่วน % (และปรับโทนสีตามช่วงเวลาปัจจุบันแบบ realtime)
+function possessionGradientByRatio(ratio01, isCurrentSlot, nowMs) {
+  const r = Math.max(0, Math.min(1, Number(ratio01) || 0));
+  // เปลี่ยนโทนฐานเล็กน้อยตามวินาที/ชั่วโมงให้เห็นการอัปเดตสดแบบ realtime
+  const secPhase = Math.floor((nowMs || Date.now()) / 1000) % 2;
+  if (isCurrentSlot) {
+    // ช่วงเวลาปัจจุบัน: เขียว/มรกตเข้มสดใส ไล่จากอ่อนไปเข้ม
+    const l1 = Math.round(62 - r * 14);
+    const l2 = Math.round(44 - r * 14);
+    const hShift = secPhase === 0 ? 158 : 162;
+    return `linear-gradient(90deg, hsl(${hShift}, 82%, ${l1}%) 0%, hsl(${hShift + 4}, 86%, ${l2}%) 100%)`;
+  }
+  // ช่วงเวลาอื่น: โทนฟ้า-น้ำเงิน-คราม ไล่จากอ่อนไปเข้ม
+  const l1 = Math.round(68 - r * 18);
+  const l2 = Math.round(50 - r * 18);
+  return `linear-gradient(90deg, hsl(205, 84%, ${l1}%) 0%, hsl(222, 82%, ${l2}%) 100%)`;
+}
+
+function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
+  const activeDay = stats.today || bkkParts(nowMs).day;
+  const slotTotals = {};
+  let grandTotal = 0;
+
+  for (const id in store) {
+    const d = store[id];
+    if (!d || d.jobsDay !== activeDay) continue;
+    if (!d.hz || typeof d.hz !== "object") continue;
+    for (const hk in d.hz) {
+      const slotMap = d.hz[hk];
+      if (!slotMap || typeof slotMap !== "object") continue;
+      let add = 0;
+      if (filterZoneKey) {
+        add = Number(slotMap[filterZoneKey]) || 0;
+      } else {
+        for (const zk in slotMap) {
+          add += (Number(slotMap[zk]) || 0);
+        }
+      }
+      if (add > 0) {
+        slotTotals[hk] = (slotTotals[hk] || 0) + add;
+        grandTotal += add;
+      }
+    }
+  }
+
+  // ถ้าไม่มีข้อมูล hz แต่มีงานรวมวันนี้ ให้แสดงเป็นแท่ง 100% ของช่วงปัจจุบัน
+  if (grandTotal <= 0 && (Number(stats.dayTotal) || 0) > 0 && !filterZoneKey) {
+    const fb = Number(stats.dayTotal) || 0;
+    slotTotals[currentHh] = fb;
+    grandTotal = fb;
+  }
+
+  const orderedHours = Object.keys(slotTotals).sort((a, b) => {
+    if (a === currentHh) return -1;
+    if (b === currentHh) return 1;
+    return (Number(slotTotals[b]) || 0) - (Number(slotTotals[a]) || 0) || String(a).localeCompare(String(b));
+  });
+
+  const titleText = filterZoneKey
+    ? `สัดส่วนงานตามช่วงเวลา (${zoneNameByKey(filterZoneKey)})`
+    : `สัดส่วนงานตามช่วงเวลา (รวม ${grandTotal} งาน)`;
+
+  if (!orderedHours.length || grandTotal <= 0) {
+    return (
+      `<div class="hud-slotbar-wrap">` +
+        `<div class="hud-slotbar-head"><span>${titleText}</span><span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>LIVE ${currentHh}:00</span></div>` +
+        `<div class="hud-possession-bar"><div class="hud-poss-empty">รอข้อมูลงานรายชั่วโมงวันนี้</div></div>` +
+      `</div>`
+    );
+  }
+
+  // แบ่งเป็น segments (สูงสุด 5 ช่วง เพื่อให้อ่านง่ายไม่เบียดกัน)
+  const topHours = orderedHours.slice(0, 5);
+  const otherHours = orderedHours.slice(5);
+  const otherSum = otherHours.reduce((acc, hk) => acc + (slotTotals[hk] || 0), 0);
+
+  const rawSegs = topHours.map(hk => {
+    const cnt = slotTotals[hk] || 0;
+    const pct = Math.max(1, Math.round((cnt / grandTotal) * 100));
+    const ratio = cnt / grandTotal;
+    return {
+      key: hk,
+      label: `${hk}.00`,
+      cnt,
+      pct,
+      ratio,
+      isCur: hk === currentHh
+    };
+  });
+
+  if (otherSum > 0) {
+    const pct = Math.max(1, Math.round((otherSum / grandTotal) * 100));
+    rawSegs.push({
+      key: "other",
+      label: "อื่นๆ",
+      cnt: otherSum,
+      pct,
+      ratio: otherSum / grandTotal,
+      isCur: false
+    });
+  }
+
+  // ไล่ระดับความเข้มจากอ่อนไปเข้มตามสัดส่วน %
+  const sortedByRatio = rawSegs.slice().sort((a, b) => a.ratio - b.ratio);
+  const intensityMap = {};
+  sortedByRatio.forEach((s, idx) => {
+    intensityMap[s.key] = sortedByRatio.length <= 1 ? 1 : (idx / (sortedByRatio.length - 1));
+  });
+
+  const barSegsHtml = rawSegs.map(s => {
+    const inten = intensityMap[s.key] || 0;
+    const bg = possessionGradientByRatio(inten, s.isCur, nowMs);
+    const curCls = s.isCur ? " is-current-slot" : "";
+    const insideLabel = s.pct >= 12 ? `${s.label} ${s.pct}%` : (s.pct >= 7 ? `${s.pct}%` : "");
+    return (
+      `<div class="hud-poss-seg${curCls}" style="width:${Math.max(6, s.pct)}%;background:${bg}" title="${s.label} · ${s.cnt} งาน (${s.pct}%)">` +
+        `<span>${insideLabel}</span>` +
+      `</div>`
+    );
+  }).join("");
+
+  const legendHtml = rawSegs.map(s => {
+    const inten = intensityMap[s.key] || 0;
+    const swBg = possessionGradientByRatio(inten, s.isCur, nowMs);
+    const curCls = s.isCur ? " is-current" : "";
+    return (
+      `<span class="hud-leg-item${curCls}">` +
+        `<span class="hud-leg-swatch" style="background:${swBg}"></span>` +
+        `<span>${s.label} <b>${s.pct}%</b></span>` +
+      `</span>`
+    );
+  }).join("");
+
+  return (
+    `<div class="hud-slotbar-wrap">` +
+      `<div class="hud-slotbar-head">` +
+        `<span>${titleText}</span>` +
+        `<span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ช่วงนี้ ${currentHh}.00</span>` +
+      `</div>` +
+      `<div class="hud-possession-bar">${barSegsHtml}</div>` +
+      `<div class="hud-slotbar-legend">${legendHtml}</div>` +
+    `</div>`
+  );
+}
+
 function formatLeftSideNum(myJobs, myRank) {
   const safeMe = Number(myJobs) || 0;
   const medal = getMedalGlyph(myRank);
@@ -1048,7 +1381,9 @@ function renderMiniHudClock(nowMs = Date.now()) {
   if (!unlocked || !isUiMinimized) return;
 
   if (miniHudPage === 0) {
-    const activeDay = stats.today || bkkParts(nowMs).day;
+    const parts = bkkParts(nowMs);
+    const activeDay = stats.today || parts.day;
+    const currentHh = parts.hh;
     const curDriver = myId ? store[myId] : null;
     const isToday = !!(curDriver && curDriver.jobsDay === activeDay);
     const myTodayJobs = isToday ? (Number(curDriver.jobs) || 0) : 0;
@@ -1069,6 +1404,30 @@ function renderMiniHudClock(nowMs = Date.now()) {
     );
     const zoneLabel = z ? ("โซน" + z.name) : "นอกโซน";
 
+    // คะแนนสำหรับบรรทัดที่ 3 (ถ้าอยู่ในโซนให้ใช้คะแนนในโซน ถ้าอยู่นอกโซนใช้คะแนนรวมวันนี้)
+    const tierScores = [];
+    if (z) {
+      for (const id in store) {
+        const d = store[id];
+        if (!d || d.jobsDay !== activeDay) continue;
+        const c = (d.jz && typeof d.jz === "object") ? (Number(d.jz[z.k]) || 0) : 0;
+        if (c > 0) tierScores.push(c);
+      }
+    } else {
+      for (const id in store) {
+        const d = store[id];
+        if (!d || d.jobsDay !== activeDay) continue;
+        const c = Number(d.jobs) || 0;
+        if (c > 0) tierScores.push(c);
+      }
+    }
+    const rankStripHtml = buildRankStripHtml(
+      tierScores,
+      z ? myZoneJobs : myTodayJobs,
+      z ? zoneLabel : "วันนี้"
+    );
+    const slotBarHtml = buildSlotPossessionBarHtml(nowMs, currentHh, z ? z.k : null);
+
     hudEl.innerHTML =
       `<div class="hud-page-stats">` +
         `<div class="hud-stat-row">` +
@@ -1085,6 +1444,8 @@ function renderMiniHudClock(nowMs = Date.now()) {
           `</div>` +
           zoneView.numsHtml +
         `</div>` +
+        rankStripHtml +
+        slotBarHtml +
       `</div>`;
   } else {
     const bkkDate = new Date(nowMs + 7 * 3600 * 1000);
@@ -1145,7 +1506,7 @@ function applyUiMinimizedState(animate = false) {
 function fitMapAwayFromInfo(animate = false) {
   if (isUiMinimized) {
     map.fitBounds(ISLAND_BOUNDS, {
-      paddingTopLeft: [16, 175],
+      paddingTopLeft: [16, 225],
       paddingBottomRight: [16, 48],
       animate: animate
     });
