@@ -1110,14 +1110,14 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
   });
 
   const titleText = filterZoneKey
-    ? `สัดส่วนงานรายชั่วโมง (${zoneNameByKey(filterZoneKey)} · รวม ${grandTotal} งาน)`
-    : `สัดส่วนงานรายชั่วโมง (รวม ${grandTotal} งาน)`;
+    ? `งานออกช่วงไหนเยอะ (${zoneNameByKey(filterZoneKey)} · รวม ${grandTotal} งาน)`
+    : `งานออกช่วงไหนเยอะ (รวม ${grandTotal} งาน)`;
 
   if (!orderedHours.length || grandTotal <= 0) {
     return (
       `<div class="hud-slotbar-wrap">` +
         `<div class="hud-slotbar-head"><span>${titleText}</span><span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ชั่วโมงนี้ ${currentHh}.00</span></div>` +
-        `<div class="hud-possession-bar"><div class="hud-poss-empty">ยังไม่มีงานของวันนี้ในกราฟ</div></div>` +
+        `<div class="hud-possession-bar"><div class="hud-poss-empty">วันนี้ยังไม่มีงานที่บันทึกไว้</div></div>` +
       `</div>`
     );
   }
@@ -1144,7 +1144,7 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     const pct = Math.max(1, Math.round((otherSum / grandTotal) * 100));
     rawSegs.push({
       key: "other",
-      label: "ชั่วโมงรองลงมา",
+      label: "ชั่วโมงที่เหลือ",
       cnt: otherSum,
       pct,
       ratio: otherSum / grandTotal,
@@ -1183,8 +1183,8 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
   }).join("");
 
   const noteText = otherSum > 0
-    ? "% คือสัดส่วนงานเทียบกับงานรวมวันนี้ · ชั่วโมงรองลงมา = รวมชั่วโมงถัดจาก 5 อันดับแรก"
-    : "% คือสัดส่วนงานเทียบกับงานรวมวันนี้ (กรอบเขียว = ชั่วโมงปัจจุบัน)";
+    ? "% คือส่วนแบ่งงานของแต่ละชั่วโมง · ชั่วโมงที่เหลือ = รวมชั่วโมงถัดจาก 5 แท่งแรก (กรอบเขียว = ชั่วโมงนี้)"
+    : "% คือส่วนแบ่งงานของแต่ละชั่วโมงเทียบกับงานทั้งหมดวันนี้ (กรอบเขียว = ชั่วโมงนี้)";
 
   return (
     `<div class="hud-slotbar-wrap">` +
