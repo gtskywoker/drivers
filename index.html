@@ -1016,18 +1016,27 @@ function buildHudRowView(info, scopeLabel, fallbackSub) {
   const myRank = info.myRank || 0;
   const topRank = info.topRank || 0;
 
+  const isLeadingSole = (myRank === 1 && safeMe > 0 && safeMe >= safeTop);
+  const leftHtml = formatLeftSideNum(safeMe, myRank);
+
+  if (isLeadingSole) {
+    const badgeHtml = `<div class="hud-trophy-badge rank-1">🏆 คุณนำสูงสุด${scopeLabel}</div>`;
+    const numsHtml = `<div class="hud-stat-nums">${leftHtml}</div>`;
+    return { badgeHtml, numsHtml };
+  }
+
   let badgeHtml = `<div class="hud-stat-sub">${fallbackSub}</div>`;
   if (myRank >= 1 && myRank <= 3) {
     const medal = getMedalGlyph(myRank);
-    const title = myRank === 1 ? `คุณนำสูงสุด${scopeLabel}` : `อันดับ ${myRank} ${scopeLabel}`;
+    const title = myRank === 1 ? `คุณนำ${scopeLabel}` : `อันดับ ${myRank} ${scopeLabel}`;
     badgeHtml = `<div class="hud-trophy-badge rank-${myRank}">${medal} ${title}</div>`;
   } else if (topRank >= 1 && safeTop > 0) {
     const medal = getMedalGlyph(topRank);
     badgeHtml = `<div class="hud-trophy-badge rank-${topRank}">${medal} ผู้นำ${scopeLabel}นำอยู่ (${safeTop})</div>`;
   }
 
-  const leftHtml = formatLeftSideNum(safeMe, myRank);
-  const rightHtml = formatRightSideNum(safeTop, topRank);
+  const showRightMedal = (myRank !== 1);
+  const rightHtml = formatRightSideNum(safeTop, showRightMedal ? topRank : 0);
   const numsHtml = `<div class="hud-stat-nums">${leftHtml}<span class="hud-num-sep">/</span>${rightHtml}</div>`;
 
   return { badgeHtml, numsHtml };
