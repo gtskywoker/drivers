@@ -325,7 +325,6 @@
     margin-right:3px;
   }
 
-  /* บรรทัดที่ 3: อันดับ 1, 2, 3 และน้อยที่สุด */
   .hud-rank-strip{
     display:grid;
     grid-template-columns:repeat(4,minmax(0,1fr));
@@ -368,7 +367,6 @@
   .hud-rank-cell.r3 .hud-rank-val{color:rgba(154,52,18,.95)}
   .hud-rank-cell.rlow .hud-rank-val{color:rgba(30,64,175,.90)}
 
-  /* บรรทัดที่ 4: แถบ % อัตรางานในแต่ละช่วงเวลา (อ่อนไปเข้ม แบบครองบอล + เปลี่ยนสี realtime) */
   .hud-slotbar-wrap{
     display:flex;
     flex-direction:column;
@@ -1040,7 +1038,7 @@ const CANDIDATE_MIN_SCORE = 65;
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
 
-const ISLAND_BOUNDS = [[9.68, 99.96], [9.79, 100.07]];
+const ISLAND_BOUNDS = [[9.68, 99.96], [9.80, 100.07]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false});
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
@@ -1050,7 +1048,7 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 let isUiMinimized = false;
 try { isUiMinimized = localStorage.getItem(MINIMIZED_KEY) === "1"; } catch (e) {}
 
-let miniHudPage = 0; // 0 = หน้าจอ 1 (4 บรรทัด), 1 = หน้าจอ 2 (นาฬิกาเข็ม analog)
+let miniHudPage = 0;
 let miniHudClockTimer = null;
 
 function buildAnalogClockSvg(nowMs) {
@@ -1137,7 +1135,6 @@ function getZoneRankAndTop(zoneKey, myZoneJobs, activeDay) {
   return { myRank, topScore, topRank };
 }
 
-// คำนวณตัวเลข อันดับ 1, 2, 3 และน้อยที่สุด ของชุดคะแนน
 function computeTierBreakdown(scoresList) {
   const positive = (scoresList || [])
     .map(v => Number(v) || 0)
@@ -1172,19 +1169,15 @@ function buildRankStripHtml(scoresList, myScore, scopeShort) {
   );
 }
 
-// เฉดสีแบบแถบครองบอล: ไล่จากอ่อนไปเข้มตามสัดส่วน % (และปรับโทนสีตามช่วงเวลาปัจจุบันแบบ realtime)
 function possessionGradientByRatio(ratio01, isCurrentSlot, nowMs) {
   const r = Math.max(0, Math.min(1, Number(ratio01) || 0));
-  // เปลี่ยนโทนฐานเล็กน้อยตามวินาที/ชั่วโมงให้เห็นการอัปเดตสดแบบ realtime
   const secPhase = Math.floor((nowMs || Date.now()) / 1000) % 2;
   if (isCurrentSlot) {
-    // ช่วงเวลาปัจจุบัน: เขียว/มรกตเข้มสดใส ไล่จากอ่อนไปเข้ม
     const l1 = Math.round(62 - r * 14);
     const l2 = Math.round(44 - r * 14);
     const hShift = secPhase === 0 ? 158 : 162;
     return `linear-gradient(90deg, hsl(${hShift}, 82%, ${l1}%) 0%, hsl(${hShift + 4}, 86%, ${l2}%) 100%)`;
   }
-  // ช่วงเวลาอื่น: โทนฟ้า-น้ำเงิน-คราม ไล่จากอ่อนไปเข้ม
   const l1 = Math.round(68 - r * 18);
   const l2 = Math.round(50 - r * 18);
   return `linear-gradient(90deg, hsl(205, 84%, ${l1}%) 0%, hsl(222, 82%, ${l2}%) 100%)`;
@@ -1217,7 +1210,6 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     }
   }
 
-  // ถ้าไม่มีข้อมูล hz แต่มีงานรวมวันนี้ ให้แสดงเป็นแท่ง 100% ของช่วงปัจจุบัน
   if (grandTotal <= 0 && (Number(stats.dayTotal) || 0) > 0 && !filterZoneKey) {
     const fb = Number(stats.dayTotal) || 0;
     slotTotals[currentHh] = fb;
@@ -1243,7 +1235,6 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     );
   }
 
-  // แบ่งเป็น segments (สูงสุด 5 ช่วง เพื่อให้อ่านง่ายไม่เบียดกัน)
   const topHours = orderedHours.slice(0, 5);
   const otherHours = orderedHours.slice(5);
   const otherSum = otherHours.reduce((acc, hk) => acc + (slotTotals[hk] || 0), 0);
@@ -1274,7 +1265,6 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     });
   }
 
-  // ไล่ระดับความเข้มจากอ่อนไปเข้มตามสัดส่วน %
   const sortedByRatio = rawSegs.slice().sort((a, b) => a.ratio - b.ratio);
   const intensityMap = {};
   sortedByRatio.forEach((s, idx) => {
@@ -1404,7 +1394,6 @@ function renderMiniHudClock(nowMs = Date.now()) {
     );
     const zoneLabel = z ? ("โซน" + z.name) : "นอกโซน";
 
-    // คะแนนสำหรับบรรทัดที่ 3 (ถ้าอยู่ในโซนให้ใช้คะแนนในโซน ถ้าอยู่นอกโซนใช้คะแนนรวมวันนี้)
     const tierScores = [];
     if (z) {
       for (const id in store) {
@@ -1536,8 +1525,8 @@ const RAW_ZONES = [
     points: [
       [9.7510, 99.9575],
       [9.7780, 99.9575],
-      [9.7780, 99.9825],
-      [9.7660, 99.9825],
+      [9.7780, 99.9820],
+      [9.7660, 99.9820],
       [9.7510, 99.9785],
       [9.7510, 99.9575]
     ]
@@ -1545,14 +1534,14 @@ const RAW_ZONES = [
   {
     k: "z4",
     name: "โฉลกหลำ/หาดขอม",
-    labelPoint: [9.7765, 99.9845],
+    labelPoint: [9.7785, 99.9865],
     points: [
-      [9.7660, 99.9825],
-      [9.7785, 99.9825],
-      [9.7785, 100.0325],
+      [9.7660, 99.9820],
+      [9.7990, 99.9820],
+      [9.7990, 100.0325],
       [9.7660, 100.0325],
       [9.7660, 99.9885],
-      [9.7660, 99.9825]
+      [9.7660, 99.9820]
     ]
   },
   {
@@ -1560,24 +1549,23 @@ const RAW_ZONES = [
     name: "สมัยคงคา",
     labelPoint: [9.7525, 99.9860],
     points: [
-      [9.7505, 99.9785],
-      [9.7659, 99.9825],
-      [9.7659, 99.9885],
-      [9.7505, 99.9885],
-      [9.7505, 99.9785]
+      [9.7400, 99.9785],
+      [9.7659, 99.9820],
+      [9.7659, 99.9910],
+      [9.7400, 99.9910],
+      [9.7400, 99.9785]
     ]
   },
   {
     k: "z2",
     name: "มะเดื่อหวาน",
-    labelPoint: [9.7265, 100.0005],
+    labelPoint: [9.7320, 99.9990],
     points: [
-      [9.7235, 99.9970],
-      [9.7285, 99.9970],
-      [9.7285, 100.0045],
-      [9.7315, 100.0190],
-      [9.7235, 100.0045],
-      [9.7235, 99.9970]
+      [9.7235, 99.9920],
+      [9.7465, 99.9920],
+      [9.7465, 100.0190],
+      [9.7235, 100.0190],
+      [9.7235, 99.9920]
     ]
   },
   {
@@ -1612,10 +1600,9 @@ const RAW_ZONES = [
     labelPoint: [9.7458, 99.9725],
     points: [
       [9.7382, 99.9640],
-      [9.7509, 99.9610],
-      [9.7509, 99.9725],
-      [9.7460, 99.9788],
-      [9.7382, 99.9788],
+      [9.7505, 99.9610],
+      [9.7505, 99.9810],
+      [9.7382, 99.9810],
       [9.7382, 99.9640]
     ]
   },
