@@ -61,7 +61,6 @@
   .zone.heat-4{background:#fdba74;color:#2c1004;border-color:rgba(180,83,9,.72)}
   .zone.heat-1 .g,.zone.heat-2 .g,.zone.heat-3 .g,.zone.heat-4 .g{color:#166534;font-weight:700}
   .zone.heat-1 .o,.zone.heat-2 .o,.zone.heat-3 .o,.zone.heat-4 .o{color:#9a3412;font-weight:700}
-
   .zone.latest-chase{
     animation:latestBorderPulse 1.6s ease-in-out infinite;
   }
@@ -75,7 +74,6 @@
       box-shadow:0 3px 8px rgba(15,23,42,.28), 0 0 0 4px rgba(217,119,36,.24);
     }
   }
-
   .alert-radar-wrap{
     position:relative;
     width:36px;
@@ -107,7 +105,6 @@
     box-shadow:0 2px 6px rgba(15,23,42,.4);
     transform:translate(-50%,-50%);
   }
-
   #busyDrawer{
     display:none;
     position:fixed;
@@ -175,7 +172,6 @@
     border-radius:6px;
     margin-left:6px;
   }
-
   #alertFab{
     display:none;
     position:fixed;
@@ -195,7 +191,6 @@
   }
   #alertFab:active{transform:scale(.97)}
   #alertFab svg{width:17px;height:17px;flex-shrink:0}
-
   #miniDockBtn{
     display:none;
     position:fixed;
@@ -221,7 +216,6 @@
     background:#0f766e;
     border-color:#5eead4;
   }
-
   #miniHudClock{
     display:none;
     position:absolute;
@@ -255,7 +249,6 @@
     flex-direction:column;
     gap:6px;
   }
-
   .ai-widget-card{
     display:flex;
     flex-direction:column;
@@ -335,7 +328,6 @@
     box-shadow:none;
     pointer-events:none;
   }
-
   .hud-rank-strip{
     display:grid;
     grid-template-columns:repeat(4,minmax(0,1fr));
@@ -373,7 +365,6 @@
   .hud-rank-cell.r2 .hud-rank-val{color:rgba(51,65,85,.95)}
   .hud-rank-cell.r3 .hud-rank-val{color:rgba(154,52,18,.95)}
   .hud-rank-cell.rlow .hud-rank-val{color:rgba(30,64,175,.90)}
-
   .hud-slotbar-wrap{
     display:flex;
     flex-direction:column;
@@ -481,7 +472,6 @@
     flex-shrink:0;
     border:1px solid rgba(15,23,42,.18);
   }
-
   .hud-page-clock{
     display:flex;
     align-items:center;
@@ -515,7 +505,6 @@
     font-weight:700;
     color:rgba(30,41,59,.66);
   }
-
   #alertBanner{
     display:none;
     position:fixed;
@@ -570,7 +559,6 @@
     cursor:pointer;
     white-space:nowrap;
   }
-
   #alertModal{
     display:none;
     position:fixed;
@@ -605,7 +593,6 @@
   #alertModalTitle{font-weight:700;font-size:15.5px;color:#0f172a}
   #alertModalSub{font-size:12px;color:#64748b;margin-top:1px}
   #alertModalClose{border:0;background:#f1f5f9;color:#475569;border-radius:999px;width:30px;height:30px;font:700 14px inherit;cursor:pointer}
-
   .target-bar{
     background:#f8fafc;
     border:1px solid #e2e8f0;
@@ -637,7 +624,6 @@
     white-space:nowrap;
   }
   #targetSummary{font-size:11.5px;color:#475569}
-
   .group-mgr-box{
     display:none;
     border:1.5px solid #bfdbfe;
@@ -757,7 +743,6 @@
     min-width:0;
   }
   .member-meta{font-size:11.5px;color:#64748b;white-space:nowrap}
-
   .quick-alert-grid{display:flex;flex-direction:column;gap:7px}
   .quick-alert-btn{
     width:100%;
@@ -812,7 +797,6 @@
     white-space:nowrap;
   }
   #alertSendStatus{font-size:12px;color:#475569;min-height:16px;text-align:center}
-
   #gate{position:fixed;inset:0;z-index:3000;background:#1e293b;color:#f8fafc;display:flex;flex-direction:column;
         align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif;overflow-y:auto}
   #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:340px;line-height:1.5;font-size:13.5px}
@@ -854,6 +838,26 @@
     cursor:pointer;
     white-space:nowrap;
   }
+  .gate-actions-row{
+    display:flex;
+    gap:8px;
+    width:100%;
+    max-width:320px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  #openTraccarBtn{
+    flex:1;
+    min-width:140px;
+    border:1px solid rgba(56,189,248,.45);
+    border-radius:12px;
+    padding:10px 14px;
+    font:700 13.5px inherit;
+    background:#0369a1;
+    color:#f8fafc;
+    cursor:pointer;
+  }
+  #openTraccarBtn:active{transform:scale(.98)}
   #clearGateBtn{
     display:none;
     border:1px solid rgba(248,250,252,.28);
@@ -1046,7 +1050,10 @@
     </div>
   </div>
   <p id="gerr" style="color:#fca5a5"></p>
-  <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
+  <div class="gate-actions-row">
+    <button id="openTraccarBtn" type="button">เปิด Traccar Client</button>
+    <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
+  </div>
 </div>
 <div id="info">
   <div id="me" style="display:none"></div>
@@ -1056,10 +1063,13 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-// ====== แก้ 2 บรรทัดนี้ ======
+// ====== แก้บรรทัดเหล่านี้ได้ตามต้องการ ======
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
 const SECRET = "";
-// =============================
+const TRACCAR_ANDROID_INTENT = "intent:#Intent;package=org.traccar.client;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dorg.traccar.client;end";
+const TRACCAR_IOS_URL = "traccar://";
+const TRACCAR_FALLBACK_URL = "https://play.google.com/store/apps/details?id=org.traccar.client";
+// ==========================================
 const OFFLINE_MS = 15 * 60 * 1000;
 const PAIR_FRESH_MS = 6 * 60 * 1000;
 const DAY_CUTOFF_HOUR = 5;
@@ -1134,9 +1144,6 @@ function getNeighborHours_(hhStr) {
   };
 }
 
-/**
- * เรียนรู้ผลลัพธ์งานจริงของคนขับเพื่อปรับน้ำหนักโซนรายชั่วโมงและรายวัน
- */
 function trainAiFromOutcome_(driverKey, meObj, activeDay, nowMs) {
   if (!driverKey || !meObj) return;
   const brain = loadAiBrain_();
@@ -1387,9 +1394,6 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
   );
 }
 
-/**
- * AI ย่อยคำนวณจุดรองานและลิงก์นำทางรายบุคคลแบบเรียนรู้ผลลัพธ์จริง
- */
 function computeDriverAiRecommendation(nowMs = Date.now()) {
   const meObj = myId ? store[myId] : null;
   const baseLat = (myPos && typeof myPos.lat === "number" && Number.isFinite(myPos.lat))
@@ -2403,6 +2407,32 @@ function setGateError(msg) {
   const errEl = document.getElementById("gerr");
   if (errEl) errEl.textContent = msg || "";
 }
+
+function openTraccarClientApp() {
+  playButtonSound("refresh");
+  const ua = navigator.userAgent || "";
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+
+  if (isAndroid) {
+    window.location.href = TRACCAR_ANDROID_INTENT;
+    setTimeout(() => {
+      if (!document.hidden) {
+        window.open(TRACCAR_FALLBACK_URL, "_blank", "noopener,noreferrer");
+      }
+    }, 1200);
+    return;
+  }
+
+  if (isIOS) {
+    window.location.href = TRACCAR_IOS_URL;
+    return;
+  }
+
+  window.open(TRACCAR_FALLBACK_URL, "_blank", "noopener,noreferrer");
+}
+
+document.getElementById("openTraccarBtn").onclick = openTraccarClientApp;
 
 function clearAllSiteData() {
   myId = null;
@@ -4188,8 +4218,6 @@ document.getElementById("gobtn").onclick = () => {
 };
 
 syncGateClearBtn();
-startWatch();
 </script>
 </body>
 </html>
-
