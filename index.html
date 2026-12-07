@@ -299,7 +299,7 @@
   .hud-slotbar-wrap{
     display:flex;
     flex-direction:column;
-    gap:5px;
+    gap:4px;
     padding-top:5px;
     border-top:1px dashed rgba(15,23,42,.15);
   }
@@ -310,25 +310,25 @@
     gap:6px;
     font-size:10.5px;
     font-weight:800;
-    color:rgba(15,23,42,.78);
+    color:rgba(15,23,42,.74);
   }
   .hud-slotbar-note{
-    font-size:10px;
+    font-size:9.5px;
     font-weight:700;
-    color:rgba(51,65,85,.76);
+    color:rgba(51,65,85,.72);
     line-height:1.25;
   }
   .hud-slotbar-livepill{
     display:inline-flex;
     align-items:center;
     gap:4px;
-    padding:1px 7px;
+    padding:1px 6px;
     border-radius:999px;
     font-size:10px;
     font-weight:800;
     color:#065f46;
-    background:rgba(167,243,208,.82);
-    border:1px solid rgba(16,185,129,.45);
+    background:rgba(167,243,208,.75);
+    border:1px solid rgba(16,185,129,.4);
     white-space:nowrap;
   }
   .hud-slotbar-dot{
@@ -346,11 +346,11 @@
     display:flex;
     align-items:stretch;
     width:100%;
-    height:24px;
+    height:22px;
     border-radius:999px;
     overflow:hidden;
-    background:rgba(226,232,240,.72);
-    border:1px solid rgba(15,23,42,.18);
+    background:rgba(226,232,240,.65);
+    border:1px solid rgba(15,23,42,.16);
     box-shadow:inset 0 1px 2px rgba(15,23,42,.08);
   }
   .hud-poss-seg{
@@ -360,24 +360,17 @@
     justify-content:center;
     min-width:0;
     height:100%;
-    padding:0 3px;
-    font-size:9.5px;
+    font-size:10px;
     font-weight:900;
     font-variant-numeric:tabular-nums;
     color:#ffffff;
-    text-shadow:0 1px 2px rgba(15,23,42,.5);
+    text-shadow:0 1px 2px rgba(15,23,42,.45);
     transition:width .45s cubic-bezier(.22,1,.36,1), background .45s ease, box-shadow .3s ease;
     white-space:nowrap;
     overflow:hidden;
   }
-  .hud-poss-seg.is-zero-cur{
-    background:rgba(16,185,129,.18) !important;
-    color:#065f46 !important;
-    text-shadow:none !important;
-    border-right:1px dashed rgba(5,150,105,.55);
-  }
   .hud-poss-seg.is-current-slot{
-    box-shadow:inset 0 0 0 2px #ffffff, 0 0 0 1px rgba(15,23,42,.4);
+    box-shadow:inset 0 0 0 2px #ffffff, 0 0 0 1px rgba(15,23,42,.35);
     z-index:2;
   }
   .hud-poss-empty{
@@ -387,7 +380,36 @@
     justify-content:center;
     font-size:10.5px;
     font-weight:700;
-    color:rgba(51,65,85,.76);
+    color:rgba(51,65,85,.72);
+  }
+  .hud-slotbar-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px 8px;
+    font-size:10px;
+    font-weight:700;
+    color:rgba(30,41,59,.78);
+  }
+  .hud-leg-item{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:1px 5px;
+    border-radius:6px;
+    background:rgba(255,255,255,.45);
+  }
+  .hud-leg-item.is-current{
+    font-weight:900;
+    color:#0f172a;
+    background:rgba(255,255,255,.85);
+    border:1px solid rgba(15,23,42,.22);
+  }
+  .hud-leg-swatch{
+    width:8px;
+    height:8px;
+    border-radius:999px;
+    flex-shrink:0;
+    border:1px solid rgba(15,23,42,.18);
   }
 
   .hud-page-clock{
@@ -1081,24 +1103,30 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     grandTotal = fb;
   }
 
-  const titleText = filterZoneKey
-    ? `ชั่วโมงที่งานออกเยอะ (${zoneNameByKey(filterZoneKey)} · รวม ${grandTotal} งาน)`
-    : `ชั่วโมงที่งานออกเยอะ (รวม ${grandTotal} งาน)`;
+  const orderedHours = Object.keys(slotTotals).sort((a, b) => {
+    if (a === currentHh) return -1;
+    if (b === currentHh) return 1;
+    return (Number(slotTotals[b]) || 0) - (Number(slotTotals[a]) || 0) || String(a).localeCompare(String(b));
+  });
 
-  if (!Object.keys(slotTotals).length || grandTotal <= 0) {
+  const titleText = filterZoneKey
+    ? `งานออกช่วงไหนเยอะ (${zoneNameByKey(filterZoneKey)} · รวม ${grandTotal} งาน)`
+    : `งานออกช่วงไหนเยอะ (รวม ${grandTotal} งาน)`;
+
+  if (!orderedHours.length || grandTotal <= 0) {
     return (
       `<div class="hud-slotbar-wrap">` +
-        `<div class="hud-slotbar-head"><span>${titleText}</span><span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ชั่วโมงนี้ ${currentHh}.00 (0%)</span></div>` +
+        `<div class="hud-slotbar-head"><span>${titleText}</span><span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ชั่วโมงนี้ ${currentHh}.00</span></div>` +
         `<div class="hud-possession-bar"><div class="hud-poss-empty">วันนี้ยังไม่มีงานที่บันทึกไว้</div></div>` +
       `</div>`
     );
   }
 
-  const activeHours = Object.keys(slotTotals)
-    .filter(hk => (slotTotals[hk] || 0) > 0)
-    .sort((a, b) => String(a).localeCompare(String(b)));
+  const topHours = orderedHours.slice(0, 5);
+  const otherHours = orderedHours.slice(5);
+  const otherSum = otherHours.reduce((acc, hk) => acc + (slotTotals[hk] || 0), 0);
 
-  const rawSegs = activeHours.map(hk => {
+  const rawSegs = topHours.map(hk => {
     const cnt = slotTotals[hk] || 0;
     const pct = Math.max(1, Math.round((cnt / grandTotal) * 100));
     const ratio = cnt / grandTotal;
@@ -1108,54 +1136,65 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
       cnt,
       pct,
       ratio,
-      isCur: hk === currentHh,
-      isZeroCur: false
+      isCur: hk === currentHh
     };
   });
 
-  const hasCurrentInList = rawSegs.some(s => s.isCur);
-  if (!hasCurrentInList && currentHh) {
-    rawSegs.unshift({
-      key: currentHh,
-      label: `${currentHh}.00`,
-      cnt: 0,
-      pct: 0,
-      ratio: 0,
-      isCur: true,
-      isZeroCur: true
+  if (otherSum > 0) {
+    const pct = Math.max(1, Math.round((otherSum / grandTotal) * 100));
+    rawSegs.push({
+      key: "other",
+      label: "ชั่วโมงที่เหลือ",
+      cnt: otherSum,
+      pct,
+      ratio: otherSum / grandTotal,
+      isCur: false
     });
   }
 
-  const maxCnt = Math.max(1, ...rawSegs.map(s => s.cnt));
-  const curSeg = rawSegs.find(s => s.isCur);
-  const curBadgeText = curSeg
-    ? (curSeg.isZeroCur ? `ชั่วโมงนี้ ${currentHh}.00 (0%)` : `ชั่วโมงนี้ ${currentHh}.00 (${curSeg.pct}%)`)
-    : `ชั่วโมงนี้ ${currentHh}.00`;
+  const sortedByRatio = rawSegs.slice().sort((a, b) => a.ratio - b.ratio);
+  const intensityMap = {};
+  sortedByRatio.forEach((s, idx) => {
+    intensityMap[s.key] = sortedByRatio.length <= 1 ? 1 : (idx / (sortedByRatio.length - 1));
+  });
 
   const barSegsHtml = rawSegs.map(s => {
-    const inten = s.isZeroCur ? 0 : (s.cnt / maxCnt);
+    const inten = intensityMap[s.key] || 0;
     const bg = possessionGradientByRatio(inten, s.isCur, nowMs);
     const curCls = s.isCur ? " is-current-slot" : "";
-    const zeroCls = s.isZeroCur ? " is-zero-cur" : "";
-    const widthPct = s.isZeroCur ? 14 : Math.max(12, Math.round(100 / rawSegs.length));
-    const insideLabel = s.isZeroCur
-      ? `${s.label} 0%`
-      : `${s.label} ${s.pct}%`;
+    const insideLabel = s.pct >= 12 ? `${s.label} ${s.pct}%` : (s.pct >= 7 ? `${s.pct}%` : "");
     return (
-      `<div class="hud-poss-seg${curCls}${zeroCls}" style="width:${widthPct}%;background:${bg}" title="${s.label} · ${s.cnt} งาน (${s.pct}%)">` +
+      `<div class="hud-poss-seg${curCls}" style="width:${Math.max(6, s.pct)}%;background:${bg}" title="${s.label} · ${s.cnt} งาน (${s.pct}%)">` +
         `<span>${insideLabel}</span>` +
       `</div>`
     );
   }).join("");
 
+  const legendHtml = rawSegs.map(s => {
+    const inten = intensityMap[s.key] || 0;
+    const swBg = possessionGradientByRatio(inten, s.isCur, nowMs);
+    const curCls = s.isCur ? " is-current" : "";
+    return (
+      `<span class="hud-leg-item${curCls}">` +
+        `<span class="hud-leg-swatch" style="background:${swBg}"></span>` +
+        `<span>${s.label} <b>${s.pct}%</b></span>` +
+      `</span>`
+    );
+  }).join("");
+
+  const noteText = otherSum > 0
+    ? "% คือส่วนแบ่งงานของแต่ละชั่วโมง · ชั่วโมงที่เหลือ = รวมชั่วโมงถัดจาก 5 แท่งแรก (กรอบเขียว = ชั่วโมงนี้)"
+    : "% คือส่วนแบ่งงานของแต่ละชั่วโมงเทียบกับงานทั้งหมดวันนี้ (กรอบเขียว = ชั่วโมงนี้)";
+
   return (
     `<div class="hud-slotbar-wrap">` +
       `<div class="hud-slotbar-head">` +
         `<span>${titleText}</span>` +
-        `<span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>${curBadgeText}</span>` +
+        `<span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ชั่วโมงนี้ ${currentHh}.00</span>` +
       `</div>` +
       `<div class="hud-possession-bar">${barSegsHtml}</div>` +
-      `<div class="hud-slotbar-note">กรอบเขียว = ชั่วโมงนี้ · แสดงเฉพาะชั่วโมงที่มีงานจริง (% เทียบกับงานทั้งวัน)</div>` +
+      `<div class="hud-slotbar-legend">${legendHtml}</div>` +
+      `<div class="hud-slotbar-note">${noteText}</div>` +
     `</div>`
   );
 }
@@ -3720,3 +3759,4 @@ startWatch();
 </script>
 </body>
 </html>
+
