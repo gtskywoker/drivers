@@ -196,6 +196,32 @@
   #alertFab:active{transform:scale(.97)}
   #alertFab svg{width:17px;height:17px;flex-shrink:0}
 
+  #miniDockBtn{
+    display:none;
+    position:fixed;
+    z-index:1100;
+    right:0;
+    top:50%;
+    transform:translateY(-50%);
+    border:1px solid rgba(148,163,184,.55);
+    border-right:0;
+    border-radius:14px 0 0 14px;
+    padding:9px 10px 9px 12px;
+    background:rgba(15,23,42,.92);
+    color:#f8fafc;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;
+    box-shadow:-2px 4px 12px rgba(15,23,42,.24);
+    cursor:pointer;
+    writing-mode:vertical-rl;
+    text-orientation:mixed;
+    letter-spacing:.5px;
+  }
+  #miniDockBtn:active{background:#1e293b}
+  #miniDockBtn.is-minimized{
+    background:#0f766e;
+    border-color:#5eead4;
+  }
+
   #alertBanner{
     display:none;
     position:fixed;
@@ -520,6 +546,9 @@
     width:calc(100% - 20px);
     max-width:440px;
   }
+  body.ui-minimized #info{
+    display:none !important;
+  }
   #me{
     font-size:12px;
     font-weight:700;
@@ -569,6 +598,8 @@
   </button>
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
+
+<button id="miniDockBtn" type="button" aria-label="ย่อหรือขยายแผงข้อมูล">ย่อจอ</button>
 
 <button id="alertFab" type="button" aria-label="แจ้งเตือนคนขับ">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -689,10 +720,11 @@ const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedat
 const SECRET = "";
 // =============================
 const OFFLINE_MS = 15 * 60 * 1000;
-const PAIR_FRESH_MS = 5 * 60 * 1000;
+const PAIR_FRESH_MS = 6 * 60 * 1000;
 const DAY_CUTOFF_HOUR = 5;
 const DRV_STORAGE_KEY = "drvId_v7";
 const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
+const MINIMIZED_KEY = "uiMinimized_v1";
 const MAX_GROUPS_PER_OWNER = 15;
 const ALERT_TTL_MS = 10 * 60 * 1000;
 const ALERT_REMIND_MS = 12 * 1000;
@@ -700,19 +732,19 @@ const LOOP_INTERVAL_MS = 3000;
 const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิงก์ใหม่ใน Chrome";
 const MIN_SEQ_GAP_MS = 30 * 1000;
 
-const SOLO_RADIUS_M = 60;
-const SOLO_CLEAR_M = 80;
-const SOLO_MAX_ACC_M = 50;
-const SOLO_CONFIRM_RADIUS_M = 20;
-const SOLO_CONFIRM_ACC_M = 25;
-const SOLO_CONFIRM_STREAK = 3;
+const SOLO_RADIUS_M = 45;
+const SOLO_CLEAR_M = 35;
+const SOLO_MAX_ACC_M = 45;
+const SOLO_CONFIRM_RADIUS_M = 12;
+const SOLO_CONFIRM_ACC_M = 20;
+const SOLO_CONFIRM_STREAK = 4;
 const MAX_GPS_JUMP_M = 350;
 const MAX_IMPLIED_SPEED_MPS = 45;
-const MOVEMENT_CHECK_MIN_MOVE_M = 25;
-const CANDIDATE_MIN_SCORE = 55;
+const MOVEMENT_CHECK_MIN_MOVE_M = 20;
+const CANDIDATE_MIN_SCORE = 65;
 
-const LIVE_MS = 5 * 60 * 1000;
-const LOCK_GRACE_MS = 60 * 1000;
+const LIVE_MS = 8 * 60 * 1000;
+const LOCK_GRACE_MS = 120 * 1000;
 
 const ISLAND_BOUNDS = [[9.68, 99.96], [9.79, 100.07]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false});
@@ -721,7 +753,34 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: "© OpenStreetMap"
 }).addTo(map);
 
+let isUiMinimized = false;
+try { isUiMinimized = localStorage.getItem(MINIMIZED_KEY) === "1"; } catch (e) {}
+
+function applyUiMinimizedState(animate = false) {
+  document.body.classList.toggle("ui-minimized", isUiMinimized);
+  const dockBtn = document.getElementById("miniDockBtn");
+  if (dockBtn) {
+    dockBtn.classList.toggle("is-minimized", isUiMinimized);
+    dockBtn.textContent = isUiMinimized ? "กางจอ" : "ย่อจอ";
+  }
+  if (isUiMinimized) {
+    activeDrawerZoneKey = null;
+    renderBusyDrawer();
+  } else if (unlocked) {
+    renderMine();
+  }
+  fitMapAwayFromInfo(animate);
+}
+
 function fitMapAwayFromInfo(animate = false) {
+  if (isUiMinimized) {
+    map.fitBounds(ISLAND_BOUNDS, {
+      paddingTopLeft: [16, 68],
+      paddingBottomRight: [16, 48],
+      animate: animate
+    });
+    return;
+  }
   const infoEl = document.getElementById("info");
   const rect = (infoEl && infoEl.offsetHeight > 0) ? infoEl.getBoundingClientRect() : null;
   const topPad = rect ? Math.max(96, Math.round(rect.bottom + 14)) : 96;
@@ -1347,9 +1406,22 @@ document.addEventListener("pointerdown", () => {
   if (hasActiveUnackedAlert()) playAlertChime(false);
 }, {passive: true});
 
+document.getElementById("miniDockBtn").onclick = () => {
+  playButtonSound("refresh");
+  isUiMinimized = !isUiMinimized;
+  try { localStorage.setItem(MINIMIZED_KEY, isUiMinimized ? "1" : "0"); } catch (e) {}
+  applyUiMinimizedState(true);
+};
+
 function resetSoloStreak() {
   soloStreakId = null;
   soloStreakCount = 0;
+}
+
+function clearSavedMyId() {
+  myId = null;
+  resetSoloStreak();
+  try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
 }
 
 function syncGateClearBtn() {
@@ -2210,7 +2282,7 @@ function renderBusyDrawer() {
   const drawer = document.getElementById("busyDrawer");
   const titleEl = document.getElementById("busyDrawerTitle");
   const bodyEl = document.getElementById("busyDrawerBody");
-  if (!activeDrawerZoneKey || !unlocked) {
+  if (!activeDrawerZoneKey || !unlocked || isUiMinimized) {
     drawer.style.display = "none";
     return;
   }
@@ -2231,7 +2303,7 @@ function renderBusyDrawer() {
     const originTxt = item.fromZone
       ? "รับมาจากโซน " + zoneNameByKey(item.fromZone)
       : "รับจากโซน " + (item.curZoneName || "นอกโซน");
-    const meTag = item.isMe ? " (คุณ)" : "";
+    const meTag = (myId && item.isMe) ? " (คุณ)" : "";
     const latestTag = isLatest ? "<span class='busy-tag-latest'>ล่าสุด</span>" : "";
     return (
       "<div class='busy-item" + (isLatest ? " is-latest" : "") + "'>" +
@@ -2418,7 +2490,7 @@ function computeStats(nowMs = Date.now()) {
 
 function renderMine() {
   const el = document.getElementById("mine");
-  if (!unlocked) { el.style.display = "none"; return; }
+  if (!unlocked || isUiMinimized) { el.style.display = "none"; return; }
   const nowMs = Date.now();
   const curParts = bkkParts(nowMs);
   const activeDay = stats.today || curParts.day;
@@ -2540,6 +2612,7 @@ function lockToGate(msg) {
   document.getElementById("alertModal").style.display = "none";
   layer.clearLayers();
   document.getElementById("alertFab").style.display = "none";
+  document.getElementById("miniDockBtn").style.display = "none";
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
@@ -2655,6 +2728,7 @@ function load() {
 
         if (canOpenDrawer) {
           marker.on("click", () => {
+            if (isUiMinimized) return;
             activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
             renderBusyDrawer();
           });
@@ -2789,28 +2863,28 @@ function checkSolo(now) {
 function scoreCandidate(id, d, dist, nearCount, allNearList, now) {
   let score = 0;
 
-  if (dist <= 8) score += 45;
-  else if (dist <= 14) score += 36;
-  else if (dist <= SOLO_CONFIRM_RADIUS_M) score += 26;
+  if (dist <= 6) score += 50;
+  else if (dist <= 10) score += 40;
+  else if (dist <= SOLO_CONFIRM_RADIUS_M) score += 28;
   else return -1;
 
   if (typeof lastAcc === "number") {
-    if (lastAcc <= 10) score += 20;
-    else if (lastAcc <= 18) score += 14;
+    if (lastAcc <= 8) score += 22;
+    else if (lastAcc <= 14) score += 15;
     else if (lastAcc <= SOLO_CONFIRM_ACC_M) score += 8;
   }
 
   const dTs = tsOf(d);
   const ageMs = dTs ? Math.max(0, now - dTs) : Infinity;
-  if (ageMs <= 20000) score += 15;
-  else if (ageMs <= 60000) score += 10;
+  if (ageMs <= 15000) score += 15;
+  else if (ageMs <= 45000) score += 10;
   else if (ageMs <= LIVE_MS) score += 4;
 
   if (nearCount > 1) {
-    score -= (nearCount - 1) * 35;
+    score -= (nearCount - 1) * 45;
     const secondClosest = allNearList.find(x => x.id !== id);
-    if (secondClosest && (secondClosest.dist - dist) < 12) {
-      score -= 20;
+    if (secondClosest && (secondClosest.dist - dist) < 15) {
+      score -= 25;
     }
   }
 
@@ -2820,18 +2894,18 @@ function scoreCandidate(id, d, dist, nearCount, allNearList, now) {
     const carMoveM = distM(hist.carLat, hist.carLon, d.lat, d.lon);
     if (myMoveM >= MOVEMENT_CHECK_MIN_MOVE_M) {
       const distDelta = Math.abs(myMoveM - carMoveM);
-      if (carMoveM >= MOVEMENT_CHECK_MIN_MOVE_M * 0.5 && distDelta <= Math.max(25, myMoveM * 0.65)) {
-        score += 20;
+      if (carMoveM >= MOVEMENT_CHECK_MIN_MOVE_M * 0.5 && distDelta <= Math.max(20, myMoveM * 0.6)) {
+        score += 25;
       } else if (carMoveM < 5) {
-        score -= 30;
+        score -= 40;
       } else {
-        score -= 20;
+        score -= 25;
       }
     }
   }
 
   if (soloStreakId === id && soloStreakCount > 0) {
-    score += Math.min(20, soloStreakCount * 7);
+    score += Math.min(20, soloStreakCount * 6);
   }
 
   return score;
@@ -2884,13 +2958,25 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
     const cur = store[myId];
     if (cur && isTrackcarActive(cur, now)) {
       const curDist = distM(myPos.lat, myPos.lon, cur.lat, cur.lon);
-      if (curDist <= SOLO_CLEAR_M) {
+      const hist = candidateHistory[myId];
+      let movedApart = false;
+      if (hist && typeof hist.phoneLat === "number" && typeof hist.carLat === "number") {
+        const myMoveM = distM(hist.phoneLat, hist.phoneLon, myPos.lat, myPos.lon);
+        const carMoveM = distM(hist.carLat, hist.carLon, cur.lat, cur.lon);
+        if (myMoveM >= MOVEMENT_CHECK_MIN_MOVE_M && carMoveM < 5 && curDist > SOLO_CONFIRM_RADIUS_M) {
+          movedApart = true;
+        }
+      }
+      if (!movedApart && curDist <= SOLO_CLEAR_M) {
         if (cand && cand.id === myId) {
           pairHint = null;
           resetSoloStreak();
         }
         return true;
       }
+      clearSavedMyId();
+    } else {
+      clearSavedMyId();
     }
   }
 
@@ -2942,7 +3028,9 @@ function unlockView() {
   setGateError("");
   syncGateClearBtn();
   document.getElementById("alertFab").style.display = "inline-flex";
+  document.getElementById("miniDockBtn").style.display = "block";
   document.getElementById("switchBtn").style.display = "inline-flex";
+  applyUiMinimizedState(false);
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
   fetchAlertsAndGroups().then(() => {
@@ -3033,20 +3121,18 @@ document.getElementById("switchBtn").onclick = () => {
       if (pos && typeof pos.lat === "number" && typeof pos.lon === "number") {
         const gpsReliable = (typeof acc === "number" && acc <= SOLO_CONFIRM_ACC_M);
 
-        if (myId && gpsReliable) {
+        if (myId) {
           const cur = store[myId];
           const curDist = (cur && isTrackcarActive(cur, now))
             ? distM(pos.lat, pos.lon, cur.lat, cur.lon)
             : Infinity;
           if (!cur || !isTrackcarActive(cur, now) || curDist > SOLO_CLEAR_M) {
-            myId = null;
-            resetSoloStreak();
-            try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
+            clearSavedMyId();
           }
         }
 
         if (gpsReliable) {
-          tryBindOrRebindMyId(now, false);
+          tryBindOrRebindMyId(now, true);
         } else if (!myId) {
           pairHint = "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
         }
@@ -3133,3 +3219,4 @@ connect(true);
 </script>
 </body>
 </html>
+
