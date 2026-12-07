@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Koh Phangan Drivers Live Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-card: #ffffff;
+      --bg-soft: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --orange: #ea580c;
+      --red: #dc2626;
+      --teal: #0d9488;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #9bd0e2;
+      color: var(--text-main);
+    }
+
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-hud > * {
+      pointer-events: auto;
+    }
+
+    .summary-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .pill-stat {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 12px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+
+    .pill-free {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+    }
+
+    .pill-busy {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+    }
+
+    .pill-stat .num {
+      font-size: 18px;
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    .btn-refresh {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 12px;
+      background: #1e293b;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Driver Focus Widget Card */
+    .info-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .drv-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .drv-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .drv-status-pill.free {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .drv-status-pill.busy {
+      background: #ffedd5;
+      color: #9a3412;
+    }
+
+    .drv-status-pill.freeze {
+      background: #fef9c3;
+      color: #854d0e;
+    }
+
+    .drv-meta-right {
+      color: var(--text-muted);
+      font-size: 11.5px;
+      text-align: right;
+    }
+
+    .drv-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg-soft);
+      border-radius: 10px;
+      padding: 7px 8px;
+    }
+
+    .kpi-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .kpi-val {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rec-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+
+    .rec-text {
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--text-main);
+      flex: 1;
+    }
+
+    .btn-nav {
+      border: none;
+      border-radius: 8px;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-nav:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Zone Labels on Map */
+    .zone-label-box {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      border-radius: 10px;
+      padding: 4px 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      text-align: center;
+      line-height: 1.25;
+      white-space: nowrap;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .zone-label-box .z-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .zone-label-box .z-counts {
+      font-size: 11px;
+      font-weight: 700;
+      color: #15803d;
+    }
+
+    .zone-label-box .z-counts .z-b {
+      color: #ea580c;
+      margin-left: 4px;
+    }
+
+    /* Bottom HUD */
+    .bottom-left-stamp {
+      position: fixed;
+      left: 10px;
+      bottom: 24px;
+      z-index: 500;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .btn-alert-fab {
+      position: fixed;
+      right: 12px;
+      bottom: 34px;
+      z-index: 500;
+      border: none;
+      border-radius: 999px;
+      background: var(--red);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13.5px;
+      padding: 10px 16px;
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.38);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 84px;
+      z-index: 510;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #7f1d1d;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-box input,
+    .modal-box select,
+    .modal-box textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn-secondary {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 14px;
+      background: var(--red);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="top-hud">
+    <div class="summary-bar">
+      <div class="pill-stat pill-free">
+        <span>ว่าง</span>
+        <span id="total-free" class="num">0</span>
+      </div>
+      <div class="pill-stat pill-busy">
+        <span>รับงานอยู่</span>
+        <span id="total-busy" class="num">0</span>
+      </div>
+      <button id="btn-refresh" type="button" class="btn-refresh">รีเฟรชข้อมูล</button>
+    </div>
+
+    <div class="info-card">
+      <div class="drv-header">
+        <div>
+          <span id="drv-badge" class="drv-status-pill free">ว่าง</span>
+          <strong id="drv-duration" style="margin-left: 6px;">มาแล้ว --</strong>
+        </div>
+        <div id="drv-meta" class="drv-meta-right">เครื่อง: -- · อัปเดต --</div>
+      </div>
+
+      <div class="drv-kpis">
+        <div class="kpi-box">
+          <span class="kpi-label">งานวันนี้</span>
+          <span id="kpi-jobs" class="kpi-val">0 งาน</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">งานล่าสุด</span>
+          <span id="kpi-last-job" class="kpi-val">--</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">รับงานต่อโซน</span>
+          <span id="kpi-seq" class="kpi-val">--</span>
+        </div>
+      </div>
+
+      <div class="rec-row">
+        <div id="rec-text" class="rec-text">กำลังประเมินโซนแนะนำ...</div>
+        <button id="btn-nav" type="button" class="btn-nav" disabled>นำทางไป</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="alert-banner" class="alert-banner"></div>
+  <div id="last-update" class="bottom-left-stamp">อัปเดต --:--:--</div>
+  <button id="btn-alert-open" type="button" class="btn-alert-fab">แจ้งเตือน</button>
+
+  <!-- Alert Modal -->
+  <div id="alert-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-title">
+        <span>ส่งแจ้งเตือน</span>
+        <button id="btn-alert-close" type="button" class="btn-secondary" style="padding: 4px 9px;">ปิด</button>
+      </div>
+      <select id="alert-scope">
+        <option value="all">ทุกคนในระบบ</option>
+        <option value="group">เฉพาะกลุ่ม (alertGroups)</option>
+      </select>
+      <select id="alert-group" style="display: none;"></select>
+      <input id="alert-sender" type="text" placeholder="รหัสเครื่องผู้ส่ง (เช่น DEV01)" />
+      <textarea id="alert-msg" rows="3" maxlength="200" placeholder="พิมพ์ข้อความแจ้งเตือน เช่น ฝนตกหนักแถวท้องศาลา / ด่านตรวจ..."></textarea>
+      <div class="modal-actions">
+        <button id="btn-alert-send" type="button" class="btn-primary">ส่งแจ้งเตือน</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const FIREBASE_DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const OFFLINE_MS = 10 * 60 * 1000;
+    const ALERT_TTL_MS = 60 * 60 * 1000;
+
+    const ZONES = [
+      { k: "z3", name: "ศรีธนู/หาดยาว", labelPoint: [9.7660, 99.9765], points: [[9.7510, 99.9575], [9.7780, 99.9575], [9.7780, 99.9822], [9.7660, 99.9822], [9.7505, 99.9810], [9.7510, 99.9575]] },
+      { k: "z4", name: "โฉลกหลำ/หาดขอม", labelPoint: [9.7785, 99.9865], points: [[9.7660, 99.9822], [9.7990, 99.9822], [9.7990, 100.0325], [9.7665, 100.0325], [9.7660, 99.9822]] },
+      { k: "z10", name: "สมัยคงคา", labelPoint: [9.7525, 99.9860], points: [[9.7382, 99.9788], [9.7660, 99.9822], [9.7660, 99.9916], [9.7382, 99.9916], [9.7382, 99.9788]] },
+      { k: "z2", name: "มะเดื่อหวาน", labelPoint: [9.7320, 99.9990], points: [[9.7235, 99.9916], [9.7465, 99.9916], [9.7465, 100.0190], [9.7365, 100.0190], [9.7365, 100.0018], [9.7235, 100.0018], [9.7235, 99.9916]] },
+      { k: "z6", name: "บ้านในสวน", labelPoint: [9.7195, 100.0007], points: [[9.7118, 100.0016], [9.7135, 99.9970], [9.7235, 99.9970], [9.7235, 100.0045], [9.7135, 100.0045], [9.7118, 100.0016]] },
+      { k: "z0", name: "ท้องศาลา", labelPoint: [9.7115, 99.9895], points: [[9.7060, 99.9795], [9.7159, 99.9785], [9.7159, 99.9945], [9.7118, 100.0016], [9.7060, 100.0016], [9.7060, 99.9795]] },
+      { k: "z1", name: "หินกอง", labelPoint: [9.7458, 99.9725], points: [[9.7382, 99.9640], [9.7505, 99.9610], [9.7505, 99.9810], [9.7382, 99.9810], [9.7382, 99.9640]] },
+      { k: "z9", name: "วกตุ่ม", labelPoint: [9.7285, 99.9830], points: [[9.7160, 99.9720], [9.7382, 99.9720], [9.7382, 99.9788], [9.7368, 99.9945], [9.7160, 99.9945], [9.7160, 99.9720]] },
+      { k: "z5", name: "บ้านใต้", labelPoint: [9.7010, 100.0198], points: [[9.6980, 100.0018], [9.7118, 100.0016], [9.7118, 100.0325], [9.6980, 100.0325], [9.6980, 100.0018]] },
+      { k: "z7", name: "หาดริ้น", labelPoint: [9.6772, 100.0580], points: [[9.6670, 100.0018], [9.6980, 100.0018], [9.6980, 100.0730], [9.6670, 100.0730], [9.6670, 100.0018]] },
+      { k: "z8", name: "ท้องนายปาน/ฝั่งตะวันออก", labelPoint: [9.7660, 100.0485], points: [[9.7495, 100.0325], [9.7830, 100.0325], [9.7830, 100.0595], [9.7685, 100.0635], [9.7495, 100.0668], [9.7495, 100.0325]] }
+    ];
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let activeDeviceId = (urlParams.get("id") || localStorage.getItem("koh_drv_id") || "").trim();
+
+    const app = initializeApp({ databaseURL: FIREBASE_DB_URL });
+    const db = getDatabase(app);
+
+    const map = L.map("map", { zoomControl: false }).setView([9.736, 100.012], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+
+    const labelMarkers = {};
+    const driverMarkers = {};
+    let allDrivers = {};
+    let alertGroups = {};
+    let latestAlert = null;
+    let groupAlerts = {};
+    let recommendedZone = null;
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      if ([lat1, lon1, lat2, lon2].some(v => typeof v !== "number" || Number.isNaN(v))) return null;
+      const R = 6371, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function pointInPolygon(lat, lon, ring) {
+      if (!Array.isArray(ring) || ring.length < 3) return false;
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][1], yi = ring[i][0];
+        const xj = ring[j][1], yj = ring[j][0];
+        const intersect = ((yi > lat) !== (yj > lat)) &&
+          (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function zoneKeyAt(lat, lon) {
+      for (const z of ZONES) {
+        if (pointInPolygon(lat, lon, z.points)) return z.k;
+      }
+      let bestK = null, bestD = Infinity;
+      for (const z of ZONES) {
+        const lp = z.labelPoint || z.points[0];
+        const d = haversineKm(lat, lon, lp[0], lp[1]);
+        if (d !== null && d < bestD) { bestD = d; bestK = z.k; }
+      }
+      return bestK;
+    }
+
+    function formatDur(ms) {
+      if (typeof ms !== "number" || ms < 0) return "--";
+      const s = Math.floor(ms / 1000);
+      if (s < 60) return `${s} วิ`;
+      const m = Math.floor(s / 60);
+      if (m < 60) return `${m} นาที`;
+      const h = Math.floor(m / 60);
+      const rm = m % 60;
+      return rm > 0 ? `${h} ชม. ${rm} นาที` : `${h} ชม.`;
+    }
+
+    function formatClock(ms) {
+      return new Intl.DateTimeFormat("th-TH", {
+        timeZone: "Asia/Bangkok",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).format(new Date(ms));
+    }
+
+    function currentHourKey(ms) {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Bangkok",
+        hour: "2-digit",
+        hour12: false
+      }).formatToParts(new Date(ms));
+      const p = parts.find(x => x.type === "hour");
+      return p ? p.value : "00";
+    }
+
+    // Draw polygons & labels
+    ZONES.forEach(z => {
+      L.polygon(z.points, {
+        color: "#0f766e",
+        weight: 1.5,
+        dashArray: "4,4",
+        fillColor: "#14b8a6",
+        fillOpacity: 0.06
+      }).addTo(map);
+
+      const lp = z.labelPoint || z.points[0];
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="zone-label-box"><div class="z-name">${z.name}</div><div class="z-counts">ว่าง 0 <span class="z-b">รับงาน 0</span></div></div>`,
+        iconSize: [0, 0]
+      });
+      const marker = L.marker(lp, { icon, interactive: true }).addTo(map);
+      marker.on("click", () => {
+        map.setView(lp, 14, { animate: true });
+      });
+      labelMarkers[z.k] = marker;
+    });
+
+    function renderAll() {
+      const now = Date.now();
+      const hh = currentHourKey(now);
+
+      const zStats = {};
+      ZONES.forEach(z => {
+        zStats[z.k] = { zone: z, free: 0, busy: 0, hourJobs: 0, latestGapMs: null, bestGapMs: null };
+      });
+
+      let totalFree = 0;
+      let totalBusy = 0;
+      const onlineIds = [];
+
+      for (const [id, drv] of Object.entries(allDrivers || {})) {
+        if (!drv) continue;
+        const lat = typeof drv.lat === "number" ? drv.lat : drv.lastLat;
+        const lon = typeof drv.lon === "number" ? drv.lon : drv.lastLon;
+        const ts = typeof drv.ts === "number" ? drv.ts : 0;
+        const isOnline = typeof lat === "number" && typeof lon === "number" && (now - ts <= OFFLINE_MS);
+
+        if (drv.hz && drv.hz[hh]) {
+          for (const [zk, cnt] of Object.entries(drv.hz[hh])) {
+            if (zStats[zk] && typeof cnt === "number") zStats[zk].hourJobs += cnt;
+          }
+        }
+        if (drv.zoneLatestSeq) {
+          for (const [zk, rec] of Object.entries(drv.zoneLatestSeq)) {
+            if (zStats[zk] && rec && typeof rec.gapMs === "number") {
+              const cur = zStats[zk].latestGapMs;
+              if (!cur || (rec.atTs || 0) > (cur.atTs || 0)) zStats[zk].latestGapMs = rec;
+            }
+          }
+        }
+        if (drv.zoneBestSeq) {
+          for (const [zk, rec] of Object.entries(drv.zoneBestSeq)) {
+            if (zStats[zk] && rec && typeof rec.gapMs === "number") {
+              if (zStats[zk].bestGapMs === null || rec.gapMs < zStats[zk].bestGapMs) zStats[zk].bestGapMs = rec.gapMs;
+            }
+          }
+        }
+
+        if (!isOnline) {
+          if (driverMarkers[id]) { map.removeLayer(driverMarkers[id]); delete driverMarkers[id]; }
+          continue;
+        }
+
+        onlineIds.push(id);
+        const isBusy = drv.status === "busy";
+        if (isBusy) totalBusy++; else totalFree++;
+
+        const zk = drv.zoneKey || zoneKeyAt(lat, lon);
+        if (zk && zStats[zk]) {
+          if (isBusy) zStats[zk].busy++; else zStats[zk].free++;
+        }
+
+        const color = isBusy ? "#ea580c" : "#16a34a";
+        if (!driverMarkers[id]) {
+          driverMarkers[id] = L.circleMarker([lat, lon], {
+            radius: 7,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: color,
+            fillOpacity: 0.95
+          }).addTo(map).bindTooltip(`${id} (${isBusy ? "รับงาน" : "ว่าง"})`);
+        } else {
+          driverMarkers[id].setLatLng([lat, lon]).setStyle({ fillColor: color });
+        }
+      }
+
+      if (!activeDeviceId && onlineIds.length > 0) {
+        activeDeviceId = onlineIds[0];
+      }
+
+      document.getElementById("total-free").textContent = String(totalFree);
+      document.getElementById("total-busy").textContent = String(totalBusy);
+      document.getElementById("last-update").textContent = `อัปเดต ${formatClock(now)}`;
+
+      ZONES.forEach(z => {
+        const st = zStats[z.k];
+        const box = labelMarkers[z.k]?.getElement()?.querySelector(".zone-label-box");
+        if (box) {
+          box.innerHTML = `<div class="z-name">${z.name}</div><div class="z-counts">ว่าง ${st.free} <span class="z-b">รับงาน ${st.busy}</span></div>`;
+        }
+      });
+
+      renderDriverWidget(now, zStats);
+      renderAlertBanner(now);
+    }
+
+    function renderDriverWidget(now, zStats) {
+      const drv = activeDeviceId ? allDrivers[activeDeviceId] : null;
+      const badge = document.getElementById("drv-badge");
+      const durEl = document.getElementById("drv-duration");
+      const metaEl = document.getElementById("drv-meta");
+      const jobsEl = document.getElementById("kpi-jobs");
+      const lastJobEl = document.getElementById("kpi-last-job");
+      const seqEl = document.getElementById("kpi-seq");
+      const recEl = document.getElementById("rec-text");
+      const navBtn = document.getElementById("btn-nav");
+
+      if (!drv) {
+        badge.textContent = "รอข้อมูล";
+        badge.className = "drv-status-pill free";
+        durEl.textContent = "มาแล้ว --";
+        metaEl.textContent = `เครื่อง: ${activeDeviceId || "--"} · อัปเดต --`;
+        jobsEl.textContent = "0 งาน";
+        lastJobEl.textContent = "--";
+        seqEl.textContent = "--";
+        recEl.textContent = "ยังไม่มีข้อมูลพิกัดสดในระบบ";
+        navBtn.disabled = true;
+        recommendedZone = null;
+        return;
+      }
+
+      const isBusy = drv.status === "busy";
+      const isFrozen = isBusy && drv.trafficFreeze && drv.trafficFreeze.active;
+
+      if (isFrozen) {
+        badge.textContent = "ฟรีซชั่วคราว";
+        badge.className = "drv-status-pill freeze";
+      } else if (isBusy) {
+        badge.textContent = "รับงานอยู่";
+        badge.className = "drv-status-pill busy";
+      } else {
+        badge.textContent = "ว่าง";
+        badge.className = "drv-status-pill free";
+      }
+
+      const sinceMs = typeof drv.statusSinceTs === "number" ? Math.max(0, now - drv.statusSinceTs) : null;
+      durEl.textContent = sinceMs !== null ? `มาแล้ว ${formatDur(sinceMs)}` : "มาแล้ว --";
+
+      const pingAge = typeof drv.ts === "number" ? Math.max(0, now - drv.ts) : null;
+      metaEl.textContent = `เครื่อง: ${activeDeviceId} · อัปเดต ${pingAge !== null ? formatDur(pingAge) + "ที่แล้ว" : "--"}`;
+
+      jobsEl.textContent = `${typeof drv.jobs === "number" ? drv.jobs : 0} งาน`;
+      lastJobEl.textContent = typeof drv.lastJobTs === "number" ? `${formatDur(Math.max(0, now - drv.lastJobTs))}ก่อน` : "ยังไม่มี";
+
+      const lat = typeof drv.lat === "number" ? drv.lat : drv.lastLat;
+      const lon = typeof drv.lon === "number" ? drv.lon : drv.lastLon;
+
+      let bestScore = -Infinity;
+      let bestPick = null;
+      for (const z of ZONES) {
+        const st = zStats[z.k];
+        const lp = z.labelPoint || z.points[0];
+        const distKm = haversineKm(lat, lon, lp[0], lp[1]);
+        const score = (st.hourJobs * 8) - (st.free * 15) - ((distKm || 0) * 6);
+        if (score > bestScore) {
+          bestScore = score;
+          bestPick = { zone: z, lp, distKm, free: st.free, hourJobs: st.hourJobs, latestGapMs: st.latestGapMs?.gapMs ?? st.bestGapMs ?? null };
+        }
+      }
+
+      recommendedZone = bestPick;
+      if (bestPick) {
+        seqEl.textContent = bestPick.latestGapMs ? formatDur(bestPick.latestGapMs) : "--";
+        const dTxt = bestPick.distKm !== null ? ` (~${bestPick.distKm.toFixed(1)} กม.)` : "";
+        recEl.innerHTML = `แนะนำ: <strong>${bestPick.zone.name}</strong>${dTxt} · ว่าง ${bestPick.free} · ชม.นี้ ${bestPick.hourJobs} งาน`;
+        navBtn.disabled = false;
+      } else {
+        seqEl.textContent = "--";
+        recEl.textContent = "ยังไม่มีคำแนะนำโซน";
+        navBtn.disabled = true;
+      }
+    }
+
+    function renderAlertBanner(now) {
+      const banner = document.getElementById("alert-banner");
+      const candidates = [];
+
+      if (latestAlert && typeof latestAlert.ts === "number" && (now - latestAlert.ts) <= ALERT_TTL_MS) {
+        candidates.push(latestAlert);
+      }
+      if (groupAlerts && typeof groupAlerts === "object") {
+        for (const item of Object.values(groupAlerts)) {
+          if (!item || typeof item.ts !== "number" || (now - item.ts) > ALERT_TTL_MS) continue;
+          if (!activeDeviceId || !Array.isArray(item.targetIds) || item.targetIds.includes(activeDeviceId)) {
+            candidates.push(item);
+          }
+        }
+      }
+
+      candidates.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      if (candidates.length === 0) {
+        banner.style.display = "none";
+        return;
+      }
+
+      const top = candidates[0];
+      const tag = top.scope === "group" && top.groupName ? `[กลุ่ม ${top.groupName}] ` : "[ทุกคน] ";
+      banner.style.display = "block";
+      banner.textContent = `${tag}${top.text || ""}`;
+    }
+
+    // Events
+    document.getElementById("btn-refresh").addEventListener("click", renderAll);
+
+    document.getElementById("btn-nav").addEventListener("click", () => {
+      if (!recommendedZone) return;
+      const [tLat, tLon] = recommendedZone.lp;
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${tLat},${tLon}&travelmode=driving`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    const modal = document.getElementById("alert-modal");
+    const scopeSel = document.getElementById("alert-scope");
+    const groupSel = document.getElementById("alert-group");
+    const senderInp = document.getElementById("alert-sender");
+    const msgInp = document.getElementById("alert-msg");
+
+    scopeSel.addEventListener("change", () => {
+      groupSel.style.display = scopeSel.value === "group" ? "block" : "none";
+    });
+
+    document.getElementById("btn-alert-open").addEventListener("click", () => {
+      senderInp.value = activeDeviceId || "";
+      groupSel.innerHTML = "";
+      for (const [gid, g] of Object.entries(alertGroups || {})) {
+        const opt = document.createElement("option");
+        opt.value = gid;
+        opt.textContent = g.name || gid;
+        groupSel.appendChild(opt);
+      }
+      modal.classList.add("open");
+    });
+
+    document.getElementById("btn-alert-close").addEventListener("click", () => modal.classList.remove("open"));
+
+    document.getElementById("btn-alert-send").addEventListener("click", async () => {
+      const text = msgInp.value.trim();
+      if (!text) return;
+      const senderId = senderInp.value.trim() || null;
+      if (senderId) {
+        activeDeviceId = senderId;
+        localStorage.setItem("koh_drv_id", senderId);
+      }
+      const now = Date.now();
+      const drv = senderId ? allDrivers[senderId] : null;
+      const lat = drv && typeof drv.lat === "number" ? drv.lat : null;
+      const lon = drv && typeof drv.lon === "number" ? drv.lon : null;
+
+      if (scopeSel.value === "group" && groupSel.value) {
+        const gid = groupSel.value;
+        const grp = alertGroups[gid] || {};
+        const targetIds = Object.keys(grp.members || {}).filter(k => !!grp.members[k]);
+        await set(ref(db, `alerts/byGroup/${gid}`), {
+          text: text.slice(0, 200),
+          scope: "group",
+          groupId: gid,
+          groupName: grp.name || gid,
+          targetIds,
+          senderId,
+          zone: lat && lon ? ZONES.find(z => z.k === zoneKeyAt(lat, lon))?.name || null : null,
+          lat,
+          lon,
+          ts: now
+        });
+      } else {
+        await set(ref(db, "alerts/latest"), {
+          text: text.slice(0, 200),
+          scope: "all",
+          groupId: null,
+          groupName: null,
+          targetIds: null,
+          senderId,
+          zone: lat && lon ? ZONES.find(z => z.k === zoneKeyAt(lat, lon))?.name || null : null,
+          lat,
+          lon,
+          ts: now
+        });
+      }
+
+      msgInp.value = "";
+      modal.classList.remove("open");
+    });
+
+    // Firebase subscriptions
+    onValue(ref(db, "drivers"), snap => {
+      allDrivers = snap.exists() ? (snap.val() || {}) : {};
+      renderAll();
+    });
+
+    onValue(ref(db, "alertGroups"), snap => {
+      alertGroups = snap.exists() ? (snap.val() || {}) : {};
+    });
+
+    onValue(ref(db, "alerts/latest"), snap => {
+      latestAlert = snap.exists() ? snap.val() : null;
+      renderAlertBanner(Date.now());
+    });
+
+    onValue(ref(db, "alerts/byGroup"), snap => {
+      groupAlerts = snap.exists() ? (snap.val() || {}) : {};
+      renderAlertBanner(Date.now());
+    });
+
+    setInterval(renderAll, 1000);
+  </script>
+</body>
+</html>
