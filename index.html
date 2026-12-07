@@ -1063,13 +1063,30 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-// ====== แก้บรรทัดเหล่านี้ได้ตามต้องการ ======
+// ====== ตั้งค่าการเชื่อมต่อ ======
+// หากใส่ URL ของ Google Apps Script Web App ใน AI_ENDPOINT_URL ระบบจะให้ฝั่งหลังบ้านช่วยคำนวณ AI ชี้พิกัด
+// หากปล่อยว่าง ("") ระบบจะใช้โหมดสำรองฝั่งหน้าบ้านตามปกติ
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
 const SECRET = "";
+const AI_ENDPOINT_URL = "";
+const ENABLE_SOFT_UI_GUARD = true;
 const TRACCAR_ANDROID_INTENT = "intent:#Intent;package=org.traccar.client;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dorg.traccar.client;end";
 const TRACCAR_IOS_URL = "traccar://";
 const TRACCAR_FALLBACK_URL = "https://play.google.com/store/apps/details?id=org.traccar.client";
-// ==========================================
+// ==================================
+
+if (ENABLE_SOFT_UI_GUARD) {
+  document.addEventListener("contextmenu", e => {
+    if (e.target && e.target.closest && e.target.closest("#map")) return;
+    e.preventDefault();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "F12" || (e.ctrlKey && e.shiftKey && ["I", "J", "C"].includes(String(e.key || "").toUpperCase()))) {
+      e.preventDefault();
+    }
+  });
+}
+
 const OFFLINE_MS = 15 * 60 * 1000;
 const PAIR_FRESH_MS = 6 * 60 * 1000;
 const DAY_CUTOFF_HOUR = 5;
@@ -1119,6 +1136,9 @@ let miniHudPage = 0;
 let miniHudClockTimer = null;
 let lockedAiRec = null;
 let lockedAiRecTs = 0;
+let remoteAiRec = null;
+let remoteAiFetchInFlight = false;
+let lastRemoteAiFetchTs = 0;
 const AI_LOCK_HOLD_MS = 35 * 1000;
 
 function loadAiBrain_() {
@@ -1185,6 +1205,55 @@ function trainAiFromOutcome_(driverKey, meObj, activeDay, nowMs) {
   profile.lastJobs = curJobs;
   brain[driverKey] = profile;
   saveAiBrain_(brain);
+}
+
+function requestRemoteAiRecommendation_(baseLat, baseLon, nowMs) {
+  if (!AI_ENDPOINT_URL || remoteAiFetchInFlight) return;
+  if ((nowMs - lastRemoteAiFetchTs) < 12000) return;
+  remoteAiFetchInFlight = true;
+  lastRemoteAiFetchTs = nowMs;
+
+  const p = bkkParts(nowMs);
+  const payload = {
+    driverId: myId || "",
+    lat: baseLat,
+    lon: baseLon,
+    day: stats.today || p.day,
+    hh: p.hh,
+    ts: nowMs
+  };
+
+  fetch(AI_ENDPOINT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (data && data.ready && typeof data.lat === "number" && typeof data.lon === "number") {
+        const distKm = distM(baseLat, baseLon, data.lat, data.lon) / 1000;
+        remoteAiRec = {
+          ready: true,
+          mode: data.mode || "server_ai",
+          modeLabel: data.modeLabel || "🤖 AI หลังบ้าน",
+          zoneKey: data.zoneKey || "",
+          zoneName: data.zoneName || "โซนแนะนำ",
+          lat: data.lat,
+          lon: data.lon,
+          distKm: distKm,
+          score: safeNum_(data.score, 100),
+          reason: data.reason || `ระยะห่าง ~${distKm.toFixed(1)} กม.`,
+          title: data.title || `ไปโซน${data.zoneName || "แนะนำ"} (~${distKm.toFixed(1)} กม.)`,
+          navUrl: `https://www.google.com/maps/dir/?api=1&destination=${data.lat},${data.lon}&travelmode=driving`,
+          fetchedAt: Date.now()
+        };
+        renderMiniHudClock(Date.now());
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      remoteAiFetchInFlight = false;
+    });
 }
 
 function buildAnalogClockSvg(nowMs) {
@@ -1411,6 +1480,17 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
       reason: "เปิด GPS / Traccar เพื่อให้ AI เลือกจุดรองาน",
       navUrl: "#"
     };
+  }
+
+  if (AI_ENDPOINT_URL) {
+    requestRemoteAiRecommendation_(baseLat, baseLon, nowMs);
+    if (remoteAiRec && remoteAiRec.ready && (nowMs - (remoteAiRec.fetchedAt || 0)) < 120000) {
+      const distKm = distM(baseLat, baseLon, remoteAiRec.lat, remoteAiRec.lon) / 1000;
+      return Object.assign({}, remoteAiRec, {
+        distKm: distKm,
+        title: `ไปโซน${remoteAiRec.zoneName} (~${distKm.toFixed(1)} กม.)`
+      });
+    }
   }
 
   const parts = bkkParts(nowMs);
@@ -2443,6 +2523,7 @@ function clearAllSiteData() {
   candidateHistory = {};
   lockedAiRec = null;
   lockedAiRecTs = 0;
+  remoteAiRec = null;
   resetSoloStreak();
   try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
   try { localStorage.clear(); } catch (e) {}
