@@ -814,15 +814,64 @@
   #alertSendStatus{font-size:12px;color:#475569;min-height:16px;text-align:center}
 
   #gate{position:fixed;inset:0;z-index:3000;background:#1e293b;color:#f8fafc;display:flex;flex-direction:column;
-        align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
-  #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:320px;line-height:1.5}
+        align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
+  #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:340px;line-height:1.5}
   #gate button.primary-gate-btn{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#1f8a5b;color:#fff;cursor:pointer}
+  .gate-id-box{
+    display:none;
+    width:100%;
+    max-width:340px;
+    background:rgba(15,23,42,.72);
+    border:1px solid rgba(148,163,184,.35);
+    border-radius:14px;
+    padding:12px;
+    flex-direction:column;
+    gap:8px;
+  }
+  .gate-id-box label{font-size:12.5px;font-weight:700;color:#e2e8f0;text-align:left}
+  .gate-id-hint{font-size:11px;color:#94a3b8;text-align:left;line-height:1.35}
+  .gate-id-row{display:flex;gap:6px}
+  #unlockIdInput{
+    flex:1;
+    min-width:0;
+    border:1.5px solid #475569;
+    border-radius:10px;
+    padding:9px 11px;
+    background:#0f172a;
+    color:#f8fafc;
+    font:600 13.5px system-ui,"Noto Sans Thai",sans-serif;
+    outline:none;
+  }
+  #unlockIdInput:focus{border-color:#38bdf8}
+  #unlockIdInput:disabled{opacity:.55;cursor:not-allowed}
+  #unlockByIdBtn{
+    border:0;
+    border-radius:10px;
+    padding:0 14px;
+    background:#0284c7;
+    color:#fff;
+    font:700 13px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  #unlockByIdBtn:disabled{opacity:.55;cursor:not-allowed}
+  .gate-sub-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  #clearMyIdBtn{
+    display:none;
+    border:1px solid rgba(251,191,36,.45);
+    border-radius:12px;
+    padding:9px 14px;
+    font:600 13px inherit;
+    background:rgba(180,83,9,.28);
+    color:#fde68a;
+    cursor:pointer;
+  }
   #clearGateBtn{
     display:none;
     border:1px solid rgba(248,250,252,.28);
     border-radius:12px;
-    padding:10px 16px;
-    font:600 14px inherit;
+    padding:9px 14px;
+    font:600 13px inherit;
     background:#334155;
     color:#f8fafc;
     cursor:pointer;
@@ -876,6 +925,17 @@
   .mine-top-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .my-st-free{color:#15803d;font-weight:700;white-space:nowrap;margin-left:auto}
   .my-st-busy{color:#c2410c;font-weight:700;white-space:nowrap;margin-left:auto}
+  .unbind-mini-btn{
+    border:1px solid #cbd5e1;
+    background:#f8fafc;
+    color:#475569;
+    border-radius:7px;
+    padding:2px 7px;
+    font:700 10.5px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    margin-left:6px;
+  }
+  .unbind-mini-btn:active{background:#e2e8f0}
 </style>
 </head>
 <body>
@@ -998,10 +1058,21 @@
 
 <div id="gate">
   <h2>แชร์ตำแหน่งก่อนดูข้อมูล</h2>
-  <p>ต้องเปิดแอปติดตามค้างไว้ และแชร์ตำแหน่งของคุณ ระบบจะตรวจว่าเป็นเครื่องคนขับที่ลงทะเบียนอยู่ จึงจะเห็นข้อมูลได้ ข้อมูลของคุณจะแสดงเป็นจำนวนในโซนเท่านั้น ไม่มีชื่อ</p>
+  <p id="gateDesc">ต้องเปิดแอปติดตามค้างไว้ และแชร์ตำแหน่งของคุณ ระบบจะตรวจเครื่องคนขับของคุณและแสดงจำนวนในโซนโดยไม่มีชื่อ</p>
   <button id="gobtn" class="primary-gate-btn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
+  <div id="gateIdBox" class="gate-id-box">
+    <label for="unlockIdInput">ยืนยัน ID เครื่องเฉพาะตัว (ต้องอยู่ใกล้รถในระยะ 45 ม.)</label>
+    <div class="gate-id-hint">กรอกได้เฉพาะ ID รถที่กำลังใช้งานอยู่ใกล้ตำแหน่งจริงของคุณเท่านั้น หากกรอกผิดซ้ำระบบจะพักรอชั่วคราว</div>
+    <div class="gate-id-row">
+      <input id="unlockIdInput" type="text" maxlength="80" placeholder="กรอก ID เครื่องของคุณ" autocomplete="off">
+      <button id="unlockByIdBtn" type="button">ยืนยัน ID</button>
+    </div>
+  </div>
   <p id="gerr" style="color:#fca5a5"></p>
-  <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
+  <div class="gate-sub-actions">
+    <button id="clearMyIdBtn" type="button">ล้าง ID ที่ผูกไว้</button>
+    <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
+  </div>
 </div>
 <div id="info">
   <div id="me" style="display:none"></div>
@@ -1038,10 +1109,16 @@ const SOLO_MAX_ACC_M = 45;
 const SOLO_CONFIRM_RADIUS_M = 12;
 const SOLO_CONFIRM_ACC_M = 20;
 const SOLO_CONFIRM_STREAK = 4;
+const UNMATCH_CLEAR_STREAK = 5;
 const MAX_GPS_JUMP_M = 350;
 const MAX_IMPLIED_SPEED_MPS = 45;
 const MOVEMENT_CHECK_MIN_MOVE_M = 20;
 const CANDIDATE_MIN_SCORE = 65;
+
+const MANUAL_UNLOCK_MAX_DIST_M = SOLO_RADIUS_M;
+const MANUAL_UNLOCK_MAX_ACC_M = SOLO_MAX_ACC_M;
+const MANUAL_MAX_FAILS = 3;
+const MANUAL_COOLDOWN_MS = 30 * 1000;
 
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
@@ -2144,8 +2221,19 @@ function hasLiveNear(now) {
   return false;
 }
 
+function hasAnyActiveInStore(now) {
+  for (const id in store) {
+    if (isTrackcarActive(store[id], now)) return true;
+  }
+  return false;
+}
+
 function liveOk(now) {
-  return myId ? isLive(store[myId], now) : hasLiveNear(now);
+  if (myId) {
+    if (isLive(store[myId], now)) return true;
+    return !!(gotData && myPos && hasAnyActiveInStore(now));
+  }
+  return !!(gotData && myPos);
 }
 
 let fitted = false;
@@ -2189,6 +2277,9 @@ let lastBusyList = [];
 let lastLatestBusy = null;
 let soloStreakId = null;
 let soloStreakCount = 0;
+let unmatchStreakCount = 0;
+let manualFailCount = 0;
+let manualCooldownUntil = 0;
 try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 let stats = {
   today: todayKey(),
@@ -2395,22 +2486,147 @@ function resetSoloStreak() {
 
 function clearSavedMyId() {
   myId = null;
+  unmatchStreakCount = 0;
   resetSoloStreak();
   try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
 }
 
-function syncGateClearBtn() {
+function syncGateControls() {
   const gateEl = document.getElementById("gate");
-  const btnEl = document.getElementById("clearGateBtn");
-  if (!btnEl) return;
+  const clearAllBtn = document.getElementById("clearGateBtn");
+  const clearIdBtn = document.getElementById("clearMyIdBtn");
+  const idBox = document.getElementById("gateIdBox");
+  const idInp = document.getElementById("unlockIdInput");
+  const unlockBtn = document.getElementById("unlockByIdBtn");
   const isGateVisible = gateEl && gateEl.style.display !== "none";
-  btnEl.style.display = (isGateVisible && kickedFromMap) ? "inline-block" : "none";
+  const nowMs = Date.now();
+  const inCooldown = nowMs < manualCooldownUntil;
+
+  if (idBox) {
+    idBox.style.display = (isGateVisible && kickedFromMap) ? "flex" : "none";
+  }
+  if (idInp) {
+    idInp.disabled = !!inCooldown;
+    if (myId && !idInp.value) {
+      idInp.value = myId;
+    }
+  }
+  if (unlockBtn) {
+    unlockBtn.disabled = !!inCooldown;
+    if (inCooldown) {
+      const remSec = Math.ceil((manualCooldownUntil - nowMs) / 1000);
+      unlockBtn.textContent = "รอ " + remSec + "วิ";
+    } else {
+      unlockBtn.textContent = "ยืนยัน ID";
+    }
+  }
+  if (clearIdBtn) {
+    clearIdBtn.style.display = (isGateVisible && myId) ? "inline-block" : "none";
+  }
+  if (clearAllBtn) {
+    clearAllBtn.style.display = (isGateVisible && kickedFromMap) ? "inline-block" : "none";
+  }
 }
 
 function setGateError(msg) {
   const errEl = document.getElementById("gerr");
   if (errEl) errEl.textContent = msg || "";
 }
+
+function recordManualFail(reasonMsg, nowMs = Date.now()) {
+  manualFailCount++;
+  if (manualFailCount >= MANUAL_MAX_FAILS) {
+    manualCooldownUntil = nowMs + MANUAL_COOLDOWN_MS;
+    manualFailCount = 0;
+    setGateError("กรอก ID ไม่ตรงหลายครั้ง ระบบพักการยืนยันชั่วคราว 30 วินาที");
+  } else {
+    const leftTries = MANUAL_MAX_FAILS - manualFailCount;
+    setGateError(reasonMsg + " (เหลือโอกาสยืนยันอีก " + leftTries + " ครั้ง)");
+  }
+  syncGateControls();
+}
+
+document.getElementById("clearMyIdBtn").onclick = () => {
+  playButtonSound("refresh");
+  clearSavedMyId();
+  const idInp = document.getElementById("unlockIdInput");
+  if (idInp) idInp.value = "";
+  pairHint = "ปลด ID ที่ผูกไว้แล้ว ระบบจะยืนยัน ID ใหม่เมื่อเงื่อนไขครบ";
+  setGateError("ล้าง ID ที่ผูกไว้แล้ว");
+  syncGateControls();
+  if (unlocked) renderMine();
+};
+
+document.getElementById("unlockByIdBtn").onclick = () => {
+  playButtonSound("alert");
+  const nowMs = Date.now();
+  if (nowMs < manualCooldownUntil) {
+    const remSec = Math.ceil((manualCooldownUntil - nowMs) / 1000);
+    setGateError("กรุณารออีก " + remSec + " วินาทีก่อนลองยืนยัน ID ใหม่อีกครั้ง");
+    syncGateControls();
+    return;
+  }
+
+  const idInp = document.getElementById("unlockIdInput");
+  const rawId = idInp ? String(idInp.value || "").trim() : "";
+  if (!rawId || rawId.length > 80 || !/^[A-Za-z0-9._:-]{1,80}$/.test(rawId)) {
+    recordManualFail("รูปแบบ ID ไม่ถูกต้อง", nowMs);
+    return;
+  }
+
+  if (!myPos || typeof myPos.lat !== "number" || typeof myPos.lon !== "number") {
+    setGateError("ยังไม่มีพิกัด GPS ของเครื่องคุณ กรุณากดแชร์ตำแหน่งก่อน");
+    return;
+  }
+  if (typeof lastAcc !== "number" || lastAcc > MANUAL_UNLOCK_MAX_ACC_M) {
+    setGateError("ความแม่นยำ GPS ยังไม่พอ (±" + Math.round(lastAcc || 999) + " ม.) กรุณารอให้สัญญาณนิ่งก่อน");
+    return;
+  }
+
+  if (!gotData || !store || typeof store !== "object" || !store[rawId]) {
+    recordManualFail("ไม่พบ ID นี้ในระบบ", nowMs);
+    return;
+  }
+
+  const targetObj = store[rawId];
+  if (!isTrackcarActive(targetObj, nowMs)) {
+    recordManualFail("ID นี้ไม่ได้ส่งพิกัดสดหรือออฟไลน์อยู่", nowMs);
+    return;
+  }
+
+  const distToCar = distM(myPos.lat, myPos.lon, targetObj.lat, targetObj.lon);
+  if (distToCar > MANUAL_UNLOCK_MAX_DIST_M) {
+    recordManualFail("ตำแหน่งรถของ ID นี้อยู่ห่างจากคุณ " + Math.round(distToCar) + " ม. (ต้องอยู่ใกล้ไม่เกิน " + MANUAL_UNLOCK_MAX_DIST_M + " ม.)", nowMs);
+    return;
+  }
+
+  let nearbyCount = 0;
+  let closestOtherDist = Infinity;
+  for (const k in store) {
+    if (k === rawId) continue;
+    const other = store[k];
+    if (!isTrackcarActive(other, nowMs)) continue;
+    const dOther = distM(myPos.lat, myPos.lon, other.lat, other.lon);
+    if (dOther <= SOLO_CLEAR_M) {
+      nearbyCount++;
+      if (dOther < closestOtherDist) closestOtherDist = dOther;
+    }
+  }
+  if (nearbyCount > 0 && Math.abs(closestOtherDist - distToCar) < 12) {
+    recordManualFail("มีรถคันอื่นจอดใกล้เคียงกันเกินไป กรุณาขยับออกห่างรถคันอื่นแล้วลองใหม่", nowMs);
+    return;
+  }
+
+  manualFailCount = 0;
+  manualCooldownUntil = 0;
+  setMyId(rawId);
+  unmatchStreakCount = 0;
+  resetSoloStreak();
+  pairHint = null;
+  setGateError("");
+  syncGateControls();
+  unlockView();
+};
 
 function clearAllSiteData() {
   myId = null;
@@ -2421,6 +2637,9 @@ function clearAllSiteData() {
   candidateHistory = {};
   lockedAiRec = null;
   lockedAiRecTs = 0;
+  unmatchStreakCount = 0;
+  manualFailCount = 0;
+  manualCooldownUntil = 0;
   resetSoloStreak();
   try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
   try { localStorage.clear(); } catch (e) {}
@@ -3468,7 +3687,7 @@ function computeStats(nowMs = Date.now()) {
 
   let myTopZone = null;
   const curDriver = myId ? store[myId] : null;
-  if (curDriver && curDriver.jobsDay === today && curDriver.jz && typeof curDriver.jz === "object") {
+  if (myId && curDriver && curDriver.jobsDay === today && curDriver.jz && typeof curDriver.jz === "object") {
     let bestCnt = 0;
     for (const z of ZONES) {
       const c = Number(curDriver.jz[z.k]) || 0;
@@ -3540,9 +3759,10 @@ function renderMine() {
     const stBadge = isBusy
       ? "<span class='my-st-busy'>" + escapeHtml(stText) + "</span>"
       : "<span class='my-st-free'>" + escapeHtml(stText) + "</span>";
-    secMe += "<div class='mine-top-row'><span>งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%</span>" + stBadge + "</div>";
+    const unbindBtnHtml = "<button type='button' class='unbind-mini-btn' onclick='unbindMyIdFromUi()'>ปลด ID</button>";
+    secMe += "<div class='mine-top-row'><span>งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%</span>" + stBadge + unbindBtnHtml + "</div>";
     if (z) {
-      const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
+      const zMine = (isToday && d && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
       const zMax = stats.zoneMax[z.k] || 0;
       secZone += "ได้งานในโซน " + escapeHtml(z.name) + ": " + zMine + " งาน · " +
         (zMax > 0 ? Math.min(100, Math.round(zMine / zMax * 100)) + "%" : "ยังไม่มีใครได้งาน");
@@ -3552,7 +3772,7 @@ function renderMine() {
         (mine > 0 ? Math.min(100, Math.round(stats.myTopZone.count / mine * 100)) + "%" : "0%") + ")"
       : "ยังไม่มี");
   } else {
-    secMe += "<span style='color:#9a3412'>🔒 ยังไม่แสดงงานของคุณ</span><br>" +
+    secMe += "<span style='color:#9a3412'>🔒 ยังไม่ผูก ID เครื่อง</span><br>" +
       "<span style='font-weight:400'>" + escapeHtml(pairHint || "กำลังตรวจสอบเครื่องของคุณ…") + "</span>";
   }
 
@@ -3626,6 +3846,15 @@ function renderMine() {
   el.style.display = "flex";
 }
 
+function unbindMyIdFromUi() {
+  playButtonSound("refresh");
+  clearSavedMyId();
+  pairHint = "ปลด ID แล้ว ระบบจะยืนยันเครื่องใหม่เมื่อเงื่อนไขครบ";
+  renderMine();
+  renderMiniHudClock(Date.now());
+  load();
+}
+
 function lockToGate(msg) {
   const wasUnlocked = unlocked;
   unlocked = false;
@@ -3649,7 +3878,7 @@ function lockToGate(msg) {
   document.getElementById("mine").style.display = "none";
   document.getElementById("gate").style.display = "flex";
   setGateError(msg);
-  syncGateClearBtn();
+  syncGateControls();
 }
 
 function load() {
@@ -3661,6 +3890,7 @@ function load() {
     const activeDay = bkkParts(now).day;
 
     if (!myId) autoConfirm(now);
+    else tryBindOrRebindMyId(now, false);
 
     if (!liveOk(now)) {
       if (!staleSince) staleSince = now;
@@ -3671,11 +3901,11 @@ function load() {
         fetchSnapshot().finally(() => { rechecking = false; });
       }
       if (now - staleSince < LOCK_GRACE_MS) {
-        st.textContent = "กำลังรอพิกัดล่าสุดจาก Traccar…";
+        st.textContent = "กำลังรอพิกัด/ข้อมูลล่าสุด…";
         return;
       }
-      lockToGate("ตรวจพบว่า Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-      st.textContent = "Traccar ปิดอยู่";
+      lockToGate("การเชื่อมต่อขาดช่วงเกินกำหนด กรุณาแชร์ตำแหน่งหรือปลดล็อกด้วย ID" + REFRESH_HINT);
+      st.textContent = "รอการปลดล็อก";
       return;
     }
 
@@ -3796,6 +4026,9 @@ setInterval(() => {
     renderMiniHudClock(Date.now());
     renderAlertBanner();
   }
+  if (manualCooldownUntil > 0 && document.getElementById("gate").style.display !== "none") {
+    syncGateControls();
+  }
   load();
 }, LOOP_INTERVAL_MS);
 
@@ -3872,6 +4105,7 @@ function setMyId(id) {
   const cleanId = String(id || "").trim();
   if (!cleanId || cleanId.length > 80) return;
   myId = cleanId;
+  unmatchStreakCount = 0;
   try { localStorage.setItem(DRV_STORAGE_KEY, cleanId); } catch (e) {}
 }
 
@@ -3991,11 +4225,12 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
 
   if (myId) {
     const cur = store[myId];
+    const gpsAccurateEnough = (typeof lastAcc === "number" && lastAcc <= SOLO_CONFIRM_ACC_M);
     if (cur && isTrackcarActive(cur, now)) {
       const curDist = distM(myPos.lat, myPos.lon, cur.lat, cur.lon);
       const hist = candidateHistory[myId];
       let movedApart = false;
-      if (hist && typeof hist.phoneLat === "number" && typeof hist.carLat === "number") {
+      if (gpsAccurateEnough && hist && typeof hist.phoneLat === "number" && typeof hist.carLat === "number") {
         const myMoveM = distM(hist.phoneLat, hist.phoneLon, myPos.lat, myPos.lon);
         const carMoveM = distM(hist.carLat, hist.carLon, cur.lat, cur.lon);
         if (myMoveM >= MOVEMENT_CHECK_MIN_MOVE_M && carMoveM < 5 && curDist > SOLO_CONFIRM_RADIUS_M) {
@@ -4003,15 +4238,24 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
         }
       }
       if (!movedApart && curDist <= SOLO_CLEAR_M) {
+        unmatchStreakCount = 0;
         if (cand && cand.id === myId) {
           pairHint = null;
           resetSoloStreak();
         }
         return true;
       }
+      if (gpsAccurateEnough) {
+        unmatchStreakCount++;
+      }
+    } else if (gotData && Object.keys(store).length > 0 && gpsAccurateEnough) {
+      unmatchStreakCount++;
+    }
+
+    if (unmatchStreakCount >= UNMATCH_CLEAR_STREAK) {
       clearSavedMyId();
-    } else {
-      clearSavedMyId();
+    } else if (myId) {
+      return true;
     }
   }
 
@@ -4062,7 +4306,7 @@ function unlockView() {
   staleSince = 0;
   document.getElementById("gate").style.display = "none";
   setGateError("");
-  syncGateClearBtn();
+  syncGateControls();
   document.getElementById("alertFab").style.display = "inline-flex";
   document.getElementById("miniDockBtn").style.display = "block";
   document.getElementById("switchBtn").style.display = "inline-flex";
@@ -4079,23 +4323,11 @@ function unlockView() {
 function tryPair() {
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
-
   if (myId) {
-    if (isLive(store[myId], now)) unlockView();
-    else setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-    return;
+    tryBindOrRebindMyId(now, false);
+  } else {
+    autoConfirm(now);
   }
-
-  const r = checkSolo(now);
-  if (r.state === "none") {
-    setGateError("Traccar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-    return;
-  }
-  if (!hasLiveNear(now)) {
-    setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-    return;
-  }
-  tryBindOrRebindMyId(now, false);
   unlockView();
 }
 
@@ -4156,17 +4388,6 @@ document.getElementById("switchBtn").onclick = () => {
 
       if (pos && typeof pos.lat === "number" && typeof pos.lon === "number") {
         const gpsReliable = (typeof acc === "number" && acc <= SOLO_CONFIRM_ACC_M);
-
-        if (myId) {
-          const cur = store[myId];
-          const curDist = (cur && isTrackcarActive(cur, now))
-            ? distM(pos.lat, pos.lon, cur.lat, cur.lon)
-            : Infinity;
-          if (!cur || !isTrackcarActive(cur, now) || curDist > SOLO_CLEAR_M) {
-            clearSavedMyId();
-          }
-        }
-
         if (gpsReliable) {
           tryBindOrRebindMyId(now, true);
         } else if (!myId) {
@@ -4249,7 +4470,7 @@ document.getElementById("gobtn").onclick = () => {
   }, 1500);
 };
 
-syncGateClearBtn();
+syncGateControls();
 startWatch();
 </script>
 </body>
