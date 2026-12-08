@@ -1069,19 +1069,7 @@ const TRAFFIC_LIGHTS = [
   { name: "ปั๊ม_4", kind: "ปั๊มน้ำมัน", lat: 9.70004, lon: 100.028751, radiusM: 25, maxFreezeMs: 600000 },
   { name: "ปั๊ม_5", kind: "ปั๊มน้ำมัน", lat: 9.772116, lon: 100.006946, radiusM: 25, maxFreezeMs: 600000 },
   { name: "ปั๊ม_Shell_222_2_ม1", kind: "ปั๊มน้ำมัน", lat: 9.7089738, lon: 100.0023994, radiusM: 25, maxFreezeMs: 600000 },
-  { name: "ปั๊ม_บางจาก_สาขา2_33", kind: "ปั๊มน้ำมัน", lat: 9.74398, lon: 99.98859, radiusM: 25, maxFreezeMs: 600000 },
-  { name: "จุดเพิ่ม_มะเดื่อหวาน_1", kind: "จุดอ้างอิง / มะเดื่อหวาน", lat: 9.7419, lon: 99.9886, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_มะเดื่อหวาน_2", kind: "จุดอ้างอิง / มะเดื่อหวาน", lat: 9.7432, lon: 99.9942, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_มะเดื่อหวาน_3", kind: "จุดอ้างอิง / มะเดื่อหวาน", lat: 9.7438, lon: 99.9875, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_โฉลกหลำ_หาดขอม_1", kind: "จุดอ้างอิง / โฉลกหลำ / หาดขอม", lat: 9.7561, lon: 100.0070, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_มะเดื่อหวาน_4", kind: "จุดอ้างอิง / มะเดื่อหวาน", lat: 9.7511, lon: 100.0055, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_ท้องศาลา_1", kind: "จุดอ้างอิง / ท้องศาลา", lat: 9.7190, lon: 99.9960, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_หาดริ้น_1", kind: "จุดอ้างอิง / หาดริ้น", lat: 9.6815, lon: 100.0586, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_บ้านใต้_1", kind: "จุดอ้างอิง / บ้านใต้", lat: 9.7006, lon: 100.0367, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_โฉลกหลำ_หาดขอม_2", kind: "จุดอ้างอิง / โฉลกหลำ/หาดขอม", lat: 9.7946, lon: 99.9827, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_โฉลกหลำ_หาดขอม_3", kind: "จุดอ้างอิง / โฉลกหลำ/หาดขอม", lat: 9.7964, lon: 99.9843, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_1", kind: "จุดอ้างอิง / ศรีธนู / หาดยาว", lat: 9.7861, lon: 99.9831, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_2", kind: "จุดอ้างอิง / ศรีธนู / หาดยาว", lat: 9.7492, lon: 99.9785, radiusM: 30, maxFreezeMs: 180000 }
+  { name: "ปั๊ม_บางจาก_สาขา2_33", kind: "ปั๊มน้ำมัน", lat: 9.74398, lon: 99.98859, radiusM: 25, maxFreezeMs: 600000 }
 ];
 
 function escapeHtml(val) {
@@ -1775,6 +1763,22 @@ const zonePolyLayer = L.layerGroup().addTo(map);
 const alertMarkerLayer = L.layerGroup().addTo(map);
 const layer = L.layerGroup().addTo(map);
 
+// ====== จุดพิกัดอ้างอิงสำหรับช่วยกำหนดโซน (ย้ายมาจาก TRAFFIC_LIGHTS) ======
+const ZONE_REFERENCE_POINTS = [
+  { name: "จุดเพิ่ม_มะเดื่อหวาน_1", zoneKey: "z2", lat: 9.7419, lon: 99.9886, radiusM: 120 },
+  { name: "จุดเพิ่ม_มะเดื่อหวาน_2", zoneKey: "z2", lat: 9.7432, lon: 99.9942, radiusM: 120 },
+  { name: "จุดเพิ่ม_มะเดื่อหวาน_3", zoneKey: "z2", lat: 9.7438, lon: 99.9875, radiusM: 120 },
+  { name: "จุดเพิ่ม_โฉลกหลำ_หาดขอม_1", zoneKey: "z4", lat: 9.7561, lon: 100.007, radiusM: 120 },
+  { name: "จุดเพิ่ม_มะเดื่อหวาน_4", zoneKey: "z2", lat: 9.7511, lon: 100.0055, radiusM: 120 },
+  { name: "จุดเพิ่ม_ท้องศาลา_1", zoneKey: "z0", lat: 9.719, lon: 99.996, radiusM: 120 },
+  { name: "จุดเพิ่ม_หาดริ้น_1", zoneKey: "z7", lat: 9.6815, lon: 100.0586, radiusM: 120 },
+  { name: "จุดเพิ่ม_บ้านใต้_1", zoneKey: "z5", lat: 9.7006, lon: 100.0367, radiusM: 120 },
+  { name: "จุดเพิ่ม_โฉลกหลำ_หาดขอม_2", zoneKey: "z4", lat: 9.7946, lon: 99.9827, radiusM: 120 },
+  { name: "จุดเพิ่ม_โฉลกหลำ_หาดขอม_3", zoneKey: "z4", lat: 9.7964, lon: 99.9843, radiusM: 120 },
+  { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_1", zoneKey: "z3", lat: 9.7861, lon: 99.9831, radiusM: 120 },
+  { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_2", zoneKey: "z3", lat: 9.7492, lon: 99.9785, radiusM: 120 }
+];
+
 // ====== พิกัดโซนที่แก้ไขรอยต่อและขอบเขตให้ถูกต้อง ======
 const RAW_ZONES = [
   {
@@ -2037,6 +2041,23 @@ function zoneNameByKey(k) {
   return (k && ZONE_NAME_MAP[k]) ? ZONE_NAME_MAP[k] : "นอกโซน";
 }
 
+function nearestZoneByRefPoint(lat, lon) {
+  let best = null, bestDistM = Infinity;
+  for (const ref of ZONE_REFERENCE_POINTS) {
+    if (!ref || !ref.zoneKey || typeof ref.lat !== "number" || typeof ref.lon !== "number") continue;
+    const dM = distM(lat, lon, ref.lat, ref.lon);
+    const maxR = ref.radiusM || 120;
+    if (dM <= maxR && dM < bestDistM) {
+      const zObj = ZONES.find(z => z.k === ref.zoneKey);
+      if (zObj) {
+        bestDistM = dM;
+        best = zObj;
+      }
+    }
+  }
+  return best;
+}
+
 function nearestZone(lat, lon) {
   const edgeTolKm = POLYGON_EDGE_TOLERANCE_M / 1000;
   let best = null, bestEdgeKm = Infinity;
@@ -2056,7 +2077,9 @@ function nearestZone(lat, lon) {
       }
     }
   }
-  return best;
+  if (best) return best;
+
+  return nearestZoneByRefPoint(lat, lon);
 }
 
 const onIsland = (la, lo) => la > 9.64 && la < 9.83 && lo > 99.93 && lo < 100.12;
@@ -4266,4 +4289,3 @@ startWatch();
 </script>
 </body>
 </html>
-
