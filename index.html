@@ -1011,10 +1011,9 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-// ====== แก้บรรทัดเหล่านี้ ======
+// ====== แก้ 2 บรรทัดนี้ ======
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
 const SECRET = "";
-const APPS_SCRIPT_URL = ""; // ใส่ URL Web App ของ Google Apps Script (ถ้ามี) เพื่อดึงโซนจากชีต MapZones
 // =============================
 const OFFLINE_MS = 15 * 60 * 1000;
 const PAIR_FRESH_MS = 6 * 60 * 1000;
@@ -1023,8 +1022,6 @@ const DRV_STORAGE_KEY = "drvId_v7";
 const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
 const MINIMIZED_KEY = "uiMinimized_v1";
 const AI_BRAIN_KEY = "koh_ai_brain_v2";
-const MAP_ZONES_CACHE_KEY = "koh_map_zones_cache_v1";
-const MAP_ZONES_CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_GROUPS_PER_OWNER = 15;
 const MAX_ALERT_TEXT_LEN = 140;
 const MAX_GROUP_NAME_LEN = 32;
@@ -1394,16 +1391,6 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
     };
   }
 
-  if (!ZONES.length) {
-    return {
-      ready: false,
-      modeLabel: "รอข้อมูลโซน",
-      title: "ยังไม่มีข้อมูลโซนจากชีต",
-      reason: "กรอกข้อมูลโซนในชีต MapZones แล้วเชื่อมต่อ APPS_SCRIPT_URL",
-      navUrl: "#"
-    };
-  }
-
   const parts = bkkParts(nowMs);
   const activeDay = stats.today || parts.day;
   const currentHh = parts.hh;
@@ -1757,8 +1744,148 @@ const zonePolyLayer = L.layerGroup().addTo(map);
 const alertMarkerLayer = L.layerGroup().addTo(map);
 const layer = L.layerGroup().addTo(map);
 
-const RAW_ZONES = [];
-let POLYGON_EDGE_TOLERANCE_M = 100;
+const RAW_ZONES = [
+  {
+    k: "z3",
+    name: "ศรีธนู/หาดยาว",
+    labelPoint: [9.7660, 99.9765],
+    points: [
+      [9.7510, 99.9575],
+      [9.7780, 99.9575],
+      [9.7780, 99.9822],
+      [9.7660, 99.9822],
+      [9.7505, 99.9810],
+      [9.7510, 99.9575]
+    ]
+  },
+  {
+    k: "z4",
+    name: "โฉลกหลำ/หาดขอม",
+    labelPoint: [9.7785, 99.9865],
+    points: [
+      [9.7660, 99.9822],
+      [9.7990, 99.9822],
+      [9.7990, 100.0325],
+      [9.7665, 100.0325],
+      [9.7660, 99.9822]
+    ]
+  },
+  {
+    k: "z10",
+    name: "สมัยคงคา",
+    labelPoint: [9.7525, 99.9860],
+    points: [
+      [9.7382, 99.9788],
+      [9.7660, 99.9822],
+      [9.7660, 99.9916],
+      [9.7382, 99.9916],
+      [9.7382, 99.9788]
+    ]
+  },
+  {
+    k: "z2",
+    name: "มะเดื่อหวาน",
+    labelPoint: [9.7320, 99.9990],
+    points: [
+      [9.7235, 99.9916],
+      [9.7465, 99.9916],
+      [9.7465, 100.0190],
+      [9.7365, 100.0190],
+      [9.7365, 100.0018],
+      [9.7235, 100.0018],
+      [9.7235, 99.9916]
+    ]
+  },
+  {
+    k: "z6",
+    name: "บ้านในสวน",
+    labelPoint: [9.7195, 100.0007],
+    points: [
+      [9.7118, 100.0016],
+      [9.7135, 99.9970],
+      [9.7235, 99.9970],
+      [9.7235, 100.0045],
+      [9.7135, 100.0045],
+      [9.7118, 100.0016]
+    ]
+  },
+  {
+    k: "z0",
+    name: "ท้องศาลา",
+    labelPoint: [9.7115, 99.9895],
+    points: [
+      [9.7060, 99.9795],
+      [9.7159, 99.9785],
+      [9.7159, 99.9945],
+      [9.7118, 100.0016],
+      [9.7060, 100.0016],
+      [9.7060, 99.9795]
+    ]
+  },
+  {
+    k: "z1",
+    name: "หินกอง",
+    labelPoint: [9.7458, 99.9725],
+    points: [
+      [9.7382, 99.9640],
+      [9.7505, 99.9610],
+      [9.7505, 99.9810],
+      [9.7382, 99.9810],
+      [9.7382, 99.9640]
+    ]
+  },
+  {
+    k: "z9",
+    name: "วกตุ่ม",
+    labelPoint: [9.7285, 99.9830],
+    points: [
+      [9.7160, 99.9720],
+      [9.7382, 99.9720],
+      [9.7382, 99.9788],
+      [9.7368, 99.9945],
+      [9.7160, 99.9945],
+      [9.7160, 99.9720]
+    ]
+  },
+  {
+    k: "z5",
+    name: "บ้านใต้",
+    labelPoint: [9.7010, 100.0198],
+    points: [
+      [9.6980, 100.0018],
+      [9.7118, 100.0016],
+      [9.7118, 100.0325],
+      [9.6980, 100.0325],
+      [9.6980, 100.0018]
+    ]
+  },
+  {
+    k: "z7",
+    name: "หาดริ้น",
+    labelPoint: [9.6772, 100.0580],
+    points: [
+      [9.6670, 100.0018],
+      [9.6980, 100.0018],
+      [9.6980, 100.0730],
+      [9.6670, 100.0730],
+      [9.6670, 100.0018]
+    ]
+  },
+  {
+    k: "z8",
+    name: "ท้องนายปาน/ฝั่งตะวันออก",
+    labelPoint: [9.7660, 100.0485],
+    points: [
+      [9.7495, 100.0325],
+      [9.7830, 100.0325],
+      [9.7830, 100.0595],
+      [9.7685, 100.0635],
+      [9.7495, 100.0668],
+      [9.7495, 100.0325]
+    ]
+  }
+];
+const POLYGON_EDGE_TOLERANCE_M = 100;
 
 function distM(la1, lo1, la2, lo2) {
   const R = 6371000, rad = d => d * Math.PI / 180;
@@ -1825,7 +1952,6 @@ function normalizeLatLon(pt) {
 }
 
 function buildZonesFromPoints(rawList) {
-  if (!Array.isArray(rawList)) return [];
   return rawList.map(z => {
     const pts = [];
     if (Array.isArray(z.points)) {
@@ -1853,15 +1979,9 @@ function buildZonesFromPoints(rawList) {
   });
 }
 
-let ZONES = buildZonesFromPoints(RAW_ZONES);
-let ZONE_NAME_MAP = {};
-
-function rebuildZoneMap_() {
-  ZONE_NAME_MAP = {};
-  ZONES.forEach(z => {
-    if (z && z.k) ZONE_NAME_MAP[z.k] = z.name;
-  });
-}
+const ZONES = buildZonesFromPoints(RAW_ZONES);
+const ZONE_NAME_MAP = {};
+ZONES.forEach(z => { ZONE_NAME_MAP[z.k] = z.name; });
 
 function renderZonePolygons() {
   zonePolyLayer.clearLayers();
@@ -1878,71 +1998,7 @@ function renderZonePolygons() {
     }).addTo(zonePolyLayer);
   }
 }
-
-function applyZoneDefinitions_(rawZones, edgeTolM) {
-  if (!Array.isArray(rawZones) || rawZones.length === 0) return false;
-  const built = buildZonesFromPoints(rawZones);
-  if (!built.length) return false;
-  ZONES = built;
-  if (typeof edgeTolM === "number" && Number.isFinite(edgeTolM) && edgeTolM > 0) {
-    POLYGON_EDGE_TOLERANCE_M = edgeTolM;
-  }
-  rebuildZoneMap_();
-  renderZonePolygons();
-  lastZoneMarkersSig = "";
-  return true;
-}
-
-function loadCachedZonesFromStorage_() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(MAP_ZONES_CACHE_KEY) || "null");
-    if (!raw || typeof raw !== "object") return false;
-    if (raw.savedAt && (Date.now() - Number(raw.savedAt)) > MAP_ZONES_CACHE_TTL_MS) return false;
-    return applyZoneDefinitions_(raw.zones, raw.edgeToleranceM);
-  } catch (e) {
-    return false;
-  }
-}
-
-function saveZonesToStorage_(rawZones, edgeTolM) {
-  try {
-    localStorage.setItem(MAP_ZONES_CACHE_KEY, JSON.stringify({
-      savedAt: Date.now(),
-      zones: rawZones,
-      edgeToleranceM: edgeTolM
-    }));
-  } catch (e) {}
-}
-
-function fetchZonesFromSheetScript(force = false) {
-  if (!APPS_SCRIPT_URL || !/^https?:\/\//i.test(APPS_SCRIPT_URL)) {
-    return Promise.resolve(false);
-  }
-  if (!force && loadCachedZonesFromStorage_()) {
-    return Promise.resolve(true);
-  }
-  const sep = APPS_SCRIPT_URL.indexOf("?") >= 0 ? "&" : "?";
-  const url = APPS_SCRIPT_URL + sep + "action=zones&_t=" + Date.now();
-  return fetch(url, { cache: "no-store" })
-    .then(r => r.ok ? r.json() : null)
-    .then(data => {
-      if (!data || typeof data !== "object") return false;
-      const list = Array.isArray(data.zones) ? data.zones : (Array.isArray(data.rawZones) ? data.rawZones : null);
-      const tol = Number(data.edgeToleranceM || data.POLYGON_EDGE_TOLERANCE_M);
-      if (list && list.length > 0 && applyZoneDefinitions_(list, tol)) {
-        saveZonesToStorage_(list, Number.isFinite(tol) && tol > 0 ? tol : POLYGON_EDGE_TOLERANCE_M);
-        if (unlocked) load();
-        return true;
-      }
-      return false;
-    })
-    .catch(() => false);
-}
-
-rebuildZoneMap_();
-loadCachedZonesFromStorage_();
 renderZonePolygons();
-fetchZonesFromSheetScript(false);
 
 function zoneNameByKey(k) {
   return (k && ZONE_NAME_MAP[k]) ? ZONE_NAME_MAP[k] : "นอกโซน";
@@ -3125,7 +3181,6 @@ function connect(forceReconnect = false) {
   if (forceReconnect) {
     fetchSnapshot();
     fetchAlertsAndGroups();
-    fetchZonesFromSheetScript(false);
   }
 }
 
@@ -3713,10 +3768,7 @@ setInterval(() => {
   loopTick++;
   if (document.visibilityState === "visible") {
     if (!es) connect();
-    if (unlocked && loopTick % 6 === 0) {
-      fetchAlertsAndGroups();
-      fetchZonesFromSheetScript(false);
-    }
+    if (unlocked && loopTick % 6 === 0) fetchAlertsAndGroups();
   }
   if (unlocked) {
     renderMine();
@@ -3996,7 +4048,6 @@ function unlockView() {
   applyUiMinimizedState(false);
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   connect();
-  fetchZonesFromSheetScript(false);
   fetchAlertsAndGroups().then(() => {
     if (hasActiveUnackedAlert()) playAlertChime(true);
   });
@@ -4074,11 +4125,7 @@ document.getElementById("switchBtn").onclick = () => {
       })
     : Promise.resolve({ pos: myPos, acc: lastAcc });
 
-  const snapPromise = Promise.all([
-    fetchSnapshot(),
-    fetchAlertsAndGroups(),
-    fetchZonesFromSheetScript(true)
-  ]);
+  const snapPromise = Promise.all([fetchSnapshot(), fetchAlertsAndGroups()]);
 
   Promise.all([gpsPromise, snapPromise])
     .then(([gpsRes]) => {
@@ -4133,7 +4180,6 @@ document.getElementById("gobtn").onclick = () => {
   }
   setGateError("กำลังดึงข้อมูลล่าสุดและตรวจสอบตำแหน่ง…");
   connect(true);
-  fetchZonesFromSheetScript(false);
   startWatch();
 
   const pollFresh = () => {
@@ -4187,3 +4233,4 @@ startWatch();
 </script>
 </body>
 </html>
+
