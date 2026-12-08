@@ -336,44 +336,6 @@
     pointer-events:none;
   }
 
-  .hud-rank-strip{
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:5px;
-  }
-  .hud-rank-cell{
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    padding:3px 4px;
-    border-radius:9px;
-    background:rgba(255,255,255,.62);
-    border:1px solid rgba(15,23,42,.10);
-    line-height:1.15;
-  }
-  .hud-rank-cell.is-me-hit{
-    background:rgba(16,185,129,.22);
-    border-color:rgba(5,150,105,.55);
-  }
-  .hud-rank-tag{
-    font-size:10px;
-    font-weight:800;
-    color:rgba(30,41,59,.75);
-    white-space:nowrap;
-  }
-  .hud-rank-val{
-    font-size:14px;
-    font-weight:900;
-    font-variant-numeric:tabular-nums;
-    margin-top:1px;
-    color:rgba(15,23,42,.90);
-  }
-  .hud-rank-cell.r1 .hud-rank-val{color:rgba(146,64,14,.95)}
-  .hud-rank-cell.r2 .hud-rank-val{color:rgba(51,65,85,.95)}
-  .hud-rank-cell.r3 .hud-rank-val{color:rgba(154,52,18,.95)}
-  .hud-rank-cell.rlow .hud-rank-val{color:rgba(30,64,175,.90)}
-
   .hud-slotbar-wrap{
     display:flex;
     flex-direction:column;
@@ -1164,40 +1126,6 @@ function buildAnalogClockSvg(nowMs) {
   );
 }
 
-function computeTierBreakdown(scoresList) {
-  const positive = (scoresList || [])
-    .map(v => Number(v) || 0)
-    .filter(v => v > 0)
-    .sort((a, b) => b - a);
-  if (!positive.length) {
-    return { r1: 0, r2: 0, r3: 0, minVal: 0 };
-  }
-  const distinct = Array.from(new Set(positive));
-  const r1 = distinct[0] || 0;
-  const r2 = distinct[1] !== undefined ? distinct[1] : 0;
-  const r3 = distinct[2] !== undefined ? distinct[2] : 0;
-  const minVal = positive[positive.length - 1] || 0;
-  return { r1, r2, r3, minVal };
-}
-
-function buildRankStripHtml(scoresList, myScore, scopeShort) {
-  const { r1, r2, r3, minVal } = computeTierBreakdown(scoresList);
-  const me = Number(myScore) || 0;
-  const hit1 = me > 0 && r1 > 0 && me === r1 ? " is-me-hit" : "";
-  const hit2 = me > 0 && r2 > 0 && me === r2 ? " is-me-hit" : "";
-  const hit3 = me > 0 && r3 > 0 && me === r3 ? " is-me-hit" : "";
-  const hitMin = me > 0 && minVal > 0 && me === minVal ? " is-me-hit" : "";
-
-  return (
-    `<div class="hud-rank-strip" title="อันดับ 1 · 2 · 3 และน้อยที่สุด (${scopeShort})">` +
-      `<div class="hud-rank-cell r1${hit1}"><span class="hud-rank-tag">🥇 ที่ 1</span><span class="hud-rank-val">${r1}</span></div>` +
-      `<div class="hud-rank-cell r2${hit2}"><span class="hud-rank-tag">🥈 ที่ 2</span><span class="hud-rank-val">${r2}</span></div>` +
-      `<div class="hud-rank-cell r3${hit3}"><span class="hud-rank-tag">🥉 ที่ 3</span><span class="hud-rank-val">${r3}</span></div>` +
-      `<div class="hud-rank-cell rlow${hitMin}"><span class="hud-rank-tag">📉 น้อยสุด</span><span class="hud-rank-val">${minVal}</span></div>` +
-    `</div>`
-  );
-}
-
 function possessionGradientByRatio(ratio01, isCurrentSlot, nowMs) {
   const r = Math.max(0, Math.min(1, Number(ratio01) || 0));
   const secPhase = Math.floor((nowMs || Date.now()) / 1000) % 2;
@@ -1579,43 +1507,10 @@ function renderMiniHudClock(nowMs = Date.now()) {
   if (!unlocked || !isUiMinimized) return;
 
   if (miniHudPage === 0) {
-    const parts = bkkParts(nowMs);
-    const activeDay = stats.today || parts.day;
-    const curDriver = myId ? store[myId] : null;
-    const isToday = !!(curDriver && curDriver.jobsDay === activeDay);
-    const myTodayJobs = isToday ? (Number(curDriver.jobs) || 0) : 0;
-
-    const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
-    const myZoneJobs = (z && isToday && curDriver && curDriver.jz) ? (Number(curDriver.jz[z.k]) || 0) : 0;
-    const zoneLabel = z ? ("โซน" + z.name) : "นอกโซน";
-
-    const tierScores = [];
-    if (z) {
-      for (const id in store) {
-        const d = store[id];
-        if (!d || d.jobsDay !== activeDay) continue;
-        const c = (d.jz && typeof d.jz === "object") ? (Number(d.jz[z.k]) || 0) : 0;
-        if (c > 0) tierScores.push(c);
-      }
-    } else {
-      for (const id in store) {
-        const d = store[id];
-        if (!d || d.jobsDay !== activeDay) continue;
-        const c = Number(d.jobs) || 0;
-        if (c > 0) tierScores.push(c);
-      }
-    }
-    const rankStripHtml = buildRankStripHtml(
-      tierScores,
-      z ? myZoneJobs : myTodayJobs,
-      z ? zoneLabel : "วันนี้"
-    );
     const aiWidgetHtml = buildAiSpotWidgetHtml(nowMs);
-
     hudEl.innerHTML =
       `<div class="hud-page-stats">` +
         aiWidgetHtml +
-        rankStripHtml +
       `</div>`;
   } else if (miniHudPage === 1) {
     const parts = bkkParts(nowMs);
@@ -4143,4 +4038,3 @@ startWatch();
 </script>
 </body>
 </html>
-
