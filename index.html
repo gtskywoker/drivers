@@ -336,6 +336,44 @@
     pointer-events:none;
   }
 
+  .hud-rank-strip{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:5px;
+  }
+  .hud-rank-cell{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:3px 4px;
+    border-radius:9px;
+    background:rgba(255,255,255,.62);
+    border:1px solid rgba(15,23,42,.10);
+    line-height:1.15;
+  }
+  .hud-rank-cell.is-me-hit{
+    background:rgba(16,185,129,.22);
+    border-color:rgba(5,150,105,.55);
+  }
+  .hud-rank-tag{
+    font-size:10px;
+    font-weight:800;
+    color:rgba(30,41,59,.75);
+    white-space:nowrap;
+  }
+  .hud-rank-val{
+    font-size:14px;
+    font-weight:900;
+    font-variant-numeric:tabular-nums;
+    margin-top:1px;
+    color:rgba(15,23,42,.90);
+  }
+  .hud-rank-cell.r1 .hud-rank-val{color:rgba(146,64,14,.95)}
+  .hud-rank-cell.r2 .hud-rank-val{color:rgba(51,65,85,.95)}
+  .hud-rank-cell.r3 .hud-rank-val{color:rgba(154,52,18,.95)}
+  .hud-rank-cell.rlow .hud-rank-val{color:rgba(30,64,175,.90)}
+
   .hud-slotbar-wrap{
     display:flex;
     flex-direction:column;
@@ -985,6 +1023,8 @@ const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
 const MINIMIZED_KEY = "uiMinimized_v1";
 const AI_BRAIN_KEY = "koh_ai_brain_v2";
 const MAX_GROUPS_PER_OWNER = 15;
+const MAX_ALERT_TEXT_LEN = 140;
+const MAX_GROUP_NAME_LEN = 32;
 const ALERT_TTL_MS = 10 * 60 * 1000;
 const ALERT_REMIND_MS = 12 * 1000;
 const LOOP_INTERVAL_MS = 3000;
@@ -1006,6 +1046,35 @@ const CANDIDATE_MIN_SCORE = 65;
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
 
+function escapeHtml(val) {
+  return String(val === null || val === undefined ? "" : val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isValidGroupId(gid) {
+  return typeof gid === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(gid);
+}
+
+function safeMapsDirUrl(lat, lon) {
+  const la = Number(lat);
+  const lo = Number(lon);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
+  if (la < -90 || la > 90 || lo < -180 || lo > 180) return null;
+  const url = "https://www.google.com/maps/dir/?api=1&destination=" +
+    encodeURIComponent(la.toFixed(6) + "," + lo.toFixed(6)) + "&travelmode=driving";
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return null;
+    return parsed.toString();
+  } catch (e) {
+    return null;
+  }
+}
+
 const ISLAND_BOUNDS = [[9.665, 99.955], [9.805, 100.075]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false});
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -1025,7 +1094,7 @@ const AI_LOCK_HOLD_MS = 35 * 1000;
 function loadAiBrain_() {
   try {
     const raw = JSON.parse(localStorage.getItem(AI_BRAIN_KEY) || "{}");
-    return (raw && typeof raw === "object") ? raw : {};
+    return (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
   } catch (e) {
     return {};
   }
@@ -1033,6 +1102,7 @@ function loadAiBrain_() {
 
 function saveAiBrain_(brain) {
   try {
+    if (!brain || typeof brain !== "object" || Array.isArray(brain)) return;
     localStorage.setItem(AI_BRAIN_KEY, JSON.stringify(brain));
   } catch (e) {}
 }
@@ -1126,6 +1196,41 @@ function buildAnalogClockSvg(nowMs) {
   );
 }
 
+function computeTierBreakdown(scoresList) {
+  const positive = (scoresList || [])
+    .map(v => Number(v) || 0)
+    .filter(v => v > 0)
+    .sort((a, b) => b - a);
+  if (!positive.length) {
+    return { r1: 0, r2: 0, r3: 0, minVal: 0 };
+  }
+  const distinct = Array.from(new Set(positive));
+  const r1 = distinct[0] || 0;
+  const r2 = distinct[1] !== undefined ? distinct[1] : 0;
+  const r3 = distinct[2] !== undefined ? distinct[2] : 0;
+  const minVal = positive[positive.length - 1] || 0;
+  return { r1, r2, r3, minVal };
+}
+
+function buildRankStripHtml(scoresList, myScore, scopeShort) {
+  const { r1, r2, r3, minVal } = computeTierBreakdown(scoresList);
+  const me = Number(myScore) || 0;
+  const hit1 = me > 0 && r1 > 0 && me === r1 ? " is-me-hit" : "";
+  const hit2 = me > 0 && r2 > 0 && me === r2 ? " is-me-hit" : "";
+  const hit3 = me > 0 && r3 > 0 && me === r3 ? " is-me-hit" : "";
+  const hitMin = me > 0 && minVal > 0 && me === minVal ? " is-me-hit" : "";
+  const safeScope = escapeHtml(scopeShort);
+
+  return (
+    `<div class="hud-rank-strip" title="อันดับ 1 · 2 · 3 และน้อยที่สุด (${safeScope})">` +
+      `<div class="hud-rank-cell r1${hit1}"><span class="hud-rank-tag">🥇 ที่ 1</span><span class="hud-rank-val">${r1}</span></div>` +
+      `<div class="hud-rank-cell r2${hit2}"><span class="hud-rank-tag">🥈 ที่ 2</span><span class="hud-rank-val">${r2}</span></div>` +
+      `<div class="hud-rank-cell r3${hit3}"><span class="hud-rank-tag">🥉 ที่ 3</span><span class="hud-rank-val">${r3}</span></div>` +
+      `<div class="hud-rank-cell rlow${hitMin}"><span class="hud-rank-tag">📉 น้อยสุด</span><span class="hud-rank-val">${minVal}</span></div>` +
+    `</div>`
+  );
+}
+
 function possessionGradientByRatio(ratio01, isCurrentSlot, nowMs) {
   const r = Math.max(0, Math.min(1, Number(ratio01) || 0));
   const secPhase = Math.floor((nowMs || Date.now()) / 1000) % 2;
@@ -1180,13 +1285,13 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
   });
 
   const titleText = filterZoneKey
-    ? `สัดส่วนงานตามช่วงเวลา (${zoneNameByKey(filterZoneKey)})`
+    ? `สัดส่วนงานตามช่วงเวลา (${escapeHtml(zoneNameByKey(filterZoneKey))})`
     : `สัดส่วนงานตามช่วงเวลา (รวม ${grandTotal} งาน)`;
 
   if (!orderedHours.length || grandTotal <= 0) {
     return (
       `<div class="hud-slotbar-wrap">` +
-        `<div class="hud-slotbar-head"><span>${titleText}</span><span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>LIVE ${currentHh}:00</span></div>` +
+        `<div class="hud-slotbar-head"><span>${titleText}</span><span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>LIVE ${escapeHtml(currentHh)}:00</span></div>` +
         `<div class="hud-possession-bar"><div class="hud-poss-empty">รอข้อมูลงานรายชั่วโมงวันนี้</div></div>` +
       `</div>`
     );
@@ -1234,8 +1339,8 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     const curCls = s.isCur ? " is-current-slot" : "";
     const insideLabel = s.pct >= 12 ? `${s.label} ${s.pct}%` : (s.pct >= 7 ? `${s.pct}%` : "");
     return (
-      `<div class="hud-poss-seg${curCls}" style="width:${Math.max(6, s.pct)}%;background:${bg}" title="${s.label} · ${s.cnt} งาน (${s.pct}%)">` +
-        `<span>${insideLabel}</span>` +
+      `<div class="hud-poss-seg${curCls}" style="width:${Math.max(6, s.pct)}%;background:${bg}" title="${escapeHtml(s.label)} · ${s.cnt} งาน (${s.pct}%)">` +
+        `<span>${escapeHtml(insideLabel)}</span>` +
       `</div>`
     );
   }).join("");
@@ -1247,7 +1352,7 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     return (
       `<span class="hud-leg-item${curCls}">` +
         `<span class="hud-leg-swatch" style="background:${swBg}"></span>` +
-        `<span>${s.label} <b>${s.pct}%</b></span>` +
+        `<span>${escapeHtml(s.label)} <b>${s.pct}%</b></span>` +
       `</span>`
     );
   }).join("");
@@ -1256,7 +1361,7 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
     `<div class="hud-slotbar-wrap">` +
       `<div class="hud-slotbar-head">` +
         `<span>${titleText}</span>` +
-        `<span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ช่วงนี้ ${currentHh}.00</span>` +
+        `<span class="hud-slotbar-livepill"><span class="hud-slotbar-dot"></span>ช่วงนี้ ${escapeHtml(currentHh)}.00</span>` +
       `</div>` +
       `<div class="hud-possession-bar">${barSegsHtml}</div>` +
       `<div class="hud-slotbar-legend">${legendHtml}</div>` +
@@ -1421,8 +1526,9 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
     }
 
     if (!best || score > best.score) {
+      const dirUrl = safeMapsDirUrl(z.lat, z.lon);
       best = {
-        ready: true,
+        ready: !!dirUrl,
         mode,
         modeLabel,
         zoneKey: z.k,
@@ -1433,7 +1539,7 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
         score,
         reason,
         title: `ไปโซน${z.name} (~${distKm.toFixed(1)} กม.)`,
-        navUrl: `https://www.google.com/maps/dir/?api=1&destination=${z.lat},${z.lon}&travelmode=driving`
+        navUrl: dirUrl || "#"
       };
     }
   }
@@ -1468,7 +1574,10 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
     const scoreMargin = best.score - (lockedAiRec.score || 0);
     if (stillNearSameSpot && best.zoneKey !== lockedAiRec.zoneKey && scoreMargin < 14) {
       const updatedDistKm = distM(baseLat, baseLon, lockedAiRec.lat, lockedAiRec.lon) / 1000;
+      const lockedUrl = safeMapsDirUrl(lockedAiRec.lat, lockedAiRec.lon);
       return Object.assign({}, lockedAiRec, {
+        ready: !!lockedUrl,
+        navUrl: lockedUrl || "#",
         distKm: updatedDistKm,
         title: `ไปโซน${lockedAiRec.zoneName} (~${updatedDistKm.toFixed(1)} กม.)`
       });
@@ -1482,18 +1591,19 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
 
 function buildAiSpotWidgetHtml(nowMs) {
   const rec = computeDriverAiRecommendation(nowMs);
-  const btnCls = rec.ready ? "ai-go-btn" : "ai-go-btn is-disabled";
-  const hrefAttr = rec.ready ? rec.navUrl : "#";
+  const safeHref = rec.ready ? safeMapsDirUrl(rec.lat, rec.lon) : null;
+  const btnCls = safeHref ? "ai-go-btn" : "ai-go-btn is-disabled";
+  const hrefAttr = safeHref ? escapeHtml(safeHref) : "#";
   return (
     `<div class="ai-widget-card">` +
       `<div class="ai-widget-top">` +
-        `<span class="ai-mode-pill">${rec.modeLabel}</span>` +
+        `<span class="ai-mode-pill">${escapeHtml(rec.modeLabel)}</span>` +
         `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
       `</div>` +
       `<div class="ai-target-row">` +
         `<div class="ai-spot-main">` +
-          `<div class="ai-spot-title">${rec.title}</div>` +
-          `<div class="ai-spot-reason">${rec.reason}</div>` +
+          `<div class="ai-spot-title">${escapeHtml(rec.title)}</div>` +
+          `<div class="ai-spot-reason">${escapeHtml(rec.reason)}</div>` +
         `</div>` +
         `<a class="${btnCls}" href="${hrefAttr}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); playButtonSound('refresh');">นำทางไป</a>` +
       `</div>` +
@@ -1507,10 +1617,43 @@ function renderMiniHudClock(nowMs = Date.now()) {
   if (!unlocked || !isUiMinimized) return;
 
   if (miniHudPage === 0) {
+    const parts = bkkParts(nowMs);
+    const activeDay = stats.today || parts.day;
+    const curDriver = myId ? store[myId] : null;
+    const isToday = !!(curDriver && curDriver.jobsDay === activeDay);
+    const myTodayJobs = isToday ? (Number(curDriver.jobs) || 0) : 0;
+
+    const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
+    const myZoneJobs = (z && isToday && curDriver && curDriver.jz) ? (Number(curDriver.jz[z.k]) || 0) : 0;
+    const zoneLabel = z ? ("โซน" + z.name) : "นอกโซน";
+
+    const tierScores = [];
+    if (z) {
+      for (const id in store) {
+        const d = store[id];
+        if (!d || d.jobsDay !== activeDay) continue;
+        const c = (d.jz && typeof d.jz === "object") ? (Number(d.jz[z.k]) || 0) : 0;
+        if (c > 0) tierScores.push(c);
+      }
+    } else {
+      for (const id in store) {
+        const d = store[id];
+        if (!d || d.jobsDay !== activeDay) continue;
+        const c = Number(d.jobs) || 0;
+        if (c > 0) tierScores.push(c);
+      }
+    }
+    const rankStripHtml = buildRankStripHtml(
+      tierScores,
+      z ? myZoneJobs : myTodayJobs,
+      z ? zoneLabel : "วันนี้"
+    );
     const aiWidgetHtml = buildAiSpotWidgetHtml(nowMs);
+
     hudEl.innerHTML =
       `<div class="hud-page-stats">` +
         aiWidgetHtml +
+        rankStripHtml +
       `</div>`;
   } else if (miniHudPage === 1) {
     const parts = bkkParts(nowMs);
@@ -1938,14 +2081,15 @@ function formatGapTh(ms) {
 }
 
 function tsOf(d) {
-  let ts = Number(d.ts);
+  let ts = Number(d && d.ts);
+  if (!Number.isFinite(ts) || ts <= 0) return 0;
   if (ts < 1e12) ts *= 1000;
   return ts;
 }
 
 function normalizeTsMs(rawTs) {
   const n = Number(rawTs);
-  if (!n || !Number.isFinite(n)) return null;
+  if (!n || !Number.isFinite(n) || n <= 0) return null;
   return n < 1e12 ? n * 1000 : n;
 }
 
@@ -2005,7 +2149,7 @@ let loopTick = 0;
 let seenAlertMap = {};
 try {
   const rawMap = JSON.parse(localStorage.getItem(SEEN_ALERT_MAP_KEY) || "{}");
-  if (rawMap && typeof rawMap === "object") seenAlertMap = rawMap;
+  if (rawMap && typeof rawMap === "object" && !Array.isArray(rawMap)) seenAlertMap = rawMap;
 } catch (e) {}
 let myPos = null;
 let prevValidPos = null;
@@ -2071,7 +2215,7 @@ function formatMaskedDriverLabel(id, isMe, index) {
 
 function alertChannelKey(alertObj) {
   if (!alertObj || typeof alertObj !== "object") return "all";
-  return (alertObj.scope === "group" && alertObj.groupId) ? ("group_" + alertObj.groupId) : "all";
+  return (alertObj.scope === "group" && isValidGroupId(alertObj.groupId)) ? ("group_" + alertObj.groupId) : "all";
 }
 
 function getSeenTsForChannel(chKey) {
@@ -2088,7 +2232,7 @@ function isMemberOfAlert(alertObj) {
   if (!alertObj || typeof alertObj !== "object") return false;
   if (alertObj.scope !== "group") return true;
   if (!myId) return false;
-  const grp = alertObj.groupId ? alertGroups[alertObj.groupId] : null;
+  const grp = (alertObj.groupId && isValidGroupId(alertObj.groupId)) ? alertGroups[alertObj.groupId] : null;
   if (grp && grp.members && typeof grp.members === "object") {
     return !!grp.members[myId];
   }
@@ -2100,7 +2244,7 @@ function isMemberOfAlert(alertObj) {
 
 function alertSignature(raw) {
   if (!raw || typeof raw !== "object") return "";
-  const txt = String(raw.text || "").trim();
+  const txt = String(raw.text || "").trim().slice(0, MAX_ALERT_TEXT_LEN);
   const ts = normalizeTsMs(raw.ts) || 0;
   const ch = alertChannelKey(raw);
   return ch + "|" + txt + "|" + ts;
@@ -2115,9 +2259,10 @@ function pickActiveAlert(nowMs = Date.now()) {
   }
 
   for (const gid in groupAlertsMap) {
+    if (!isValidGroupId(gid)) continue;
     const ga = groupAlertsMap[gid];
-    if (!ga || typeof ga.text !== "string" || !ga.text.trim()) continue;
-    const item = Object.assign({}, ga, { scope: "group", groupId: ga.groupId || gid });
+    if (!ga || typeof ga !== "object" || typeof ga.text !== "string" || !ga.text.trim()) continue;
+    const item = Object.assign({}, ga, { scope: "group", groupId: isValidGroupId(ga.groupId) ? ga.groupId : gid });
     if (isMemberOfAlert(item)) {
       candidates.push(item);
     }
@@ -2287,7 +2432,8 @@ document.getElementById("clearGateBtn").onclick = () => {
 
 function hasValidAlertCoords(raw) {
   if (!raw || typeof raw.lat !== "number" || typeof raw.lon !== "number") return false;
-  return Number.isFinite(raw.lat) && Number.isFinite(raw.lon);
+  return Number.isFinite(raw.lat) && Number.isFinite(raw.lon) &&
+    raw.lat >= -90 && raw.lat <= 90 && raw.lon >= -180 && raw.lon <= 180;
 }
 
 function renderAlertRadarMarker() {
@@ -2309,9 +2455,8 @@ function renderAlertRadarMarker() {
   }).addTo(alertMarkerLayer);
 
   marker.on("click", () => {
-    const url = "https://www.google.com/maps/dir/?api=1&destination=" +
-      encodeURIComponent(activeAlert.lat + "," + activeAlert.lon);
-    window.open(url, "_blank", "noopener,noreferrer");
+    const url = safeMapsDirUrl(activeAlert.lat, activeAlert.lon);
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
   });
 }
 
@@ -2327,26 +2472,30 @@ function renderAlertBanner() {
   if (!hasActiveUnackedAlert() || !activeAlert) {
     banner.style.display = "none";
     navLink.style.display = "none";
+    navLink.removeAttribute("href");
     return;
   }
 
   const isGrp = activeAlert.scope === "group";
-  const grpName = activeAlert.groupName || (activeAlert.groupId && alertGroups[activeAlert.groupId] && alertGroups[activeAlert.groupId].name) || "กลุ่มเฉพาะ";
-  badgeEl.textContent = isGrp ? ("แจ้งเตือนกลุ่ม: " + grpName) : "ประกาศถึงคนขับทุกคน";
+  const grpName = activeAlert.groupName ||
+    (activeAlert.groupId && isValidGroupId(activeAlert.groupId) && alertGroups[activeAlert.groupId] && alertGroups[activeAlert.groupId].name) ||
+    "กลุ่มเฉพาะ";
+  badgeEl.textContent = isGrp ? ("แจ้งเตือนกลุ่ม: " + String(grpName).slice(0, MAX_GROUP_NAME_LEN)) : "ประกาศถึงคนขับทุกคน";
 
-  const cleanText = activeAlert.text.trim();
+  const cleanText = String(activeAlert.text || "").trim().slice(0, MAX_ALERT_TEXT_LEN);
   const ts = normalizeTsMs(activeAlert.ts) || Date.now();
   textEl.textContent = cleanText;
   const timeInfo = formatBkkHm(ts);
-  const zTxt = activeAlert.zone ? ("โซน" + activeAlert.zone) : "";
+  const zTxt = activeAlert.zone ? ("โซน" + String(activeAlert.zone).slice(0, 40)) : "";
   metaEl.textContent = [zTxt, timeInfo ? ("เวลา " + timeInfo.hm) : ""].filter(Boolean).join(" · ");
 
-  if (hasValidAlertCoords(activeAlert)) {
-    navLink.href = "https://www.google.com/maps/dir/?api=1&destination=" +
-      encodeURIComponent(activeAlert.lat + "," + activeAlert.lon);
+  const dirUrl = hasValidAlertCoords(activeAlert) ? safeMapsDirUrl(activeAlert.lat, activeAlert.lon) : null;
+  if (dirUrl) {
+    navLink.href = dirUrl;
     navLink.style.display = "block";
   } else {
     navLink.style.display = "none";
+    navLink.removeAttribute("href");
   }
 
   banner.style.display = "flex";
@@ -2361,23 +2510,47 @@ function renderAlertBanner() {
 }
 
 function handleAllAlertPayload(raw) {
-  if (!raw || typeof raw !== "object" || !raw.text || !String(raw.text).trim()) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || typeof raw.text !== "string" || !raw.text.trim()) {
     latestAllAlert = null;
     renderAlertBanner();
     return;
   }
   const incomingTs = normalizeTsMs(raw.ts) || Date.now();
-  latestAllAlert = Object.assign({}, raw, { scope: "all", ts: incomingTs });
+  latestAllAlert = Object.assign({}, raw, {
+    text: raw.text.trim().slice(0, MAX_ALERT_TEXT_LEN),
+    scope: "all",
+    ts: incomingTs
+  });
   renderAlertBanner();
 }
 
 function handleGroupAlertsSnapshot(data) {
-  groupAlertsMap = (data && typeof data === "object") ? data : {};
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    groupAlertsMap = {};
+  } else {
+    const cleanMap = {};
+    for (const gid in data) {
+      if (isValidGroupId(gid) && data[gid] && typeof data[gid] === "object" && !Array.isArray(data[gid])) {
+        cleanMap[gid] = data[gid];
+      }
+    }
+    groupAlertsMap = cleanMap;
+  }
   renderAlertBanner();
 }
 
 function handleGroupsSnapshot(data) {
-  alertGroups = (data && typeof data === "object") ? data : {};
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    alertGroups = {};
+  } else {
+    const cleanGroups = {};
+    for (const gid in data) {
+      if (isValidGroupId(gid) && data[gid] && typeof data[gid] === "object" && !Array.isArray(data[gid])) {
+        cleanGroups[gid] = data[gid];
+      }
+    }
+    alertGroups = cleanGroups;
+  }
   renderTargetSelect();
   renderGroupManager();
   renderAlertBanner();
@@ -2413,7 +2586,7 @@ function connectAlertStreams() {
     alertAllEs.addEventListener("patch", e => {
       try {
         const m = JSON.parse(e.data);
-        if (m && m.data && typeof m.data === "object") {
+        if (m && m.data && typeof m.data === "object" && !Array.isArray(m.data)) {
           handleAllAlertPayload(Object.assign({}, latestAllAlert || {}, m.data));
         }
       } catch (err) {}
@@ -2432,9 +2605,9 @@ function connectAlertStreams() {
           handleGroupAlertsSnapshot(m && m.data);
         } else {
           const gid = String(m.path || "").split("/").filter(Boolean)[0];
-          if (gid) {
+          if (gid && isValidGroupId(gid)) {
             if (m.data === null) delete groupAlertsMap[gid];
-            else groupAlertsMap[gid] = m.data;
+            else if (m.data && typeof m.data === "object" && !Array.isArray(m.data)) groupAlertsMap[gid] = m.data;
             renderAlertBanner();
           }
         }
@@ -2443,9 +2616,8 @@ function connectAlertStreams() {
     alertGroupsEs.addEventListener("patch", e => {
       try {
         const m = JSON.parse(e.data);
-        if (m && m.path === "/" && m.data && typeof m.data === "object") {
-          groupAlertsMap = Object.assign({}, groupAlertsMap, m.data);
-          renderAlertBanner();
+        if (m && m.path === "/" && m.data && typeof m.data === "object" && !Array.isArray(m.data)) {
+          handleGroupAlertsSnapshot(Object.assign({}, groupAlertsMap, m.data));
         }
       } catch (err) {}
     });
@@ -2463,9 +2635,9 @@ function connectAlertStreams() {
           handleGroupsSnapshot(m && m.data);
         } else {
           const gid = String(m.path || "").split("/").filter(Boolean)[0];
-          if (gid) {
+          if (gid && isValidGroupId(gid)) {
             if (m.data === null) delete alertGroups[gid];
-            else alertGroups[gid] = m.data;
+            else if (m.data && typeof m.data === "object" && !Array.isArray(m.data)) alertGroups[gid] = m.data;
             renderTargetSelect();
             renderGroupManager();
             renderAlertBanner();
@@ -2476,11 +2648,8 @@ function connectAlertStreams() {
     groupsStreamEs.addEventListener("patch", e => {
       try {
         const m = JSON.parse(e.data);
-        if (m && m.path === "/" && m.data && typeof m.data === "object") {
-          alertGroups = Object.assign({}, alertGroups, m.data);
-          renderTargetSelect();
-          renderGroupManager();
-          renderAlertBanner();
+        if (m && m.path === "/" && m.data && typeof m.data === "object" && !Array.isArray(m.data)) {
+          handleGroupsSnapshot(Object.assign({}, alertGroups, m.data));
         }
       } catch (err) {}
     });
@@ -2503,7 +2672,7 @@ function getAllKnownDriverEntries(nowMs = Date.now()) {
   const list = [];
   for (const id in store) {
     const d = store[id];
-    if (!d || typeof d !== "object") continue;
+    if (!d || typeof d !== "object" || Array.isArray(d)) continue;
     const ts = tsOf(d);
     const active = isTrackcarActive(d, nowMs);
     const isBusy = d.status === "busy";
@@ -2532,14 +2701,14 @@ function renderTargetSelect() {
   const sumEl = document.getElementById("targetSummary");
   if (!sel || !sumEl) return;
 
-  const grpIds = Object.keys(alertGroups || {});
+  const grpIds = Object.keys(alertGroups || {}).filter(isValidGroupId);
   let html = '<option value="ALL">ส่งถึง: ทุกคน</option>';
   for (const gid of grpIds) {
     const g = alertGroups[gid];
-    if (!g || !g.name) continue;
+    if (!g || typeof g.name !== "string" || !g.name.trim()) continue;
     const mCount = (g.members && typeof g.members === "object") ? Object.keys(g.members).filter(k => !!g.members[k]).length : 0;
-    const escName = String(g.name).replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    html += `<option value="GRP:${gid}">กลุ่ม: ${escName} (${mCount} เครื่อง)</option>`;
+    const escName = escapeHtml(g.name.trim().slice(0, MAX_GROUP_NAME_LEN));
+    html += `<option value="GRP:${escapeHtml(gid)}">กลุ่ม: ${escName} (${mCount} เครื่อง)</option>`;
   }
   sel.innerHTML = html;
 
@@ -2548,7 +2717,7 @@ function renderTargetSelect() {
   }
   if (selectedTargetValue.startsWith("GRP:")) {
     const gid = selectedTargetValue.slice(4);
-    if (!alertGroups[gid]) selectedTargetValue = "ALL";
+    if (!isValidGroupId(gid) || !alertGroups[gid]) selectedTargetValue = "ALL";
   }
   sel.value = selectedTargetValue;
 
@@ -2558,7 +2727,8 @@ function renderTargetSelect() {
     const gid = selectedTargetValue.slice(4);
     const g = alertGroups[gid];
     const mCount = (g && g.members) ? Object.keys(g.members).filter(k => !!g.members[k]).length : 0;
-    sumEl.textContent = `ส่งเฉพาะสมาชิกในกลุ่ม "${g ? g.name : gid}" (${mCount} เครื่อง)`;
+    const safeGrpName = String((g && g.name) || gid).trim().slice(0, MAX_GROUP_NAME_LEN);
+    sumEl.textContent = `ส่งเฉพาะสมาชิกในกลุ่ม "${safeGrpName}" (${mCount} เครื่อง)`;
   }
 }
 
@@ -2574,24 +2744,25 @@ function renderGroupManager() {
   if (!box || !chipsEl || !nameInp || !delBtn || !memListEl) return;
   if (box.style.display !== "flex") return;
 
-  const grpIds = Object.keys(alertGroups || {});
+  const grpIds = Object.keys(alertGroups || {}).filter(isValidGroupId);
   let chipsHtml = "";
   for (const gid of grpIds) {
     const g = alertGroups[gid];
-    if (!g || !g.name) continue;
+    if (!g || typeof g.name !== "string" || !g.name.trim()) continue;
     const activeCls = (editingGroupId === gid) ? " active" : "";
-    const escName = String(g.name).replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    chipsHtml += `<button type="button" class="grp-chip${activeCls}" data-gid="${gid}">${escName}</button>`;
+    const escName = escapeHtml(g.name.trim().slice(0, MAX_GROUP_NAME_LEN));
+    chipsHtml += `<button type="button" class="grp-chip${activeCls}" data-gid="${escapeHtml(gid)}">${escName}</button>`;
   }
   chipsEl.innerHTML = chipsHtml || '<span style="font-size:12px;color:#64748b">ยังไม่มีกลุ่ม กด + สร้างกลุ่มใหม่</span>';
 
   chipsEl.querySelectorAll(".grp-chip").forEach(btn => {
     btn.addEventListener("click", () => {
       const gid = btn.getAttribute("data-gid");
+      if (!gid || !isValidGroupId(gid)) return;
       const g = alertGroups[gid];
       if (!g) return;
       editingGroupId = gid;
-      nameInp.value = g.name || "";
+      nameInp.value = String(g.name || "").slice(0, MAX_GROUP_NAME_LEN);
       draftMemberSet = new Set(
         Object.keys(g.members || {}).filter(k => !!(g.members && g.members[k]))
       );
@@ -2599,7 +2770,7 @@ function renderGroupManager() {
     });
   });
 
-  const targetGrp = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+  const targetGrp = (editingGroupId && isValidGroupId(editingGroupId) && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
   const editable = canEditGroup(targetGrp);
 
   nameInp.disabled = !editable;
@@ -2626,13 +2797,10 @@ function renderGroupManager() {
     const checked = draftMemberSet.has(item.id) ? " checked" : "";
     const disabledAttr = editable ? "" : " disabled";
     const labelText = formatMaskedDriverLabel(item.id, item.isMe, idx + 1);
-    const escId = String(item.id).replace(/"/g, "&quot;").replace(/</g, "&lt;");
-    const escLabel = String(labelText).replace(/</g, "&lt;");
-    const escZone = String(item.zName).replace(/</g, "&lt;");
     return (
       `<div class="member-item">` +
-        `<label><input type="checkbox" class="grp-mem-cb" value="${escId}"${checked}${disabledAttr}><span>${escLabel}</span></label>` +
-        `<span class="member-meta">${escZone} · ${item.stLabel}</span>` +
+        `<label><input type="checkbox" class="grp-mem-cb" value="${escapeHtml(item.id)}"${checked}${disabledAttr}><span>${escapeHtml(labelText)}</span></label>` +
+        `<span class="member-meta">${escapeHtml(item.zName)} · ${escapeHtml(item.stLabel)}</span>` +
       `</div>`
     );
   }).join("");
@@ -2648,7 +2816,7 @@ function renderGroupManager() {
 }
 
 document.getElementById("selOnlineAllBtn").onclick = () => {
-  const targetGrp = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+  const targetGrp = (editingGroupId && isValidGroupId(editingGroupId) && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
   if (!canEditGroup(targetGrp)) return;
   const entries = getAllKnownDriverEntries();
   draftMemberSet = new Set(entries.filter(x => x.active || x.isMe).map(x => x.id));
@@ -2656,7 +2824,7 @@ document.getElementById("selOnlineAllBtn").onclick = () => {
 };
 
 document.getElementById("selFreeOnlyBtn").onclick = () => {
-  const targetGrp = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+  const targetGrp = (editingGroupId && isValidGroupId(editingGroupId) && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
   if (!canEditGroup(targetGrp)) return;
   const entries = getAllKnownDriverEntries();
   draftMemberSet = new Set(entries.filter(x => x.isFree || x.isMe).map(x => x.id));
@@ -2664,14 +2832,19 @@ document.getElementById("selFreeOnlyBtn").onclick = () => {
 };
 
 document.getElementById("selClearBtn").onclick = () => {
-  const targetGrp = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+  const targetGrp = (editingGroupId && isValidGroupId(editingGroupId) && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
   if (!canEditGroup(targetGrp)) return;
   draftMemberSet = new Set();
   renderGroupManager();
 };
 
 document.getElementById("targetSelect").addEventListener("change", e => {
-  selectedTargetValue = e.target.value || "ALL";
+  const val = e.target.value || "ALL";
+  if (val === "ALL" || (val.startsWith("GRP:") && isValidGroupId(val.slice(4)))) {
+    selectedTargetValue = val;
+  } else {
+    selectedTargetValue = "ALL";
+  }
   renderTargetSelect();
 });
 
@@ -2686,9 +2859,9 @@ document.getElementById("openGroupMgrBtn").onclick = () => {
   box.style.display = "flex";
   if (selectedTargetValue.startsWith("GRP:")) {
     const gid = selectedTargetValue.slice(4);
-    if (alertGroups[gid]) {
+    if (isValidGroupId(gid) && alertGroups[gid]) {
       editingGroupId = gid;
-      document.getElementById("groupNameInput").value = alertGroups[gid].name || "";
+      document.getElementById("groupNameInput").value = String(alertGroups[gid].name || "").slice(0, MAX_GROUP_NAME_LEN);
       draftMemberSet = new Set(Object.keys(alertGroups[gid].members || {}).filter(k => alertGroups[gid].members[k]));
       renderGroupManager();
       return;
@@ -2710,14 +2883,14 @@ document.getElementById("newGroupModeBtn").onclick = () => {
 document.getElementById("saveGroupBtn").onclick = () => {
   const statusEl = document.getElementById("alertSendStatus");
   const nameInp = document.getElementById("groupNameInput");
-  const existing = (editingGroupId && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
+  const existing = (editingGroupId && isValidGroupId(editingGroupId) && alertGroups[editingGroupId]) ? alertGroups[editingGroupId] : null;
 
   if (existing && !canEditGroup(existing)) {
     statusEl.textContent = "คุณไม่ใช่ผู้สร้างกลุ่มนี้ จึงแก้ไขไม่ได้";
     return;
   }
 
-  const cleanName = String(nameInp.value || "").trim();
+  const cleanName = String(nameInp.value || "").trim().slice(0, MAX_GROUP_NAME_LEN);
   if (cleanName.length < 2) {
     statusEl.textContent = "กรุณาตั้งชื่อกลุ่มอย่างน้อย 2 ตัวอักษร";
     return;
@@ -2737,10 +2910,15 @@ document.getElementById("saveGroupBtn").onclick = () => {
   }
 
   const nowTs = Date.now();
-  const gid = editingGroupId || ("grp_" + nowTs + "_" + Math.random().toString(36).slice(2, 6));
+  const gid = (editingGroupId && isValidGroupId(editingGroupId))
+    ? editingGroupId
+    : ("grp_" + nowTs + "_" + Math.random().toString(36).slice(2, 6));
   const existingGrp = editingGroupId ? alertGroups[gid] : null;
   const membersObj = {};
-  draftMemberSet.forEach(mId => { membersObj[mId] = true; });
+  draftMemberSet.forEach(mId => {
+    const cleanM = String(mId || "").trim();
+    if (cleanM && cleanM.length <= 80) membersObj[cleanM] = true;
+  });
 
   const grpPayload = {
     name: cleanName,
@@ -2771,7 +2949,7 @@ document.getElementById("saveGroupBtn").onclick = () => {
 };
 
 document.getElementById("deleteGroupBtn").onclick = () => {
-  if (!editingGroupId || !alertGroups[editingGroupId]) return;
+  if (!editingGroupId || !isValidGroupId(editingGroupId) || !alertGroups[editingGroupId]) return;
   const statusEl = document.getElementById("alertSendStatus");
   const gid = editingGroupId;
   const grpObj = alertGroups[gid];
@@ -2779,7 +2957,7 @@ document.getElementById("deleteGroupBtn").onclick = () => {
     statusEl.textContent = "ลบกลุ่มได้เฉพาะเครื่องผู้สร้างกลุ่มเท่านั้น";
     return;
   }
-  const gName = grpObj.name || gid;
+  const gName = String(grpObj.name || gid).slice(0, MAX_GROUP_NAME_LEN);
   statusEl.textContent = "กำลังลบกลุ่ม…";
   fetch(dbNodeUrl("alertGroups/" + gid + ".json"), { method: "DELETE" })
     .then(r => {
@@ -2809,7 +2987,7 @@ function getAlertCoordinates() {
 }
 
 function sendBroadcastAlert(msgText) {
-  const clean = String(msgText || "").trim();
+  const clean = String(msgText || "").trim().slice(0, MAX_ALERT_TEXT_LEN);
   const statusEl = document.getElementById("alertSendStatus");
   if (!clean) {
     statusEl.textContent = "กรุณาเลือกปุ่มหรือพิมพ์ข้อความก่อนส่ง";
@@ -2823,7 +3001,7 @@ function sendBroadcastAlert(msgText) {
 
   if (selectedTargetValue.startsWith("GRP:")) {
     grpId = selectedTargetValue.slice(4);
-    grpObj = alertGroups[grpId];
+    grpObj = (isValidGroupId(grpId) && alertGroups[grpId]) ? alertGroups[grpId] : null;
     if (!grpObj) {
       statusEl.textContent = "ไม่พบกลุ่มที่เลือก กรุณาเลือกใหม่อีกครั้ง";
       selectedTargetValue = "ALL";
@@ -2840,7 +3018,7 @@ function sendBroadcastAlert(msgText) {
 
   playAlertChime(true);
   statusEl.textContent = isGroup
-    ? ('กำลังส่งถึงกลุ่ม "' + grpObj.name + '"…')
+    ? ('กำลังส่งถึงกลุ่ม "' + String(grpObj.name || grpId).slice(0, MAX_GROUP_NAME_LEN) + '"…')
     : "กำลังส่งแจ้งเตือนถึงทุกคน…";
 
   const coords = getAlertCoordinates();
@@ -2849,7 +3027,7 @@ function sendBroadcastAlert(msgText) {
     text: clean,
     scope: isGroup ? "group" : "all",
     groupId: isGroup ? grpId : null,
-    groupName: isGroup ? grpObj.name : null,
+    groupName: isGroup ? String(grpObj.name || grpId).slice(0, MAX_GROUP_NAME_LEN) : null,
     targetIds: isGroup ? targetIds : null,
     senderId: myId || null,
     zone: (coords.lat !== null && coords.lon !== null) ? zoneOf(coords.lat, coords.lon) : null,
@@ -2872,7 +3050,7 @@ function sendBroadcastAlert(msgText) {
       if (isGroup) groupAlertsMap[grpId] = payload;
       else latestAllAlert = payload;
       statusEl.textContent = isGroup
-        ? ('ส่งแจ้งเตือนถึงกลุ่ม "' + grpObj.name + '" แล้ว')
+        ? ('ส่งแจ้งเตือนถึงกลุ่ม "' + String(grpObj.name || grpId).slice(0, MAX_GROUP_NAME_LEN) + '" แล้ว')
         : "ส่งแจ้งเตือนถึงทุกคนแล้ว";
       document.getElementById("customAlertInput").value = "";
       renderAlertBanner();
@@ -2926,25 +3104,39 @@ document.getElementById("alertBannerAck").onclick = () => {
 function applyChange(path, data, merge) {
   const parts = (path || "").split("/").filter(Boolean);
   if (!parts.length) {
-    store = merge ? Object.assign(store, data || {}) : (data || {});
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      store = merge ? Object.assign(store, data) : data;
+    } else if (!merge) {
+      store = {};
+    }
     return;
   }
   let o = store;
   for (let i = 0; i < parts.length - 1; i++) {
-    o = o[parts[i]] = o[parts[i]] || {};
+    const seg = parts[i];
+    if (!o[seg] || typeof o[seg] !== "object" || Array.isArray(o[seg])) {
+      o[seg] = {};
+    }
+    o = o[seg];
   }
   const k = parts[parts.length - 1];
   if (data === null) delete o[k];
-  else if (merge && typeof data === "object") o[k] = Object.assign(o[k] || {}, data);
-  else o[k] = data;
+  else if (merge && typeof data === "object" && !Array.isArray(data)) {
+    o[k] = Object.assign((o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) ? o[k] : {}, data);
+  } else {
+    o[k] = data;
+  }
 }
 
 function onData(e, merge) {
-  const m = JSON.parse(e.data);
-  applyChange(m.path, m.data, merge);
-  gotData = true;
-  if (!unlocked) tryPair();
-  load();
+  try {
+    const m = JSON.parse(e.data);
+    if (!m || typeof m !== "object") return;
+    applyChange(m.path, m.data, merge);
+    gotData = true;
+    if (!unlocked) tryPair();
+    load();
+  } catch (err) {}
 }
 
 function dbJsonUrl() {
@@ -2955,7 +3147,7 @@ function fetchSnapshot() {
   return fetch(dbJsonUrl(), {cache: "no-store"})
     .then(r => r.ok ? r.json() : null)
     .then(data => {
-      if (data && typeof data === "object") {
+      if (data && typeof data === "object" && !Array.isArray(data)) {
         store = data;
         gotData = true;
         if (!unlocked) tryPair();
@@ -3121,8 +3313,8 @@ function renderBusyDrawer() {
     const latestTag = isLatest ? "<span class='busy-tag-latest'>ล่าสุด</span>" : "";
     return (
       "<div class='busy-item" + (isLatest ? " is-latest" : "") + "'>" +
-        "<div class='busy-flow'>" + originTxt + meTag + latestTag + "</div>" +
-        "<div class='busy-meta'>รับงานตอน: " + item.sessionStartTime + "</div>" +
+        "<div class='busy-flow'>" + escapeHtml(originTxt + meTag) + latestTag + "</div>" +
+        "<div class='busy-meta'>รับงานตอน: " + escapeHtml(item.sessionStartTime) + "</div>" +
       "</div>"
     );
   }).join("");
@@ -3325,27 +3517,27 @@ function renderMine() {
     const counterText = formatStatusCounter(d && (d.statusSinceTs || d.ts), nowMs);
     const stText = (isBusy ? "รับงานอยู่" : "ว่าง") + (counterText ? " " + counterText : "");
     const stBadge = isBusy
-      ? "<span class='my-st-busy'>" + stText + "</span>"
-      : "<span class='my-st-free'>" + stText + "</span>";
+      ? "<span class='my-st-busy'>" + escapeHtml(stText) + "</span>"
+      : "<span class='my-st-free'>" + escapeHtml(stText) + "</span>";
     secMe += "<div class='mine-top-row'><span>งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%</span>" + stBadge + "</div>";
     if (z) {
       const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
       const zMax = stats.zoneMax[z.k] || 0;
-      secZone += "ได้งานในโซน " + z.name + ": " + zMine + " งาน · " +
+      secZone += "ได้งานในโซน " + escapeHtml(z.name) + ": " + zMine + " งาน · " +
         (zMax > 0 ? Math.min(100, Math.round(zMine / zMax * 100)) + "%" : "ยังไม่มีใครได้งาน");
     }
     secHot += "โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
-      ? stats.myTopZone.name + " (" + stats.myTopZone.count + " งาน · " +
+      ? escapeHtml(stats.myTopZone.name) + " (" + stats.myTopZone.count + " งาน · " +
         (mine > 0 ? Math.min(100, Math.round(stats.myTopZone.count / mine * 100)) + "%" : "0%") + ")"
       : "ยังไม่มี");
   } else {
     secMe += "<span style='color:#9a3412'>🔒 ยังไม่แสดงงานของคุณ</span><br>" +
-      "<span style='font-weight:400'>" + (pairHint || "กำลังตรวจสอบเครื่องของคุณ…") + "</span>";
+      "<span style='font-weight:400'>" + escapeHtml(pairHint || "กำลังตรวจสอบเครื่องของคุณ…") + "</span>";
   }
 
   const tz = stats.hourTopZones || [];
-  const hotLine = "งานออกมากสุด (" + activeSlot + "): " + (tz.length
-    ? tz.map((x, i) => "#" + (i + 1) + " " + x.name + " (" + x.count + ")").join(" · ")
+  const hotLine = "งานออกมากสุด (" + escapeHtml(activeSlot) + "): " + (tz.length
+    ? tz.map((x, i) => "#" + (i + 1) + " " + escapeHtml(x.name) + " (" + x.count + ")").join(" · ")
     : "ยังไม่มีงานในช่วงนี้");
   secHot = hotLine + (secHot ? "<br>" + secHot : "");
 
@@ -3365,9 +3557,9 @@ function renderMine() {
       ? Math.min(100, Math.round(zHourJobs / hourDenom * 100))
       : 0;
     const bestLine = zBest
-      ? "เร็วสุด: " + zoneNameByKey(zBest.toZone || z.k) +
-        " รองานใหม่ " + formatGapTh(zBest.gapMs) + " ได้งานเวลา " + zBest.hm
-      : "เร็วสุด: " + z.name + " · ยังไม่มีสถิติวันนี้";
+      ? "เร็วสุด: " + escapeHtml(zoneNameByKey(zBest.toZone || z.k)) +
+        " รองานใหม่ " + escapeHtml(formatGapTh(zBest.gapMs)) + " ได้งานเวลา " + escapeHtml(zBest.hm)
+      : "เร็วสุด: " + escapeHtml(z.name) + " · ยังไม่มีสถิติวันนี้";
     const isSameAsBest = !!(
       zBest && zLatest &&
       (zLatest.toZone || z.k) === (zBest.toZone || z.k) &&
@@ -3375,18 +3567,18 @@ function renderMine() {
       zLatest.hm === zBest.hm
     );
     const latestLine = zLatest
-      ? "งานล่าสุด: " + zoneNameByKey(zLatest.toZone || z.k) +
-        " รองานใหม่ " + formatGapTh(zLatest.gapMs) + " ได้งานเวลา " + zLatest.hm +
+      ? "งานล่าสุด: " + escapeHtml(zoneNameByKey(zLatest.toZone || z.k)) +
+        " รองานใหม่ " + escapeHtml(formatGapTh(zLatest.gapMs)) + " ได้งานเวลา " + escapeHtml(zLatest.hm) +
         (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
       : "งานล่าสุด: ยังไม่มี";
-    const rateLine = "อัตราการได้งาน " + z.name + ": " + zoneSharePct + "% · ณ เวลานี้ (" + activeSlot + "): " + zoneHourPct + "%";
+    const rateLine = "อัตราการได้งาน " + escapeHtml(z.name) + ": " + zoneSharePct + "% · ณ เวลานี้ (" + escapeHtml(activeSlot) + "): " + zoneHourPct + "%";
     secZone += (secZone ? "<br>" : "") + rateLine + "<br>" + latestLine + "<br>" + bestLine;
   } else {
     secZone += (secZone ? "<br>" : "") + "อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
   }
 
   secDay += (stats.firstJobTime
-    ? "งานแรกวันนี้: " + stats.firstJobTime + " · ล่าสุด: " + stats.lastJobTime
+    ? "งานแรกวันนี้: " + escapeHtml(stats.firstJobTime) + " · ล่าสุด: " + escapeHtml(stats.lastJobTime)
     : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
 
   const peakSlots = stats.topPeakSlots || [];
@@ -3394,7 +3586,7 @@ function renderMine() {
   if (peakSlots.length > 0) {
     const topCount = peakSlots[0].count;
     const tiedSlots = peakSlots.filter(x => x.count === topCount);
-    peakText = tiedSlots.map(x => x.slot).join(" · ") + " ทั้งหมด " + topCount + " งาน";
+    peakText = tiedSlots.map(x => escapeHtml(x.slot)).join(" · ") + " ทั้งหมด " + topCount + " งาน";
   }
   secDay += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
   secDay += "<br>รวมงานทั้งหมดวันนี้: " + stats.dayTotal + " งาน";
@@ -3478,7 +3670,8 @@ function load() {
 
     for (const id in data) {
       const d = data[id];
-      if (!d || typeof d.lat !== "number" || typeof d.lon !== "number" || !onIsland(d.lat, d.lon)) continue;
+      if (!d || typeof d !== "object" || Array.isArray(d)) continue;
+      if (typeof d.lat !== "number" || typeof d.lon !== "number" || !onIsland(d.lat, d.lon)) continue;
       if (d.status === "off" || d.status === "offline") continue;
       const ts = tsOf(d);
       if (!ts || now - ts > OFFLINE_MS) continue;
@@ -3538,7 +3731,7 @@ function load() {
           icon: L.divIcon({
             className: "",
             iconSize: [0, 0],
-            html: `<div class="zone ${hCls}${cCls}${bCls}"><div class="zn">${z.name}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
+            html: `<div class="zone ${hCls}${cCls}${bCls}"><div class="zn">${escapeHtml(z.name)}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
           })
         }).addTo(layer);
 
@@ -3655,8 +3848,10 @@ function startWatch() {
 }
 
 function setMyId(id) {
-  myId = id;
-  try { localStorage.setItem(DRV_STORAGE_KEY, id); } catch (e) {}
+  const cleanId = String(id || "").trim();
+  if (!cleanId || cleanId.length > 80) return;
+  myId = cleanId;
+  try { localStorage.setItem(DRV_STORAGE_KEY, cleanId); } catch (e) {}
 }
 
 function checkSolo(now) {
