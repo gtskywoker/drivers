@@ -1046,6 +1046,32 @@ const CANDIDATE_MIN_SCORE = 65;
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
 
+// ====== ข้อมูลจุดอ้างอิงทางแยกและจุดไฟแดง/แยก/ปั๊มครบถ้วน ======
+const JUNCTION_REFS = {
+  naThapJunction: [9.7118, 100.0016],
+  naiSuanToMaDueaWan: [9.7235, 100.0005],
+  khlongMuangChaiCanal: [9.7368, 100.0018],
+  wokTumToHinKong: [9.7382, 99.9788],
+  hinKongToSriThanu: [9.7545, 99.9685],
+  banKhaiMain: [9.698, 100.0365],
+  thongNaiPanJunction: [9.766, 99.9822],
+  thanSadetMouth: [9.7495, 100.0668]
+};
+
+const TRAFFIC_LIGHTS = [
+  { name: "แยกไฟแดง_1", kind: "แยกไฟแดง / จุดหยุด", lat: 9.719357, lon: 99.996242, radiusM: 30, maxFreezeMs: 180000 },
+  { name: "แยกไฟแดง_2_สฎ6038", kind: "แยกไฟแดง / จุดหยุด", lat: 9.735176, lon: 99.992741, radiusM: 30, maxFreezeMs: 180000 },
+  { name: "จุดแยก_6038_Madurwan", kind: "จุดแยก / จุดหยุด", lat: 9.740487, lon: 100.002194, radiusM: 45, maxFreezeMs: 180000 },
+  { name: "จุดแยก_9.7437", kind: "จุดแยก / จุดหยุด", lat: 9.74373, lon: 99.987247, radiusM: 35, maxFreezeMs: 180000 },
+  { name: "ปั๊ม_1", kind: "ปั๊มน้ำมัน", lat: 9.711338, lon: 99.991595, radiusM: 25, maxFreezeMs: 600000 },
+  { name: "ปั๊ม_2", kind: "ปั๊มน้ำมัน", lat: 9.728269, lon: 100.001316, radiusM: 25, maxFreezeMs: 600000 },
+  { name: "ปั๊ม_3", kind: "ปั๊มน้ำมัน", lat: 9.703273, lon: 100.013863, radiusM: 25, maxFreezeMs: 600000 },
+  { name: "ปั๊ม_4", kind: "ปั๊มน้ำมัน", lat: 9.70004, lon: 100.028751, radiusM: 25, maxFreezeMs: 600000 },
+  { name: "ปั๊ม_5", kind: "ปั๊มน้ำมัน", lat: 9.772116, lon: 100.006946, radiusM: 25, maxFreezeMs: 600000 },
+  { name: "ปั๊ม_Shell_222_2_ม1", kind: "ปั๊มน้ำมัน", lat: 9.7089738, lon: 100.0023994, radiusM: 25, maxFreezeMs: 600000 },
+  { name: "ปั๊ม_บางจาก_สาขา2_33", kind: "ปั๊มน้ำมัน", lat: 9.74398, lon: 99.98859, radiusM: 25, maxFreezeMs: 600000 }
+];
+
 function escapeHtml(val) {
   return String(val === null || val === undefined ? "" : val)
     .replace(/&/g, "&amp;")
