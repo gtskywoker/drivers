@@ -128,7 +128,6 @@
       overflow-x: hidden;
     }
 
-    /* ฉากหลังเห็นชัดขึ้นแบบพอดี ไม่บังตัวอักษร */
     .bg-artwork {
       position: fixed;
       inset: 0;
@@ -158,7 +157,6 @@
       gap: 10px;
     }
 
-    /* การ์ดสไตล์เกาะขอบ-เกาะมุม */
     .supreme-card {
       position: relative;
       overflow: hidden;
@@ -576,7 +574,7 @@
       font-size: 12px;
       font-weight: 800;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 4px;
     }
 
     .settings input {
@@ -665,7 +663,7 @@
           <span id="devTxt">DRV-01</span>
         </div>
         <span id="topClock" class="mono" style="font-size:14px;font-weight:700;">--:--:--</span>
-        <button id="btnSettings" class="btn-ghost" type="button">ปรับแต่งชุด</button>
+        <button id="btnSettings" class="btn-ghost" type="button">ตั้งค่าสไตล์</button>
       </div>
     </header>
 
@@ -777,14 +775,14 @@
     <section id="settings" class="settings supreme-card">
       <div class="edge-deco"></div>
       <div class="card-content" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="sec-lbl">✨ ชุดพรีเมียมสไตล์เกาะขอบ-เกาะมุม (คลิกเดียวเปลี่ยนครบ)</div>
+        <div class="sec-lbl">✨ เลือกชุดสไตล์สำเร็จรูป (คลิกเดียวเปลี่ยนทั้งหมด)</div>
         <div class="grid-2">
-          <button class="choice-btn active" data-preset="gold_pro" type="button">👑 ทองหรูโปร</button>
-          <button class="choice-btn" data-preset="anime_edge" type="button">⚔️ อนิเมะดังเกาะมุม</button>
-          <button class="choice-btn" data-preset="action_edge" type="button">💥 หนังแอคชั่นเดือด</button>
-          <button class="choice-btn" data-preset="romance_edge" type="button">💘 หนังโรแมนติก</button>
-          <button class="choice-btn" data-preset="drama_edge" type="button">🎭 ซีรีส์ดรามา</button>
-          <button class="choice-btn" data-preset="star_thai" type="button">⭐ ดารา-ศิลปินฮิตไทย</button>
+          <button class="choice-btn active" data-preset="gold_pro" type="button">👑 ทองคลาสสิก</button>
+          <button class="choice-btn" data-preset="anime_edge" type="button">⚔️ อนิเมะสายบู๊</button>
+          <button class="choice-btn" data-preset="action_edge" type="button">💥 แอคชั่นดุดัน</button>
+          <button class="choice-btn" data-preset="romance_edge" type="button">💘 โรแมนติกหวานละมุน</button>
+          <button class="choice-btn" data-preset="drama_edge" type="button">🎭 ดรามาเข้มข้น</button>
+          <button class="choice-btn" data-preset="star_thai" type="button">⭐ ซุปตาร์สายฮิต</button>
         </div>
 
         <button id="btnEyeComfort" class="toggle-wide" type="button">
@@ -792,17 +790,17 @@
           <span id="eyeStatusTxt">ปิดอยู่</span>
         </button>
 
-        <div class="sec-lbl">🖼️ ลวดลายฉากหลัง (เห็นชัดแต่ไม่บังตัวอักษร)</div>
+        <div class="sec-lbl">🖼️ ลวดลายพื้นหลัง (ชัดกำลังดี ไม่บดบังข้อความ)</div>
         <div class="grid-3">
           <button class="choice-btn active" data-art="waves" type="button">🌊 คลื่นทอง</button>
-          <button class="choice-btn" data-art="anime" type="button">⚡ การ์ตูนอนิเมะ</button>
-          <button class="choice-btn" data-art="cinema" type="button">🎬 แผ่นฟิล์ม</button>
-          <button class="choice-btn" data-art="starlight" type="button">🌟 ดาวแฟนคลับ</button>
-          <button class="choice-btn" data-art="radar" type="button">🧭 เรดาร์</button>
-          <button class="choice-btn" data-art="none" type="button">⬛ ไม่มีรูป</button>
+          <button class="choice-btn" data-art="anime" type="button">⚡ สายพลังอนิเมะ</button>
+          <button class="choice-btn" data-art="cinema" type="button">🎬 กรอบฟิล์ม</button>
+          <button class="choice-btn" data-art="starlight" type="button">🌟 แสงดาวแฟนคลับ</button>
+          <button class="choice-btn" data-art="radar" type="button">🧭 วงเรดาร์</button>
+          <button class="choice-btn" data-art="none" type="button">⬛ พื้นเรียบ</button>
         </div>
 
-        <div class="sec-lbl">🎨 สีธีม & กราฟ</div>
+        <div class="sec-lbl">🎨 โทนสีวิดเจ็ตและกราฟ</div>
         <div class="grid-3">
           <button class="choice-btn active" data-theme="gold" type="button"><span class="swatch" style="background:#f5b942;"></span>Gold</button>
           <button class="choice-btn" data-theme="sakura" type="button"><span class="swatch" style="background:#f9a8d4;"></span>Sakura</button>
@@ -812,32 +810,34 @@
           <button class="choice-btn" data-theme="nordic" type="button"><span class="swatch" style="background:#93c5fd;"></span>Nordic</button>
         </div>
 
-        <div class="sec-lbl">🧊 สไตล์กรอบการ์ด</div>
+        <div class="sec-lbl">🧊 รูปแบบขอบการ์ด</div>
         <div class="grid-2">
-          <button class="choice-btn active" data-frame="round" type="button">พรีเมียมขอบมน</button>
-          <button class="choice-btn" data-frame="double" type="button">ขอบคู่หรูหรา</button>
+          <button class="choice-btn active" data-frame="round" type="button">ขอบมนมาตรฐาน</button>
+          <button class="choice-btn" data-frame="double" type="button">ขอบเส้นคู่</button>
           <button class="choice-btn" data-frame="glow" type="button">ขอบเรืองแสง</button>
-          <button class="choice-btn" data-frame="soft" type="button">ขอบซอฟต์นุ่มตา</button>
+          <button class="choice-btn" data-frame="soft" type="button">ขอบโค้งนุ่ม</button>
         </div>
 
-        <div class="sec-lbl">🔤 ฟอนต์ & โหมดข้อความ</div>
+        <div class="sec-lbl">🔤 รูปแบบตัวอักษร</div>
         <div class="grid-3">
           <button class="choice-btn active" data-font="noto" type="button">Noto Thai</button>
           <button class="choice-btn" data-font="prompt" type="button">Prompt</button>
           <button class="choice-btn" data-font="sarabun" type="button">Sarabun</button>
         </div>
+
+        <div class="sec-lbl">💬 สไตล์ถ้อยคำบนหน้าจอ</div>
         <div class="grid-3">
-          <button class="choice-btn active" data-copy="std" type="button">ข้อความชัด</button>
-          <button class="choice-btn" data-copy="pro" type="button">ข้อความสุภาพ</button>
-          <button class="choice-btn" data-copy="fast" type="button">ข้อความกระชับ</button>
+          <button class="choice-btn active" data-copy="std" type="button">ถ้อยคำมาตรฐาน</button>
+          <button class="choice-btn" data-copy="pro" type="button">ถ้อยคำนุ่มนวล</button>
+          <button class="choice-btn" data-copy="fast" type="button">ถ้อยคำสั้นกระชับ</button>
         </div>
 
-        <div class="sec-lbl">🔊 เสียงคลิก (ดังชัดกำลังดี)</div>
+        <div class="sec-lbl">🔊 เสียงสัมผัสปุ่ม (ชัดขึ้นกำลังดี)</div>
         <div class="grid-2">
-          <button class="choice-btn active" data-sound="crystal" type="button">✨ คริสตัลล้ำๆ</button>
-          <button class="choice-btn" data-sound="synth" type="button">🎛️ ซินธ์นุ่ม</button>
-          <button class="choice-btn" data-sound="marimba" type="button">🎶 มาริมบ้าใสๆ</button>
-          <button class="choice-btn" data-sound="off" type="button">🔇 ปิดเสียง</button>
+          <button class="choice-btn active" data-sound="crystal" type="button">✨ เสียงใสกังวาล</button>
+          <button class="choice-btn" data-sound="synth" type="button">🎛️ เสียงทุ้มนุ่ม</button>
+          <button class="choice-btn" data-sound="marimba" type="button">🎶 เสียงไม้เคาะใส</button>
+          <button class="choice-btn" data-sound="off" type="button">🔇 ปิดเสียงสัมผัส</button>
         </div>
 
         <div class="sec-lbl">รหัสเครื่อง (Device ID)</div>
@@ -981,7 +981,6 @@
       } catch (e) {}
     }
 
-    // ฉากหลังเต็มจอที่เห็นชัดขึ้นแบบพอดี แต่ไม่บดบังตัวหนังสือ
     function updateArtwork() {
       const layer = $("bgArtwork");
       if (state.art === "none") {
@@ -1042,7 +1041,6 @@
       layer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">${svg}</svg>`;
     }
 
-    // คาแรกเตอร์/ลวดลายสไตล์ "เกาะขอบ เกาะมุม" ภายในการ์ดแต่ละใบ
     function updateEdgeDecorations() {
       const c = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f5b942";
       const st = state.edgeStyle;
@@ -1051,7 +1049,6 @@
         let cornerSvg = "";
 
         if (st === "anime") {
-          // อนิเมะดังเกาะมุม: เส้นคม พลังประกายดาว 4 แฉก และแถบสปีดมุมขวาบน/ซ้ายล่าง
           cornerSvg = `
             <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
               <polygon points="400,0 285,0 400,95" fill="${c}" opacity="0.22"/>
@@ -1061,7 +1058,6 @@
             </svg>
           `;
         } else if (st === "action") {
-          // หนังแอคชั่นเกาะมุม: มุมเฉียงปะทะ เป้าเล็ง และเส้นแรงกระแทก
           cornerSvg = `
             <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
               <polygon points="400,180 270,180 400,72" fill="${c}" opacity="0.22"/>
@@ -1072,7 +1068,6 @@
             </svg>
           `;
         } else if (st === "romance") {
-          // โรแมนติกเกาะมุม: หัวใจซ้อนชั้นและวงโค้งละมุนเกาะมุม
           cornerSvg = `
             <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
               <circle cx="372" cy="24" r="56" fill="${c}" opacity="0.18"/>
@@ -1081,7 +1076,6 @@
             </svg>
           `;
         } else if (st === "drama") {
-          // ซีรีส์ดรามาเกาะมุม: กรอบซีนฟิล์ม มุมโค้งม่านละคร และแสงโฟกัส
           cornerSvg = `
             <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
               <path d="M400 0 L315 0 Q365 45 400 110 Z" fill="${c}" opacity="0.22"/>
@@ -1090,7 +1084,6 @@
             </svg>
           `;
         } else if (st === "star") {
-          // ดารา-ศิลปินฮิตไทยเกาะมุม: ดาวมงกุฎ โน้ต/ไมค์ และประกายแฟนคลับเกาะมุม
           cornerSvg = `
             <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
               <circle cx="365" cy="28" r="52" fill="${c}" opacity="0.18"/>
@@ -1100,7 +1093,6 @@
             </svg>
           `;
         } else {
-          // ทองหรูโปรเกาะมุม: เส้นโค้งทองและมุมเรขาคณิตพรีเมียม
           cornerSvg = `
             <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
               <path d="M400 0 L300 0 C350 32 375 68 400 120 Z" fill="${c}" opacity="0.16"/>
