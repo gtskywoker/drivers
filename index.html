@@ -1033,15 +1033,15 @@ const REFRESH_HINT = " หรือกดรีเฟรส / เปิดลิ
 const MIN_SEQ_GAP_MS = 30 * 1000;
 
 const SOLO_RADIUS_M = 45;
-const SOLO_CLEAR_M = 35;
+const SOLO_CLEAR_M = 45;
 const SOLO_MAX_ACC_M = 45;
-const SOLO_CONFIRM_RADIUS_M = 12;
-const SOLO_CONFIRM_ACC_M = 20;
-const SOLO_CONFIRM_STREAK = 4;
+const SOLO_CONFIRM_RADIUS_M = 18;
+const SOLO_CONFIRM_ACC_M = 30;
+const SOLO_CONFIRM_STREAK = 2;
 const MAX_GPS_JUMP_M = 350;
 const MAX_IMPLIED_SPEED_MPS = 45;
-const MOVEMENT_CHECK_MIN_MOVE_M = 20;
-const CANDIDATE_MIN_SCORE = 65;
+const MOVEMENT_CHECK_MIN_MOVE_M = 25;
+const CANDIDATE_MIN_SCORE = 50;
 
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
@@ -1393,7 +1393,7 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
 }
 
 function computeDriverAiRecommendation(nowMs = Date.now()) {
-  const meObj = myId ? store[myId] : null;
+  const meObj = (myId && store[myId]) ? store[myId] : null;
   const baseLat = (myPos && typeof myPos.lat === "number")
     ? myPos.lat
     : (meObj && typeof meObj.lat === "number" ? meObj.lat : null);
@@ -1638,7 +1638,7 @@ function renderMiniHudClock(nowMs = Date.now()) {
   if (miniHudPage === 0) {
     const parts = bkkParts(nowMs);
     const activeDay = stats.today || parts.day;
-    const curDriver = myId ? store[myId] : null;
+    const curDriver = (myId && store[myId]) ? store[myId] : null;
     const isToday = !!(curDriver && curDriver.jobsDay === activeDay);
     const myTodayJobs = isToday ? (Number(curDriver.jobs) || 0) : 0;
 
@@ -1664,7 +1664,7 @@ function renderMiniHudClock(nowMs = Date.now()) {
     }
     const rankStripHtml = buildRankStripHtml(
       tierScores,
-      z ? myZoneJobs : myTodayJobs,
+      curDriver ? (z ? myZoneJobs : myTodayJobs) : 0,
       z ? zoneLabel : "วันนี้"
     );
     const aiWidgetHtml = buildAiSpotWidgetHtml(nowMs);
@@ -2180,7 +2180,7 @@ function hasLiveNear(now) {
 }
 
 function liveOk(now) {
-  return myId ? isLive(store[myId], now) : hasLiveNear(now);
+  return (myId && store[myId]) ? isLive(store[myId], now) : hasLiveNear(now);
 }
 
 let fitted = false;
@@ -3502,7 +3502,7 @@ function computeStats(nowMs = Date.now()) {
   }
 
   let myTopZone = null;
-  const curDriver = myId ? store[myId] : null;
+  const curDriver = (myId && store[myId]) ? store[myId] : null;
   if (curDriver && curDriver.jobsDay === today && curDriver.jz && typeof curDriver.jz === "object") {
     let bestCnt = 0;
     for (const z of ZONES) {
@@ -3563,14 +3563,14 @@ function renderMine() {
   let secHot = "";
   let secDay = "";
   const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
+  const d = (myId && store[myId]) ? store[myId] : null;
 
-  if (myId) {
-    const d = store[myId];
-    const isToday = !!(d && d.jobsDay === activeDay);
+  if (d) {
+    const isToday = d.jobsDay === activeDay;
     const mine = isToday ? (Number(d.jobs) || 0) : 0;
     const pct = stats.maxTotal > 0 ? Math.min(100, Math.round(mine / stats.maxTotal * 100)) : 0;
-    const isBusy = d && d.status === "busy";
-    const counterText = formatStatusCounter(d && (d.statusSinceTs || d.ts), nowMs);
+    const isBusy = d.status === "busy";
+    const counterText = formatStatusCounter(d.statusSinceTs || d.ts, nowMs);
     const stText = (isBusy ? "รับงานอยู่" : "ว่าง") + (counterText ? " " + counterText : "");
     const stBadge = isBusy
       ? "<span class='my-st-busy'>" + escapeHtml(stText) + "</span>"
@@ -3587,8 +3587,8 @@ function renderMine() {
         (mine > 0 ? Math.min(100, Math.round(stats.myTopZone.count / mine * 100)) + "%" : "0%") + ")"
       : "ยังไม่มี");
   } else {
-    secMe += "<span style='color:#9a3412'>🔒 ยังไม่แสดงงานของคุณ</span><br>" +
-      "<span style='font-weight:400'>" + escapeHtml(pairHint || "กำลังตรวจสอบเครื่องของคุณ…") + "</span>";
+    secMe += "<span style='color:#9a3412'>🔒 กำลังผูก ID เครื่องของคุณ</span><br>" +
+      "<span style='font-weight:400'>" + escapeHtml(pairHint || "รอพิกัด GPS ชัดเจนเพื่อจับคู่ ID ของคุณโดยไม่ปนคนอื่น…") + "</span>";
   }
 
   const tz = stats.hourTopZones || [];
@@ -3695,7 +3695,7 @@ function load() {
     const now = Date.now();
     const activeDay = bkkParts(now).day;
 
-    if (!myId) autoConfirm(now);
+    if (!myId || !data[myId]) autoConfirm(now);
 
     if (!liveOk(now)) {
       if (!staleSince) staleSince = now;
@@ -3887,6 +3887,7 @@ function onPosition(p) {
 
   setMeDot(myPos.lat, myPos.lon);
   if (unlocked) {
+    if (!myId || !store[myId]) autoConfirm(nowMs);
     updateMeBox(myPos.lat, myPos.lon, lastAcc);
     renderMine();
     renderMiniHudClock(nowMs);
@@ -3933,28 +3934,28 @@ function checkSolo(now) {
 function scoreCandidate(id, d, dist, nearCount, allNearList, now) {
   let score = 0;
 
-  if (dist <= 6) score += 50;
-  else if (dist <= 10) score += 40;
+  if (dist <= 8) score += 50;
+  else if (dist <= 14) score += 40;
   else if (dist <= SOLO_CONFIRM_RADIUS_M) score += 28;
   else return -1;
 
   if (typeof lastAcc === "number") {
-    if (lastAcc <= 8) score += 22;
-    else if (lastAcc <= 14) score += 15;
+    if (lastAcc <= 10) score += 22;
+    else if (lastAcc <= 20) score += 15;
     else if (lastAcc <= SOLO_CONFIRM_ACC_M) score += 8;
   }
 
   const dTs = tsOf(d);
   const ageMs = dTs ? Math.max(0, now - dTs) : Infinity;
-  if (ageMs <= 15000) score += 15;
-  else if (ageMs <= 45000) score += 10;
+  if (ageMs <= 20000) score += 15;
+  else if (ageMs <= 60000) score += 10;
   else if (ageMs <= LIVE_MS) score += 4;
 
   if (nearCount > 1) {
-    score -= (nearCount - 1) * 45;
+    score -= (nearCount - 1) * 40;
     const secondClosest = allNearList.find(x => x.id !== id);
-    if (secondClosest && (secondClosest.dist - dist) < 15) {
-      score -= 25;
+    if (secondClosest && (secondClosest.dist - dist) < 12) {
+      score -= 20;
     }
   }
 
@@ -3964,18 +3965,18 @@ function scoreCandidate(id, d, dist, nearCount, allNearList, now) {
     const carMoveM = distM(hist.carLat, hist.carLon, d.lat, d.lon);
     if (myMoveM >= MOVEMENT_CHECK_MIN_MOVE_M) {
       const distDelta = Math.abs(myMoveM - carMoveM);
-      if (carMoveM >= MOVEMENT_CHECK_MIN_MOVE_M * 0.5 && distDelta <= Math.max(20, myMoveM * 0.6)) {
+      if (carMoveM >= MOVEMENT_CHECK_MIN_MOVE_M * 0.45 && distDelta <= Math.max(25, myMoveM * 0.7)) {
         score += 25;
       } else if (carMoveM < 5) {
-        score -= 40;
+        score -= 35;
       } else {
-        score -= 25;
+        score -= 20;
       }
     }
   }
 
   if (soloStreakId === id && soloStreakCount > 0) {
-    score += Math.min(20, soloStreakCount * 6);
+    score += Math.min(20, soloStreakCount * 8);
   }
 
   return score;
@@ -4033,11 +4034,11 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
       if (hist && typeof hist.phoneLat === "number" && typeof hist.carLat === "number") {
         const myMoveM = distM(hist.phoneLat, hist.phoneLon, myPos.lat, myPos.lon);
         const carMoveM = distM(hist.carLat, hist.carLon, cur.lat, cur.lon);
-        if (myMoveM >= MOVEMENT_CHECK_MIN_MOVE_M && carMoveM < 5 && curDist > SOLO_CONFIRM_RADIUS_M) {
+        if (myMoveM >= 35 && carMoveM < 4 && curDist > 80) {
           movedApart = true;
         }
       }
-      if (!movedApart && curDist <= SOLO_CLEAR_M) {
+      if (!movedApart) {
         if (cand && cand.id === myId) {
           pairHint = null;
           resetSoloStreak();
@@ -4045,28 +4046,30 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
         return true;
       }
       clearSavedMyId();
-    } else {
+    } else if (!cur && Object.keys(store).length > 0) {
       clearSavedMyId();
     }
   }
 
-  if (cand && cand.nearCount === 1 && cand.score >= CANDIDATE_MIN_SCORE) {
-    if (soloStreakId === cand.id) {
-      soloStreakCount++;
-    } else {
-      soloStreakId = cand.id;
-      soloStreakCount = 1;
-    }
-    if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
-      if (myId !== cand.id) {
-        setMyId(cand.id);
+  if (cand && cand.score >= CANDIDATE_MIN_SCORE) {
+    if (cand.nearCount === 1 || cand.score >= 70) {
+      if (soloStreakId === cand.id) {
+        soloStreakCount++;
+      } else {
+        soloStreakId = cand.id;
+        soloStreakCount = 1;
       }
-      pairHint = null;
-      resetSoloStreak();
-      return true;
+      if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
+        if (myId !== cand.id) {
+          setMyId(cand.id);
+        }
+        pairHint = null;
+        resetSoloStreak();
+        return true;
+      }
+      pairHint = "กำลังยืนยันเครื่องของคุณ (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
+      return false;
     }
-    pairHint = "กำลังยืนยันเครื่องของคุณ (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
-    return false;
   }
 
   resetSoloStreak();
@@ -4077,7 +4080,7 @@ function tryBindOrRebindMyId(now, forceRebind = false) {
 }
 
 function hintFor(r) {
-  if (r.state === "crowd") return "มีรถจอดใกล้คุณ " + r.n + " คัน ระบบยังแยกไม่ได้ว่าคันไหนของคุณ<br>👉 ขับออกจากกลุ่มแล้วกด «รีเฟรสข้อมูล» (หรือรอ ระบบเช็กให้เอง)";
+  if (r.state === "crowd") return "มีรถจอดใกล้คุณ " + r.n + " คัน ระบบกำลังแยกคันของคุณให้แม่นขึ้น<br>👉 รอสักครู่หรือกด «รีเฟรสข้อมูล» เมื่อสัญญาณ GPS นิ่ง";
   if (r.state === "gps") return "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
   return "ยังหาเครื่องของคุณไม่เจอ ตรวจว่าเปิด Traccar แล้วกด «รีเฟรสข้อมูล»";
 }
@@ -4115,7 +4118,7 @@ function tryPair() {
   if (unlocked || !myPos || !gotData) return;
   const now = Date.now();
 
-  if (myId) {
+  if (myId && store[myId]) {
     if (isLive(store[myId], now)) unlockView();
     else setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
     return;
@@ -4192,12 +4195,9 @@ document.getElementById("switchBtn").onclick = () => {
       if (pos && typeof pos.lat === "number" && typeof pos.lon === "number") {
         const gpsReliable = (typeof acc === "number" && acc <= SOLO_CONFIRM_ACC_M);
 
-        if (myId) {
+        if (myId && store[myId]) {
           const cur = store[myId];
-          const curDist = (cur && isTrackcarActive(cur, now))
-            ? distM(pos.lat, pos.lon, cur.lat, cur.lon)
-            : Infinity;
-          if (!cur || !isTrackcarActive(cur, now) || curDist > SOLO_CLEAR_M) {
+          if (!isTrackcarActive(cur, now)) {
             clearSavedMyId();
           }
         }
@@ -4289,4 +4289,3 @@ startWatch();
 </script>
 </body>
 </html>
-
