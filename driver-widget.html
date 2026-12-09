@@ -1,43 +1,1508 @@
-const COPY_PACK = {
-  std: {
-    badge: "SUPREME WIDGET",
-    sugBadge: "⚡ ขยับเปลี่ยนจุด",
-    tapHint: "แตะการ์ดดูนาฬิกาเข็ม",
-    navBtn: "นำทางไป",
-    myJobs: "งานของคุณวันนี้",
-    hitZone: "งานเข้าโซนไหนล่าสุด",
-    ratioFoot: "แตะเพื่อดูนาฬิกาเข็ม ›",
-    clockSub: "เวลาประเทศไทย · ตัดรอบงาน 05:00 น."
-  },
-  pro: {
-    badge: "PREMIUM CONCIERGE",
-    sugBadge: "✨ จุดแนะนำสำหรับคุณ",
-    tapHint: "แตะเพื่อเปิดนาฬิกาเข็ม",
-    navBtn: "เริ่มนำทาง",
-    myJobs: "ยอดงานวันนี้ของคุณ",
-    hitZone: "โซนที่เพิ่งมีงานเข้าล่าสุด",
-    ratioFoot: "แตะเพื่อดูหน้าปัดนาฬิกาเข็ม ›",
-    clockSub: "เวลาไทย · รีเซตรอบใหม่ 05:00 น."
-  },
-  fast: {
-    badge: "FAST DISPATCH",
-    sugBadge: "🚀 ย้ายจุดไว",
-    tapHint: "แตะดูเวลา",
-    navBtn: "ไปเลย",
-    myJobs: "งานวันนี้",
-    hitZone: "โซนล่าสุด",
-    ratioFoot: "แตะดูนาฬิกา ›",
-    clockSub: "เวลาไทย · ตัดรอบ 05:00"
-  }
-};
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SUPREME WIDGET · เกาะขอบ เกาะมุม ครบทุกสายฮิต</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+Thai:wght@500;600;700;800;900&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-a: #080a10;
+      --bg-b: #121726;
+      --surface: rgba(18, 24, 40, 0.84);
+      --surface-2: rgba(9, 13, 22, 0.78);
+      --line: rgba(255, 255, 255, 0.16);
+      --accent: #f5b942;
+      --accent-soft: rgba(245, 185, 66, 0.22);
+      --free: #10b981;
+      --busy: #f97316;
+      --nav-btn-a: #0f766e;
+      --nav-btn-b: #0d9488;
+      --text: #f8fafc;
+      --text-strong: #ffffff;
+      --muted: #94a3b8;
 
-function applyCopy() {
-  const pack = COPY_PACK[state.copy] || COPY_PACK.std;
-  $("topBadge").textContent = pack.badge;
-  $("sugBadge").textContent = pack.sugBadge;
-  $("tapHint").textContent = pack.tapHint;
-  $("btnNav").textContent = pack.navBtn;
-  $("lblMyJobs").textContent = pack.myJobs;
-  $("lblHitZone").textContent = pack.hitZone;
-  $("ratioFoot").textContent = pack.ratioFoot;
-}
+      --font-main: 'Noto Sans Thai', system-ui, sans-serif;
+      --font-num: 'Chakra Petch', 'Noto Sans Thai', sans-serif;
+      --card-radius: 26px;
+      --card-border: 1.5px solid var(--line);
+      --card-shadow: 0 18px 38px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+      --g1: #fef08a; --g2: #fcd34d; --g3: #f59e0b; --g4: #d97706; --g5: #b45309; --g6: #78350f; --g-ink: #090d16;
+    }
+
+    body[data-theme="sakura"] {
+      --bg-a: #22111b; --bg-b: #321827;
+      --surface: rgba(54, 27, 44, 0.83); --surface-2: rgba(33, 15, 27, 0.79);
+      --line: rgba(255, 214, 232, 0.20);
+      --accent: #f9a8d4; --accent-soft: rgba(249, 168, 212, 0.25);
+      --free: #6ee7b7; --busy: #fdba74;
+      --nav-btn-a: #db2777; --nav-btn-b: #ec4899;
+      --text: #fff5f9; --text-strong: #ffffff; --muted: #f3c6d8;
+      --g1: #fce7f3; --g2: #fbcfe8; --g3: #f9a8d4; --g4: #f472b6; --g5: #ec4899; --g6: #9d174d; --g-ink: #29091a;
+    }
+
+    body[data-theme="peach"] {
+      --bg-a: #22140e; --bg-b: #321e15;
+      --surface: rgba(54, 35, 25, 0.83); --surface-2: rgba(32, 20, 14, 0.79);
+      --line: rgba(255, 224, 198, 0.20);
+      --accent: #fdba74; --accent-soft: rgba(253, 186, 116, 0.25);
+      --free: #86efac; --busy: #f87171;
+      --nav-btn-a: #ea580c; --nav-btn-b: #f97316;
+      --text: #fff8f3; --text-strong: #ffffff; --muted: #ebd0bc;
+      --g1: #ffedd5; --g2: #fed7aa; --g3: #fdba74; --g4: #fb923c; --g5: #f97316; --g6: #9a3412; --g-ink: #291206;
+    }
+
+    body[data-theme="macaron"] {
+      --bg-a: #0c1c20; --bg-b: #13282e;
+      --surface: rgba(23, 48, 54, 0.83); --surface-2: rgba(13, 29, 34, 0.80);
+      --line: rgba(186, 247, 238, 0.20);
+      --accent: #67e8f9; --accent-soft: rgba(103, 232, 249, 0.25);
+      --free: #6ee7b7; --busy: #fcd34d;
+      --nav-btn-a: #0891b2; --nav-btn-b: #06b6d4;
+      --text: #f0fdff; --text-strong: #ffffff; --muted: #b5e2e8;
+      --g1: #cffafe; --g2: #a5f3fc; --g3: #67e8f9; --g4: #22d3ee; --g5: #06b6d4; --g6: #155e75; --g-ink: #051c24;
+    }
+
+    body[data-theme="sage"] {
+      --bg-a: #101613; --bg-b: #19231e;
+      --surface: rgba(30, 42, 36, 0.84); --surface-2: rgba(18, 26, 22, 0.80);
+      --line: rgba(214, 228, 220, 0.18);
+      --accent: #a3e635; --accent-soft: rgba(163, 230, 53, 0.20);
+      --free: #4ade80; --busy: #fbbf24;
+      --nav-btn-a: #3f6212; --nav-btn-b: #4d7c0f;
+      --text: #f4f7f5; --text-strong: #ffffff; --muted: #b5c4bc;
+      --g1: #ecfccb; --g2: #d9f99d; --g3: #bef264; --g4: #a3e635; --g5: #84cc16; --g6: #3f6212; --g-ink: #131f05;
+    }
+
+    body[data-theme="nordic"] {
+      --bg-a: #0f1622; --bg-b: #182336;
+      --surface: rgba(29, 41, 62, 0.84); --surface-2: rgba(16, 24, 38, 0.80);
+      --line: rgba(203, 213, 225, 0.18);
+      --accent: #93c5fd; --accent-soft: rgba(147, 197, 253, 0.22);
+      --free: #34d399; --busy: #fb923c;
+      --nav-btn-a: #2563eb; --nav-btn-b: #3b82f6;
+      --text: #f1f5f9; --text-strong: #ffffff; --muted: #b0bfd4;
+      --g1: #dbeafe; --g2: #bfdbfe; --g3: #93c5fd; --g4: #60a5fa; --g5: #3b82f6; --g6: #1e40af; --g-ink: #091529;
+    }
+
+    body[data-font="prompt"] { --font-main: 'Prompt', 'Noto Sans Thai', sans-serif; }
+    body[data-font="sarabun"] { --font-main: 'Sarabun', 'Noto Sans Thai', sans-serif; }
+
+    body[data-frame="double"] .supreme-card {
+      outline: 2px solid var(--accent);
+      outline-offset: -5px;
+    }
+    body[data-frame="glow"] .supreme-card {
+      border-color: var(--accent);
+      box-shadow: 0 0 24px var(--accent-soft), 0 14px 30px rgba(0, 0, 0, 0.38);
+    }
+    body[data-frame="soft"] .supreme-card {
+      border-radius: 32px;
+      border-width: 1px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.26);
+    }
+
+    body.eye-comfort {
+      filter: saturate(0.76) contrast(0.93);
+    }
+    body.eye-comfort .bg-artwork {
+      opacity: 0.42;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: var(--font-main);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% -10%, var(--accent-soft), transparent 62%),
+        linear-gradient(175deg, var(--bg-a) 0%, var(--bg-b) 100%);
+      padding: 12px 12px 40px;
+      transition: background 0.35s ease, filter 0.25s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-artwork {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.72;
+      transition: opacity 0.3s ease;
+    }
+    .bg-artwork svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .mono {
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 444px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .supreme-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--card-radius);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)),
+        var(--surface);
+      border: var(--card-border);
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(12px);
+      transition: border-radius 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .edge-deco {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 18px;
+    }
+
+    .dev-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--free);
+      box-shadow: 0 0 10px var(--free);
+    }
+    .dot.off { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hero {
+      padding: 16px;
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+    .hero.is-busy {
+      border-color: rgba(249, 115, 22, 0.65);
+    }
+
+    .hero-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .supreme-badge {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .tag-zone {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--text-strong);
+    }
+
+    .hero-main {
+      margin-top: 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-txt {
+      font-size: 38px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--free);
+    }
+    .hero.is-busy .status-txt { color: var(--busy); }
+
+    .since-box { text-align: right; }
+    .since-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .since-val { font-size: 24px; font-weight: 700; line-height: 1.1; color: var(--text-strong); }
+
+    .suggest-card {
+      padding: 14px;
+      border-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .sug-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .sug-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--line);
+    }
+
+    .sug-tap-hint {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .sug-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sug-title {
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.2;
+      color: var(--text-strong);
+    }
+
+    .sug-meta {
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      opacity: 0.92;
+      line-height: 1.4;
+    }
+
+    .btn-nav {
+      background: linear-gradient(135deg, var(--nav-btn-a), var(--nav-btn-b));
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+    .btn-nav:active { transform: scale(0.96); }
+
+    .rank-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .rank-cell {
+      border-radius: 16px;
+      padding: 8px 6px;
+      text-align: center;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+    .rank-cell.top1 {
+      background: linear-gradient(180deg, var(--accent-soft), var(--surface-2));
+      border-color: var(--accent);
+    }
+    .rank-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rank-num {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.15;
+      margin-top: 2px;
+      color: var(--accent);
+    }
+    .rank-zone {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .clock-panel {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+    }
+    .clock-panel.open { display: block; }
+
+    .clock-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 18px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+
+    .analog-clock {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.08), rgba(0,0,0,0.35));
+      border: 2px solid var(--accent);
+      flex-shrink: 0;
+    }
+    .analog-clock::after {
+      content: "";
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+    }
+    .hand {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform-origin: bottom center;
+      border-radius: 999px;
+    }
+    .hand-hour { width: 3px; height: 17px; background: var(--text-strong); margin-left: -1.5px; }
+    .hand-min { width: 2px; height: 24px; background: var(--accent); margin-left: -1px; }
+    .hand-sec { width: 1.5px; height: 27px; background: #fb7185; margin-left: -0.75px; }
+
+    .dig-clock {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--text-strong);
+    }
+    .dig-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .ratio-card {
+      padding: 15px;
+      cursor: pointer;
+    }
+
+    .ratio-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .ratio-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text-strong);
+    }
+
+    .now-slot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .stacked-bar {
+      display: flex;
+      width: 100%;
+      height: 34px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .bar-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--g-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      transition: width 0.35s ease;
+      border-right: 1px solid rgba(0, 0, 0, 0.14);
+    }
+    .bar-seg:last-child { border-right: none; }
+    .bar-seg.other-seg {
+      color: var(--text-strong);
+      background: linear-gradient(90deg, var(--g5), var(--g6)) !important;
+    }
+
+    .legend-wrap {
+      margin-top: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .leg-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .leg-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .ratio-foot {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 10px;
+    }
+    .mini-card { padding: 12px 14px; }
+    .mini-lbl { font-size: 11px; color: var(--muted); font-weight: 800; }
+    .mini-val { font-size: 28px; font-weight: 700; color: var(--free); line-height: 1.1; margin-top: 3px; }
+    .mini-feed { font-size: 16px; font-weight: 900; color: var(--accent); margin-top: 4px; }
+    .mini-sub { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+    .settings {
+      display: none;
+      flex-direction: column;
+      gap: 11px;
+      padding: 14px;
+    }
+    .settings.open { display: flex; }
+
+    .sec-lbl {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .settings input {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--text-strong);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .choice-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 13px;
+      padding: 8px 9px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: left;
+    }
+    .choice-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text-strong);
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.35);
+    }
+
+    .toggle-wide {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .toggle-wide.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text-strong);
+    }
+  </style>
+</head>
+<body data-theme="gold" data-font="noto" data-frame="round">
+  <div id="bgArtwork" class="bg-artwork"></div>
+
+  <div class="wrap">
+    <header class="topbar supreme-card">
+      <div class="edge-deco"></div>
+      <div class="card-content" style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px;">
+        <div class="dev-pill">
+          <span id="dot" class="dot"></span>
+          <span id="devTxt">DRV-01</span>
+        </div>
+        <span id="topClock" class="mono" style="font-size:14px;font-weight:700;">--:--:--</span>
+        <button id="btnSettings" class="btn-ghost" type="button">ตั้งค่าสไตล์</button>
+      </div>
+    </header>
+
+    <section id="hero" class="hero supreme-card">
+      <div class="edge-deco"></div>
+      <div class="card-content">
+        <div class="hero-row">
+          <span id="topBadge" class="supreme-badge">SUPREME WIDGET</span>
+          <span id="curZonePill" class="tag-zone">ท้องศาลา</span>
+        </div>
+        <div class="hero-main">
+          <div id="statusTxt" class="status-txt">ว่าง</div>
+          <div class="since-box">
+            <div id="sinceLbl" class="since-lbl">ว่างมาแล้ว</div>
+            <div id="sinceVal" class="since-val mono">00:00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="suggestCard" class="suggest-card supreme-card" title="แตะเพื่อดูนาฬิกาเข็ม">
+      <div class="edge-deco"></div>
+      <div class="card-content">
+        <div class="sug-top">
+          <span id="sugBadge" class="sug-badge">⚡ ขยับเปลี่ยนจุด</span>
+          <span id="tapHint" class="sug-tap-hint">แตะการ์ดดูนาฬิกาเข็ม</span>
+        </div>
+
+        <div class="sug-body">
+          <div>
+            <div id="sugTitle" class="sug-title">ไปโซนท้องศาลา (~1.0 กม.)</div>
+            <div id="sugMeta" class="sug-meta">รอข้อมูลโซนและจำนวนรถว่าง</div>
+          </div>
+          <button id="btnNav" class="btn-nav" type="button">นำทางไป</button>
+        </div>
+
+        <div class="rank-grid">
+          <div class="rank-cell top1">
+            <div class="rank-lbl">🥇 ที่ 1</div>
+            <div id="r1Num" class="rank-num mono">0</div>
+            <div id="r1Zone" class="rank-zone">-</div>
+          </div>
+          <div class="rank-cell">
+            <div class="rank-lbl">🥈 ที่ 2</div>
+            <div id="r2Num" class="rank-num mono">0</div>
+            <div id="r2Zone" class="rank-zone">-</div>
+          </div>
+          <div class="rank-cell">
+            <div class="rank-lbl">🥉 ที่ 3</div>
+            <div id="r3Num" class="rank-num mono">0</div>
+            <div id="r3Zone" class="rank-zone">-</div>
+          </div>
+          <div class="rank-cell">
+            <div class="rank-lbl">📉 น้อยสุด</div>
+            <div id="rLowNum" class="rank-num mono">0</div>
+            <div id="rLowZone" class="rank-zone">-</div>
+          </div>
+        </div>
+
+        <div id="clockPanel" class="clock-panel">
+          <div class="clock-box">
+            <div class="analog-clock">
+              <div id="hHand" class="hand hand-hour"></div>
+              <div id="mHand" class="hand hand-min"></div>
+              <div id="sHand" class="hand hand-sec"></div>
+            </div>
+            <div style="flex:1;">
+              <div id="digClock" class="dig-clock mono">--:--:--</div>
+              <div id="digDate" class="dig-sub">เวลาประเทศไทย · ตัดรอบงาน 05:00 น.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ratioCard" class="ratio-card supreme-card" title="แตะเพื่อเปิด/ปิดนาฬิกาเข็ม">
+      <div class="edge-deco"></div>
+      <div class="card-content">
+        <div class="ratio-head">
+          <div id="ratioTitle" class="ratio-title">สัดส่วนงานตามช่วงเวลา (รวม 0 งาน)</div>
+          <span id="nowSlotPill" class="now-slot-pill mono">● ช่วงนี้ 00.00</span>
+        </div>
+
+        <div id="stackedBar" class="stacked-bar"></div>
+        <div id="legendWrap" class="legend-wrap"></div>
+        <div id="ratioFoot" class="ratio-foot">แตะเพื่อดูนาฬิกาเข็ม ›</div>
+      </div>
+    </section>
+
+    <section class="bottom-row">
+      <div class="mini-card supreme-card">
+        <div class="edge-deco"></div>
+        <div class="card-content">
+          <div id="lblMyJobs" class="mini-lbl">งานของคุณวันนี้</div>
+          <div id="myJobs" class="mini-val mono">0</div>
+          <div id="myJobsMin" class="mini-sub">ว่าง 0 นาที</div>
+        </div>
+      </div>
+      <div class="mini-card supreme-card">
+        <div class="edge-deco"></div>
+        <div class="card-content">
+          <div id="lblHitZone" class="mini-lbl">งานเข้าโซนไหนล่าสุด</div>
+          <div id="hitZone" class="mini-feed">-</div>
+          <div id="hitAgo" class="mini-sub mono">-</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="settings" class="settings supreme-card">
+      <div class="edge-deco"></div>
+      <div class="card-content" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="sec-lbl">✨ เลือกชุดสไตล์สำเร็จรูป (คลิกเดียวเปลี่ยนทั้งหมด)</div>
+        <div class="grid-2">
+          <button class="choice-btn active" data-preset="gold_pro" type="button">👑 ทองคลาสสิก</button>
+          <button class="choice-btn" data-preset="anime_edge" type="button">⚔️ อนิเมะสายบู๊</button>
+          <button class="choice-btn" data-preset="action_edge" type="button">💥 แอคชั่นดุดัน</button>
+          <button class="choice-btn" data-preset="romance_edge" type="button">💘 โรแมนติกหวานละมุน</button>
+          <button class="choice-btn" data-preset="drama_edge" type="button">🎭 ดรามาเข้มข้น</button>
+          <button class="choice-btn" data-preset="star_thai" type="button">⭐ ซุปตาร์สายฮิต</button>
+        </div>
+
+        <button id="btnEyeComfort" class="toggle-wide" type="button">
+          <span>👁️ โหมดถนอมสายตา (ลดแสงจ้า / ไม่ปวดตา)</span>
+          <span id="eyeStatusTxt">ปิดอยู่</span>
+        </button>
+
+        <div class="sec-lbl">🖼️ ลวดลายพื้นหลัง (ชัดกำลังดี ไม่บดบังข้อความ)</div>
+        <div class="grid-3">
+          <button class="choice-btn active" data-art="waves" type="button">🌊 คลื่นทอง</button>
+          <button class="choice-btn" data-art="anime" type="button">⚡ สายพลังอนิเมะ</button>
+          <button class="choice-btn" data-art="cinema" type="button">🎬 กรอบฟิล์ม</button>
+          <button class="choice-btn" data-art="starlight" type="button">🌟 แสงดาวแฟนคลับ</button>
+          <button class="choice-btn" data-art="radar" type="button">🧭 วงเรดาร์</button>
+          <button class="choice-btn" data-art="none" type="button">⬛ พื้นเรียบ</button>
+        </div>
+
+        <div class="sec-lbl">🎨 โทนสีวิดเจ็ตและกราฟ</div>
+        <div class="grid-3">
+          <button class="choice-btn active" data-theme="gold" type="button"><span class="swatch" style="background:#f5b942;"></span>Gold</button>
+          <button class="choice-btn" data-theme="sakura" type="button"><span class="swatch" style="background:#f9a8d4;"></span>Sakura</button>
+          <button class="choice-btn" data-theme="peach" type="button"><span class="swatch" style="background:#fdba74;"></span>Peach</button>
+          <button class="choice-btn" data-theme="macaron" type="button"><span class="swatch" style="background:#67e8f9;"></span>Macaron</button>
+          <button class="choice-btn" data-theme="sage" type="button"><span class="swatch" style="background:#a3e635;"></span>Sage</button>
+          <button class="choice-btn" data-theme="nordic" type="button"><span class="swatch" style="background:#93c5fd;"></span>Nordic</button>
+        </div>
+
+        <div class="sec-lbl">🧊 รูปแบบขอบการ์ด</div>
+        <div class="grid-2">
+          <button class="choice-btn active" data-frame="round" type="button">ขอบมนมาตรฐาน</button>
+          <button class="choice-btn" data-frame="double" type="button">ขอบเส้นคู่</button>
+          <button class="choice-btn" data-frame="glow" type="button">ขอบเรืองแสง</button>
+          <button class="choice-btn" data-frame="soft" type="button">ขอบโค้งนุ่ม</button>
+        </div>
+
+        <div class="sec-lbl">🔤 รูปแบบตัวอักษร</div>
+        <div class="grid-3">
+          <button class="choice-btn active" data-font="noto" type="button">Noto Thai</button>
+          <button class="choice-btn" data-font="prompt" type="button">Prompt</button>
+          <button class="choice-btn" data-font="sarabun" type="button">Sarabun</button>
+        </div>
+
+        <div class="sec-lbl">💬 สไตล์ถ้อยคำบนหน้าจอ</div>
+        <div class="grid-3">
+          <button class="choice-btn active" data-copy="std" type="button">ถ้อยคำมาตรฐาน</button>
+          <button class="choice-btn" data-copy="pro" type="button">ถ้อยคำนุ่มนวล</button>
+          <button class="choice-btn" data-copy="fast" type="button">ถ้อยคำสั้นกระชับ</button>
+        </div>
+
+        <div class="sec-lbl">🔊 เสียงสัมผัสปุ่ม (ชัดขึ้นกำลังดี)</div>
+        <div class="grid-2">
+          <button class="choice-btn active" data-sound="crystal" type="button">✨ เสียงใสกังวาล</button>
+          <button class="choice-btn" data-sound="synth" type="button">🎛️ เสียงทุ้มนุ่ม</button>
+          <button class="choice-btn" data-sound="marimba" type="button">🎶 เสียงไม้เคาะใส</button>
+          <button class="choice-btn" data-sound="off" type="button">🔇 ปิดเสียงสัมผัส</button>
+        </div>
+
+        <div class="sec-lbl">รหัสเครื่อง (Device ID)</div>
+        <div style="display:flex;gap:6px;">
+          <input id="devInput" type="text" placeholder="เช่น DRV-01" />
+          <button id="btnSaveDev" class="btn-ghost" type="button">บันทึก</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    const ZONES = {
+      z0: { name: "ท้องศาลา", lat: 9.7115, lon: 99.9895 },
+      z1: { name: "หินกอง", lat: 9.7445, lon: 99.9725 },
+      z2: { name: "มะเดื่อหวาน", lat: 9.7345, lon: 100.0055 },
+      z3: { name: "ศรีธนู/หาดยาว", lat: 9.7660, lon: 99.9765 },
+      z4: { name: "โฉลกหลำ/หาดขอม", lat: 9.7785, lon: 99.9985 },
+      z5: { name: "บ้านใต้", lat: 9.7050, lon: 100.0175 },
+      z6: { name: "บ้านในสวน", lat: 9.7185, lon: 100.0005 },
+      z7: { name: "หาดริ้น", lat: 9.6772, lon: 100.0480 },
+      z8: { name: "ท้องนายปาน", lat: 9.7660, lon: 100.0485 },
+      z9: { name: "วกตุ่ม", lat: 9.7275, lon: 99.9845 },
+      z10: { name: "สมัยคงคา", lat: 9.7525, lon: 99.9860 }
+    };
+
+    const PRESETS = {
+      gold_pro: {
+        theme: "gold", art: "waves", edgeStyle: "gold", frame: "round", font: "noto", copy: "std", sound: "crystal", eye: false
+      },
+      anime_edge: {
+        theme: "macaron", art: "anime", edgeStyle: "anime", frame: "glow", font: "prompt", copy: "fast", sound: "crystal", eye: false
+      },
+      action_edge: {
+        theme: "nordic", art: "radar", edgeStyle: "action", frame: "double", font: "noto", copy: "fast", sound: "synth", eye: false
+      },
+      romance_edge: {
+        theme: "sakura", art: "starlight", edgeStyle: "romance", frame: "soft", font: "prompt", copy: "pro", sound: "marimba", eye: false
+      },
+      drama_edge: {
+        theme: "peach", art: "cinema", edgeStyle: "drama", frame: "double", font: "sarabun", copy: "pro", sound: "synth", eye: true
+      },
+      star_thai: {
+        theme: "sage", art: "starlight", edgeStyle: "star", frame: "glow", font: "prompt", copy: "pro", sound: "marimba", eye: false
+      }
+    };
+
+    const COPY_PACK = {
+      std: {
+        badge: "SUPREME WIDGET",
+        sugBadge: "⚡ ขยับเปลี่ยนจุด",
+        tapHint: "แตะการ์ดดูนาฬิกาเข็ม",
+        navBtn: "นำทางไป",
+        myJobs: "งานของคุณวันนี้",
+        hitZone: "งานเข้าโซนไหนล่าสุด",
+        ratioFoot: "แตะเพื่อดูนาฬิกาเข็ม ›",
+        clockSub: "เวลาประเทศไทย · ตัดรอบงาน 05:00 น."
+      },
+      pro: {
+        badge: "PREMIUM CONCIERGE",
+        sugBadge: "✨ จุดแนะนำสำหรับคุณ",
+        tapHint: "แตะเพื่อเปิดนาฬิกาเข็ม",
+        navBtn: "เริ่มนำทาง",
+        myJobs: "ยอดงานวันนี้ของคุณ",
+        hitZone: "โซนที่เพิ่งมีงานเข้าล่าสุด",
+        ratioFoot: "แตะเพื่อดูหน้าปัดนาฬิกาเข็ม ›",
+        clockSub: "เวลาไทย · รีเซตรอบใหม่ 05:00 น."
+      },
+      fast: {
+        badge: "FAST DISPATCH",
+        sugBadge: "🚀 ย้ายจุดไว",
+        tapHint: "แตะดูเวลา",
+        navBtn: "ไปเลย",
+        myJobs: "งานวันนี้",
+        hitZone: "โซนล่าสุด",
+        ratioFoot: "แตะดูนาฬิกา ›",
+        clockSub: "เวลาไทย · ตัดรอบ 05:00"
+      }
+    };
+
+    const qs = new URLSearchParams(location.search);
+    let devId = (qs.get("id") || qs.get("device") || localStorage.getItem("DRV_WIDGET_ID") || "DRV-01").trim();
+
+    let state = {
+      preset: localStorage.getItem("W_PRESET") || "gold_pro",
+      theme: localStorage.getItem("W_THEME") || "gold",
+      art: localStorage.getItem("W_ART") || "waves",
+      edgeStyle: localStorage.getItem("W_EDGE") || "gold",
+      frame: localStorage.getItem("W_FRAME") || "round",
+      font: localStorage.getItem("W_FONT") || "noto",
+      copy: localStorage.getItem("W_COPY") || "std",
+      sound: localStorage.getItem("W_SOUND") || "crystal",
+      eye: localStorage.getItem("W_EYE") === "1"
+    };
+
+    let driversMap = {};
+    let me = null;
+    let targetNavUrl = "https://www.google.com/maps/dir/?api=1&destination=9.7115,99.9895&travelmode=driving";
+    let audioCtx = null;
+
+    const $ = id => document.getElementById(id);
+
+    function playClick(type = "tap") {
+      if (state.sound === "off") return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (state.sound === "marimba") {
+          osc.type = "sine";
+          const f0 = type === "nav" ? 680 : (type === "toggle" ? 560 : 500);
+          const f1 = type === "nav" ? 1020 : (type === "toggle" ? 840 : 740);
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.exponentialRampToValueAtTime(f1, now + 0.085);
+        } else if (state.sound === "synth") {
+          osc.type = "triangle";
+          const f0 = type === "nav" ? 420 : (type === "toggle" ? 360 : 320);
+          const f1 = type === "nav" ? 660 : (type === "toggle" ? 520 : 240);
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.exponentialRampToValueAtTime(f1, now + 0.11);
+        } else {
+          osc.type = "triangle";
+          const f0 = type === "nav" ? 620 : (type === "toggle" ? 540 : 720);
+          const f1 = type === "nav" ? 1140 : (type === "toggle" ? 880 : 460);
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.exponentialRampToValueAtTime(f1, now + 0.09);
+        }
+
+        const peak = state.eye ? 0.12 : 0.19;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + (type === "nav" ? 0.17 : 0.105));
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + (type === "nav" ? 0.18 : 0.11));
+      } catch (e) {}
+    }
+
+    function updateArtwork() {
+      const layer = $("bgArtwork");
+      if (state.art === "none") {
+        layer.innerHTML = "";
+        return;
+      }
+
+      const c = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f5b942";
+      let svg = "";
+
+      if (state.art === "waves") {
+        svg = `
+          <defs>
+            <linearGradient id="wg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${c}" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="${c}" stop-opacity="0.06"/>
+            </linearGradient>
+          </defs>
+          <path d="M-60 130 C 130 10, 290 290, 660 80 L660 280 C 310 420, 140 190, -60 320 Z" fill="url(#wg)"/>
+          <path d="M-60 200 C 150 85, 310 350, 660 150" fill="none" stroke="${c}" stroke-width="3" opacity="0.55"/>
+          <path d="M-60 560 C 170 430, 340 720, 660 510 L660 740 C 330 880, 150 630, -60 770 Z" fill="url(#wg)"/>
+          <circle cx="480" cy="220" r="140" fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="10 8" opacity="0.42"/>
+        `;
+      } else if (state.art === "anime") {
+        svg = `
+          <polygon points="0,0 240,0 90,260 0,210" fill="${c}" opacity="0.16"/>
+          <polygon points="600,900 350,900 490,620 600,680" fill="${c}" opacity="0.16"/>
+          <line x1="0" y1="120" x2="600" y2="380" stroke="${c}" stroke-width="2.5" stroke-dasharray="18 10" opacity="0.42"/>
+          <line x1="600" y1="520" x2="0" y2="790" stroke="${c}" stroke-width="2.5" stroke-dasharray="14 12" opacity="0.42"/>
+          <circle cx="515" cy="145" r="78" fill="none" stroke="${c}" stroke-width="2.5" opacity="0.48"/>
+        `;
+      } else if (state.art === "cinema") {
+        svg = `
+          <rect x="30" y="70" width="540" height="760" rx="34" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="26 14" opacity="0.45"/>
+          <line x1="30" y1="220" x2="570" y2="220" stroke="${c}" stroke-width="2" opacity="0.32"/>
+          <line x1="30" y1="680" x2="570" y2="680" stroke="${c}" stroke-width="2" opacity="0.32"/>
+          <circle cx="300" cy="450" r="150" fill="none" stroke="${c}" stroke-width="2" opacity="0.3"/>
+        `;
+      } else if (state.art === "starlight") {
+        svg = `
+          <circle cx="105" cy="145" r="92" fill="${c}" opacity="0.14"/>
+          <circle cx="105" cy="145" r="64" fill="none" stroke="${c}" stroke-width="2.4" opacity="0.5"/>
+          <circle cx="495" cy="720" r="115" fill="${c}" opacity="0.14"/>
+          <circle cx="495" cy="720" r="82" fill="none" stroke="${c}" stroke-width="2.4" opacity="0.5"/>
+          <path d="M85 145 L105 110 L125 145 L105 180 Z" fill="${c}" opacity="0.35"/>
+          <path d="M475 720 L495 680 L515 720 L495 760 Z" fill="${c}" opacity="0.35"/>
+        `;
+      } else if (state.art === "radar") {
+        svg = `
+          <circle cx="300" cy="450" r="95" fill="none" stroke="${c}" stroke-width="2.5" opacity="0.52"/>
+          <circle cx="300" cy="450" r="185" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="8 8" opacity="0.42"/>
+          <circle cx="300" cy="450" r="275" fill="none" stroke="${c}" stroke-width="2.2" opacity="0.35"/>
+          <line x1="300" y1="80" x2="300" y2="820" stroke="${c}" stroke-width="1.8" opacity="0.32"/>
+          <line x1="20" y1="450" x2="580" y2="450" stroke="${c}" stroke-width="1.8" opacity="0.32"/>
+        `;
+      }
+
+      layer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">${svg}</svg>`;
+    }
+
+    function updateEdgeDecorations() {
+      const c = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f5b942";
+      const st = state.edgeStyle;
+
+      document.querySelectorAll(".edge-deco").forEach(el => {
+        let cornerSvg = "";
+
+        if (st === "anime") {
+          cornerSvg = `
+            <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
+              <polygon points="400,0 285,0 400,95" fill="${c}" opacity="0.22"/>
+              <path d="M342 18 L348 34 L364 40 L348 46 L342 62 L336 46 L320 40 L336 34 Z" fill="${c}" opacity="0.58"/>
+              <line x1="0" y1="162" x2="110" y2="162" stroke="${c}" stroke-width="2.5" opacity="0.45"/>
+              <line x1="0" y1="170" x2="72" y2="170" stroke="${c}" stroke-width="2" opacity="0.35"/>
+            </svg>
+          `;
+        } else if (st === "action") {
+          cornerSvg = `
+            <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
+              <polygon points="400,180 270,180 400,72" fill="${c}" opacity="0.22"/>
+              <circle cx="352" cy="138" r="24" fill="none" stroke="${c}" stroke-width="2" opacity="0.52"/>
+              <line x1="322" y1="138" x2="382" y2="138" stroke="${c}" stroke-width="1.6" opacity="0.45"/>
+              <line x1="352" y1="108" x2="352" y2="168" stroke="${c}" stroke-width="1.6" opacity="0.45"/>
+              <polygon points="0,0 64,0 0,54" fill="${c}" opacity="0.2"/>
+            </svg>
+          `;
+        } else if (st === "romance") {
+          cornerSvg = `
+            <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
+              <circle cx="372" cy="24" r="56" fill="${c}" opacity="0.18"/>
+              <path d="M348 46 C348 35, 363 35, 363 46 C363 35, 378 35, 378 46 C378 58, 363 67, 363 67 C363 67, 348 58, 348 46 Z" fill="${c}" opacity="0.55"/>
+              <circle cx="24" cy="156" r="44" fill="none" stroke="${c}" stroke-width="2" opacity="0.42"/>
+            </svg>
+          `;
+        } else if (st === "drama") {
+          cornerSvg = `
+            <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
+              <path d="M400 0 L315 0 Q365 45 400 110 Z" fill="${c}" opacity="0.22"/>
+              <path d="M0 180 L75 180 Q32 145 0 95 Z" fill="${c}" opacity="0.2"/>
+              <rect x="336" y="14" width="46" height="28" rx="6" fill="none" stroke="${c}" stroke-width="1.8" opacity="0.48"/>
+            </svg>
+          `;
+        } else if (st === "star") {
+          cornerSvg = `
+            <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
+              <circle cx="365" cy="28" r="52" fill="${c}" opacity="0.18"/>
+              <polygon points="356,22 362,36 377,38 366,48 369,63 356,55 343,63 346,48 335,38 350,36" fill="${c}" opacity="0.56"/>
+              <circle cx="30" cy="152" r="10" fill="none" stroke="${c}" stroke-width="2" opacity="0.48"/>
+              <line x1="40" y1="152" x2="40" y2="124" stroke="${c}" stroke-width="2" opacity="0.48"/>
+            </svg>
+          `;
+        } else {
+          cornerSvg = `
+            <svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none">
+              <path d="M400 0 L300 0 C350 32 375 68 400 120 Z" fill="${c}" opacity="0.16"/>
+              <circle cx="368" cy="26" r="32" fill="none" stroke="${c}" stroke-width="1.6" opacity="0.42"/>
+            </svg>
+          `;
+        }
+
+        el.innerHTML = cornerSvg;
+      });
+    }
+
+    function applyCopy() {
+      const pack = COPY_PACK[state.copy] || COPY_PACK.std;
+      $("topBadge").textContent = pack.badge;
+      $("sugBadge").textContent = pack.sugBadge;
+      $("tapHint").textContent = pack.tapHint;
+      $("btnNav").textContent = pack.navBtn;
+      $("lblMyJobs").textContent = pack.myJobs;
+      $("lblHitZone").textContent = pack.hitZone;
+      $("ratioFoot").textContent = pack.ratioFoot;
+    }
+
+    function syncActiveButtons() {
+      document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("active", b.dataset.preset === state.preset));
+      document.querySelectorAll("[data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === state.theme));
+      document.querySelectorAll("[data-art]").forEach(b => b.classList.toggle("active", b.dataset.art === state.art));
+      document.querySelectorAll("[data-frame]").forEach(b => b.classList.toggle("active", b.dataset.frame === state.frame));
+      document.querySelectorAll("[data-font]").forEach(b => b.classList.toggle("active", b.dataset.font === state.font));
+      document.querySelectorAll("[data-copy]").forEach(b => b.classList.toggle("active", b.dataset.copy === state.copy));
+      document.querySelectorAll("[data-sound]").forEach(b => b.classList.toggle("active", b.dataset.sound === state.sound));
+
+      $("btnEyeComfort").classList.toggle("active", state.eye);
+      $("eyeStatusTxt").textContent = state.eye ? "เปิดอยู่" : "ปิดอยู่";
+    }
+
+    function applyAllState(save = true) {
+      document.body.dataset.theme = state.theme;
+      document.body.dataset.font = state.font;
+      document.body.dataset.frame = state.frame;
+      document.body.classList.toggle("eye-comfort", !!state.eye);
+
+      updateArtwork();
+      updateEdgeDecorations();
+      applyCopy();
+      syncActiveButtons();
+
+      if (save) {
+        localStorage.setItem("W_PRESET", state.preset);
+        localStorage.setItem("W_THEME", state.theme);
+        localStorage.setItem("W_ART", state.art);
+        localStorage.setItem("W_EDGE", state.edgeStyle);
+        localStorage.setItem("W_FRAME", state.frame);
+        localStorage.setItem("W_FONT", state.font);
+        localStorage.setItem("W_COPY", state.copy);
+        localStorage.setItem("W_SOUND", state.sound);
+        localStorage.setItem("W_EYE", state.eye ? "1" : "0");
+      }
+    }
+
+    function applyPreset(presetKey) {
+      const p = PRESETS[presetKey];
+      if (!p) return;
+      state.preset = presetKey;
+      Object.assign(state, p);
+      applyAllState(true);
+    }
+
+    function distKm(aLat, aLon, bLat, bLon) {
+      const R = 6371, r = d => d * Math.PI / 180;
+      const dLa = r(bLat - aLat), dLo = r(bLon - aLon);
+      const x = Math.sin(dLa / 2) ** 2 + Math.cos(r(aLat)) * Math.cos(r(bLat)) * Math.sin(dLo / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
+    function fmtMMSS(ms) {
+      if (!ms || ms < 0) return "00:00";
+      const s = Math.floor(ms / 1000);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const p = n => String(n).padStart(2, "0");
+      return h > 0 ? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`;
+    }
+
+    function updateClocks(nowMs) {
+      const d = new Date(nowMs);
+      const bkkStr = d.toLocaleTimeString("th-TH", {
+        timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      });
+      const pack = COPY_PACK[state.copy] || COPY_PACK.std;
+      $("topClock").textContent = bkkStr;
+      $("digClock").textContent = bkkStr;
+      $("digDate").textContent = d.toLocaleDateString("th-TH", {
+        timeZone: "Asia/Bangkok", weekday: "short", day: "numeric", month: "short", year: "numeric"
+      }) + " · " + pack.clockSub;
+
+      const parts = bkkStr.split(":").map(Number);
+      const hh = (parts[0] || 0) % 12;
+      const mm = parts[1] || 0;
+      const ss = parts[2] || 0;
+      $("hHand").style.transform = `rotate(${hh * 30 + mm * 0.5}deg)`;
+      $("mHand").style.transform = `rotate(${mm * 6 + ss * 0.1}deg)`;
+      $("sHand").style.transform = `rotate(${ss * 6}deg)`;
+
+      const curHourStr = String(parts[0] || 0).padStart(2, "0") + ".00";
+      $("nowSlotPill").textContent = `● ช่วงนี้ ${curHourStr}`;
+    }
+
+    function computeStats(allObj, nowMs) {
+      const zoneJobs = {};
+      const zoneFree = {};
+      Object.keys(ZONES).forEach(k => { zoneJobs[k] = 0; zoneFree[k] = 0; });
+
+      const hourTotals = {};
+      let grandTotalJobs = 0;
+      let latestHit = null;
+
+      for (const id in allObj) {
+        const drv = allObj[id];
+        if (!drv || typeof drv !== "object") continue;
+
+        if (drv.jz && typeof drv.jz === "object") {
+          for (const zk in drv.jz) {
+            if (zoneJobs[zk] !== undefined) {
+              zoneJobs[zk] += Number(drv.jz[zk] || 0);
+            }
+          }
+        }
+
+        if (drv.hz && typeof drv.hz === "object") {
+          for (const hk in drv.hz) {
+            const zMap = drv.hz[hk];
+            if (!zMap || typeof zMap !== "object") continue;
+            let hSum = 0;
+            for (const zk in zMap) hSum += Number(zMap[zk] || 0);
+            if (hSum > 0) {
+              const normH = String(hk).padStart(2, "0");
+              hourTotals[normH] = (hourTotals[normH] || 0) + hSum;
+              grandTotalJobs += hSum;
+            }
+          }
+        }
+
+        if (grandTotalJobs === 0 && typeof drv.jobs === "number") {
+          grandTotalJobs += Number(drv.jobs || 0);
+        }
+
+        const isOnline = (nowMs - Number(drv.ts || 0)) < 10 * 60 * 1000;
+        if (isOnline && drv.status !== "busy" && drv.activeZoneKey && zoneFree[drv.activeZoneKey] !== undefined) {
+          zoneFree[drv.activeZoneKey]++;
+        }
+
+        if (typeof drv.lastJobTs === "number") {
+          let hitZ = drv.activeZoneKey || null;
+          if (drv.zoneLatestSeq && typeof drv.zoneLatestSeq === "object") {
+            let bestTs = -1;
+            for (const sk in drv.zoneLatestSeq) {
+              const sq = drv.zoneLatestSeq[sk];
+              if (sq && Number(sq.atTs || 0) >= bestTs) {
+                bestTs = Number(sq.atTs || 0);
+                hitZ = sq.toZone || sk;
+              }
+            }
+          }
+          if (hitZ && (!latestHit || drv.lastJobTs > latestHit.ts)) {
+            latestHit = { zoneKey: hitZ, ts: drv.lastJobTs };
+          }
+        }
+      }
+
+      const ranked = Object.keys(ZONES)
+        .map(k => ({ k, name: ZONES[k].name, jobs: zoneJobs[k], free: zoneFree[k], lat: ZONES[k].lat, lon: ZONES[k].lon }))
+        .sort((a, b) => b.jobs - a.jobs);
+
+      const sortedHours = Object.keys(hourTotals)
+        .map(h => ({ label: `${h}.00`, count: hourTotals[h] }))
+        .sort((a, b) => b.count - a.count);
+
+      return { ranked, latestHit, sortedHours, grandTotalJobs };
+    }
+
+    function renderRatio(sortedHours, totalJobs) {
+      $("ratioTitle").textContent = `สัดส่วนงานตามช่วงเวลา (รวม ${totalJobs} งาน)`;
+
+      if (!totalJobs || sortedHours.length === 0) {
+        $("stackedBar").innerHTML = `<div class="bar-seg other-seg" style="width:100%;">รอข้อมูลยอดงานรายชั่วโมง</div>`;
+        $("legendWrap").innerHTML = `<span class="leg-chip">ยังไม่มีข้อมูลช่วงเวลาวันนี้</span>`;
+        return;
+      }
+
+      const top5 = sortedHours.slice(0, 5);
+      const top5Sum = top5.reduce((acc, x) => acc + x.count, 0);
+      const otherCount = Math.max(0, totalJobs - top5Sum);
+
+      const segments = top5.map((item, idx) => {
+        const pct = Math.max(1, Math.round((item.count / totalJobs) * 100));
+        return { label: item.label, pct, isOther: false, colorVar: `var(--g${idx + 1})` };
+      });
+
+      if (otherCount > 0 || segments.length === 0) {
+        const otherPct = Math.max(1, 100 - segments.reduce((a, b) => a + b.pct, 0));
+        segments.push({ label: "อื่นๆ", pct: otherPct, isOther: true, colorVar: "var(--g6)" });
+      }
+
+      $("stackedBar").innerHTML = segments.map(seg => {
+        const txt = seg.isOther ? `อื่นๆ ${seg.pct}%` : (seg.pct >= 7 ? `${seg.pct}%` : "");
+        return `<div class="bar-seg ${seg.isOther ? "other-seg" : ""}" style="width:${seg.pct}%;background:${seg.colorVar};">${txt}</div>`;
+      }).join("");
+
+      $("legendWrap").innerHTML = segments.map(seg => `
+        <span class="leg-chip">
+          <span class="leg-dot" style="background:${seg.colorVar};"></span>
+          <span>${seg.label} ${seg.pct}%</span>
+        </span>
+      `).join("");
+    }
+
+    function render() {
+      const now = Date.now();
+      updateClocks(now);
+      $("devTxt").textContent = devId;
+      $("devInput").value = devId;
+
+      const { ranked, latestHit, sortedHours, grandTotalJobs } = computeStats(driversMap, now);
+
+      const r1 = ranked[0] || { name: "-", jobs: 0 };
+      const r2 = ranked[1] || { name: "-", jobs: 0 };
+      const r3 = ranked[2] || { name: "-", jobs: 0 };
+      const withJobs = ranked.filter(x => x.jobs > 0);
+      const rLow = (withJobs.length > 0 ? withJobs[withJobs.length - 1] : ranked[ranked.length - 1]) || { name: "-", jobs: 0 };
+
+      $("r1Num").textContent = String(r1.jobs);
+      $("r1Zone").textContent = r1.name;
+      $("r2Num").textContent = String(r2.jobs);
+      $("r2Zone").textContent = r2.name;
+      $("r3Num").textContent = String(r3.jobs);
+      $("r3Zone").textContent = r3.name;
+      $("rLowNum").textContent = String(rLow.jobs);
+      $("rLowZone").textContent = rLow.name;
+
+      const hero = $("hero");
+      const busy = !!(me && me.status === "busy");
+      hero.classList.toggle("is-busy", busy);
+
+      let freeMins = 0;
+      if (!me) {
+        $("statusTxt").textContent = "รอข้อมูล";
+        $("curZonePill").textContent = "รอพิกัด";
+        $("sinceLbl").textContent = "ระยะเวลา";
+        $("sinceVal").textContent = "00:00";
+        $("myJobs").textContent = "0";
+      } else {
+        $("statusTxt").textContent = busy ? "รับงานอยู่" : "ว่าง";
+        const zInfo = ZONES[me.activeZoneKey];
+        $("curZonePill").textContent = zInfo ? zInfo.name : "นอกโซน";
+        const since = Number(me.statusSinceTs || me.ts || now);
+        const elapsed = Math.max(0, now - since);
+        $("sinceLbl").textContent = busy ? "รับงานมาแล้ว" : "ว่างมาแล้ว";
+        $("sinceVal").textContent = fmtMMSS(elapsed);
+        if (!busy) freeMins = Math.floor(elapsed / 60000);
+        $("myJobs").textContent = String(me.jobs || 0);
+      }
+      $("myJobsMin").textContent = busy ? "กำลังวิ่งส่งงาน" : `ว่าง ${freeMins} นาที`;
+
+      const baseLat = (me && typeof me.lat === "number") ? me.lat : 9.7185;
+      const baseLon = (me && typeof me.lon === "number") ? me.lon : 99.9845;
+      const candidates = ranked.filter(z => z.k !== (me && me.activeZoneKey));
+      const pick = candidates.find(z => z.free <= 2 && z.jobs > 0) || candidates[0] || r1;
+
+      if (pick) {
+        const dKm = distKm(baseLat, baseLon, pick.lat, pick.lon).toFixed(1);
+        $("sugTitle").textContent = `ไปโซน${pick.name} (~${dKm} กม.)`;
+        $("sugMeta").textContent = `ว่าง ${freeMins} นาที · โซนนี้เข้า ${pick.jobs} งาน (ว่าง ${pick.free}) · ห่าง ~${dKm} กม.`;
+        targetNavUrl = `https://www.google.com/maps/dir/?api=1&destination=${pick.lat},${pick.lon}&travelmode=driving`;
+      }
+
+      renderRatio(sortedHours, grandTotalJobs);
+
+      if (latestHit && ZONES[latestHit.zoneKey]) {
+        $("hitZone").textContent = ZONES[latestHit.zoneKey].name;
+        $("hitAgo").textContent = `${fmtMMSS(now - latestHit.ts)} ที่แล้ว`;
+      } else {
+        $("hitZone").textContent = "-";
+        $("hitAgo").textContent = "ยังไม่มีข้อมูล";
+      }
+
+      applyCopy();
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch(`${DB_URL}/drivers.json`, { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const json = await res.json();
+        driversMap = json || {};
+        me = driversMap[devId] || null;
+        $("dot").classList.remove("off");
+      } catch (e) {
+        $("dot").classList.add("off");
+      }
+      render();
+    }
+
+    function toggleClockPanel() {
+      playClick("toggle");
+      $("clockPanel").classList.toggle("open");
+    }
+
+    $("suggestCard").addEventListener("click", toggleClockPanel);
+    $("ratioCard").addEventListener("click", toggleClockPanel);
+
+    $("btnNav").addEventListener("click", ev => {
+      ev.stopPropagation();
+      playClick("nav");
+      window.open(targetNavUrl, "_blank", "noopener,noreferrer");
+    });
+
+    $("btnSettings").addEventListener("click", () => {
+      playClick("tap");
+      $("settings").classList.toggle("open");
+    });
+
+    $("btnEyeComfort").addEventListener("click", () => {
+      state.eye = !state.eye;
+      state.preset = "custom";
+      applyAllState(true);
+      playClick("toggle");
+    });
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyPreset(btn.dataset.preset);
+        playClick("nav");
+      });
+    });
+
+    document.querySelectorAll("[data-theme]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.theme = btn.dataset.theme;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-art]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.art = btn.dataset.art;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-frame]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.frame = btn.dataset.frame;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-font]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.font = btn.dataset.font;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-copy]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.copy = btn.dataset.copy;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-sound]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.sound = btn.dataset.sound;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    $("btnSaveDev").addEventListener("click", () => {
+      playClick("toggle");
+      const v = $("devInput").value.trim();
+      if (!v) return;
+      devId = v;
+      localStorage.setItem("DRV_WIDGET_ID", devId);
+      const u = new URL(location.href);
+      u.searchParams.set("id", devId);
+      history.replaceState({}, "", u.toString());
+      poll();
+    });
+
+    applyAllState(false);
+    setInterval(render, 1000);
+    poll();
+    setInterval(poll, 4000);
+  </script>
+</body>
+</html>
