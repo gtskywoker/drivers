@@ -3,27 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>วิดเจ็ตนำทาง & สถานะ</title>
+  <title>PRO NAV WIDGET · สถานะ & นำทาง</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+Thai:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #111827;
-      --card: #1f2937;
-      --card-2: #161e2e;
+      --bg: #090d16;
+      --panel: rgba(17, 24, 39, 0.88);
+      --panel-2: rgba(10, 15, 26, 0.78);
       --line: rgba(255, 255, 255, 0.12);
-      --text: #f9fafb;
-      --muted: #9ca3af;
+      --text: #f8fafc;
+      --muted: #94a3b8;
 
       --free: #10b981;
-      --free-bg: rgba(16, 185, 129, 0.18);
+      --free-glow: rgba(16, 185, 129, 0.28);
 
-      --busy: #f59e0b;
-      --busy-bg: rgba(245, 158, 11, 0.20);
+      --busy: #f97316;
+      --busy-glow: rgba(249, 115, 22, 0.30);
 
-      --route: #38bdf8;
-      --hot: #fb7185;
+      --nav: #38bdf8;
+      --nav-glow: rgba(56, 189, 248, 0.25);
+
+      --hot: #f43f5e;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -32,45 +34,76 @@
       margin: 0;
       min-height: 100dvh;
       font-family: 'Noto Sans Thai', system-ui, sans-serif;
-      background: var(--bg);
       color: var(--text);
-      padding: 12px;
+      background:
+        radial-gradient(ellipse at 50% -10%, var(--free-glow), transparent 55%),
+        linear-gradient(180deg, #0b101d 0%, var(--bg) 100%);
+      padding: 12px 12px 28px;
+      transition: background 0.4s ease;
     }
 
-    .num { font-variant-numeric: tabular-nums; }
+    body.mode-busy {
+      background:
+        radial-gradient(ellipse at 50% -10%, var(--busy-glow), transparent 55%),
+        linear-gradient(180deg, #160e0a 0%, var(--bg) 100%);
+    }
 
-    .screen {
-      max-width: 440px;
+    .mono {
+      font-family: 'Chakra Petch', 'Noto Sans Thai', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell {
+      max-width: 430px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    /* แถบบนบางๆ */
-    .top {
+    /* Top Header */
+    .head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
       padding: 8px 12px;
-      border-radius: 14px;
-      background: var(--card);
+      border-radius: 16px;
+      background: var(--panel);
       border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+
+    .dev-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 13px;
+      font-weight: 800;
+    }
+
+    .sig {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--free);
+      box-shadow: 0 0 10px var(--free);
+    }
+    .sig.off {
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+    }
+
+    .time-pill {
+      font-size: 15px;
       font-weight: 700;
+      color: #e2e8f0;
+      letter-spacing: 0.4px;
     }
 
-    .clock-now {
-      font-size: 16px;
-      font-weight: 900;
-      color: #e5e7eb;
-    }
-
-    .mini-btn {
-      background: var(--card-2);
-      color: var(--text);
+    .gear-btn {
+      background: rgba(255,255,255,0.07);
       border: 1px solid var(--line);
+      color: #e2e8f0;
       border-radius: 10px;
       padding: 5px 10px;
       font-family: inherit;
@@ -79,187 +112,307 @@
       cursor: pointer;
     }
 
-    /* การ์ดสถานะหลัก */
+    /* Hero Status Card */
     .hero {
-      border-radius: 22px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
       padding: 16px;
-      background: var(--card);
-      border: 2px solid var(--free);
-    }
-    .hero.free {
-      background: linear-gradient(160deg, var(--free-bg), var(--card) 60%);
-      border-color: var(--free);
+      background: var(--panel);
+      border: 1.5px solid rgba(16, 185, 129, 0.55);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(14px);
     }
     .hero.busy {
-      background: linear-gradient(160deg, var(--busy-bg), var(--card) 60%);
-      border-color: var(--busy);
+      border-color: rgba(249, 115, 22, 0.65);
     }
 
-    .hero-state {
-      font-size: 38px;
-      font-weight: 900;
-      line-height: 1.05;
-    }
-    .hero.free .hero-state { color: #34d399; }
-    .hero.busy .hero-state { color: #fbbf24; }
-
-    .hero-time {
-      margin-top: 6px;
-      font-size: 15px;
-      font-weight: 800;
-      color: #e5e7eb;
-    }
-
-    .zone-strip {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: var(--card-2);
-      border: 1px solid var(--line);
+    .hero-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
-    .zone-strip .k { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .zone-strip .v { font-size: 18px; font-weight: 900; color: #fff; }
 
-    /* กล่องนำทาง / กำลังไปไหน */
-    .nav-card {
-      border-radius: 18px;
-      padding: 13px 15px;
-      background: var(--card);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+    .badge-pro {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+    }
+
+    .zone-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 900;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(56, 189, 248, 0.22));
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #ecfdf5;
+    }
+    .hero.busy .zone-pill {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.28), rgba(245, 158, 11, 0.22));
+      border-color: rgba(251, 146, 60, 0.5);
+    }
+
+    .hero-grid {
+      margin-top: 10px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-word {
+      font-size: 40px;
+      font-weight: 900;
+      line-height: 1;
+      color: #34d399;
+      text-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+    .hero.busy .status-word {
+      color: #fb923c;
+      text-shadow: 0 0 24px rgba(249, 115, 22, 0.35);
+    }
+
+    .elapsed-box {
+      text-align: right;
+    }
+    .elapsed-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .elapsed-num {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #fff;
+    }
+
+    /* Compass / Heading Navigator */
+    .compass-card {
+      border-radius: 22px;
+      padding: 13px 14px;
+      background: var(--panel);
+      border: 1px solid rgba(56, 189, 248, 0.32);
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
+      backdrop-filter: blur(14px);
     }
-    .arrow-box {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.45);
+
+    .dial {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(15, 23, 42, 0.95) 72%);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 18px var(--nav-glow);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
-      font-weight: 900;
-      color: var(--route);
       flex-shrink: 0;
     }
-    .nav-title { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .nav-dest { font-size: 18px; font-weight: 900; color: #7dd3fc; margin-top: 1px; }
-    .nav-sub { font-size: 12px; color: #d1d5db; margin-top: 2px; }
 
-    /* แถวล่าง 2 ช่อง: ยอดงานวันนี้ + งานเข้าโซนไหนล่าสุด */
-    .bottom-2 {
+    .needle {
+      font-size: 26px;
+      line-height: 1;
+      color: #38bdf8;
+      transform-origin: center;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+    }
+
+    .nav-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .nav-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      color: #7dd3fc;
+      letter-spacing: 0.4px;
+    }
+    .nav-main {
+      font-size: 18px;
+      font-weight: 900;
+      color: #f8fafc;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-detail {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Bottom Telemetry Row */
+    .telem {
       display: grid;
       grid-template-columns: 0.85fr 1.15fr;
       gap: 10px;
     }
-    .tile {
-      border-radius: 18px;
-      padding: 13px 14px;
-      background: var(--card);
-      border: 1px solid var(--line);
-    }
-    .tile .lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .tile .num-big { font-size: 32px; font-weight: 900; line-height: 1.1; margin-top: 4px; color: #34d399; }
-    .tile .feed-zone { font-size: 18px; font-weight: 900; margin-top: 5px; color: #fda4af; }
-    .tile .sub { font-size: 12px; color: #d1d5db; margin-top: 3px; }
 
-    /* ตั้งค่า */
-    .cfg {
+    .stat-box {
+      border-radius: 20px;
+      padding: 13px 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .stat-jobs {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.1;
+      margin-top: 4px;
+      color: #34d399;
+    }
+
+    .stat-zone-hit {
+      font-size: 18px;
+      font-weight: 900;
+      margin-top: 6px;
+      color: #fda4af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-top: 3px;
+    }
+
+    /* Drawer */
+    .drawer {
       display: none;
       flex-direction: column;
       gap: 8px;
       padding: 12px;
-      border-radius: 16px;
-      background: var(--card);
+      border-radius: 18px;
+      background: var(--panel);
       border: 1px solid var(--line);
     }
-    .cfg.open { display: flex; }
-    .cfg input {
+    .drawer.open { display: flex; }
+
+    .drawer input {
       flex: 1;
-      background: var(--card-2);
+      background: var(--panel-2);
       border: 1px solid var(--line);
-      color: var(--text);
+      color: #fff;
       border-radius: 10px;
       padding: 8px 10px;
       font-family: inherit;
       font-size: 13px;
     }
-    .sim-grid {
+
+    .sim-4 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
     }
-    .mini-btn.active {
-      border-color: var(--route);
+
+    .btn-opt {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 9px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-opt.active {
+      border-color: var(--nav);
       background: rgba(56, 189, 248, 0.2);
+      color: #fff;
     }
   </style>
 </head>
 <body>
-  <div class="screen">
-    <!-- แถบบน: เครื่อง + เวลาปัจจุบัน -->
-    <div class="top">
-      <div>
-        <span id="devLabel">เครื่อง: -</span>
-        <span id="netTxt" style="color:var(--muted);font-size:11px;margin-left:4px;">●</span>
+  <div class="shell">
+    <!-- Header -->
+    <header class="head">
+      <div class="dev-wrap">
+        <span id="sigDot" class="sig"></span>
+        <span id="devName">DRV-01</span>
       </div>
-      <div id="clockNow" class="clock-now num">--:--:--</div>
-      <button id="btnCfg" class="mini-btn" type="button">ตั้งค่า</button>
-    </div>
+      <div id="clockNow" class="time-pill mono">--:--:--</div>
+      <button id="btnGear" class="gear-btn" type="button">ตั้งค่า</button>
+    </header>
 
-    <!-- สถานะหลัก + โซนปัจจุบัน -->
-    <section id="hero" class="hero free">
-      <div id="heroState" class="hero-state">ว่าง</div>
-      <div id="heroTime" class="hero-time num">สถานะนี้มาแล้ว 00:00</div>
-
-      <div class="zone-strip">
-        <span class="k">โซนตอนนี้</span>
-        <span id="curZone" class="v">-</span>
+    <!-- Hero Status & Zone -->
+    <section id="hero" class="hero">
+      <div class="hero-top">
+        <span class="badge-pro">LIVE STATUS</span>
+        <span id="curZone" class="zone-pill">ท้องศาลา</span>
       </div>
-    </section>
-
-    <!-- กำลังไปไหน / ทิศทาง GPS -->
-    <section class="nav-card">
-      <div id="arrowBox" class="arrow-box">➤</div>
-      <div>
-        <div class="nav-title">กำลังไปไหน / ทิศทาง</div>
-        <div id="navDest" class="nav-dest">รอพิกัดเคลื่อนที่</div>
-        <div id="navSub" class="nav-sub">-</div>
+      <div class="hero-grid">
+        <div id="statusWord" class="status-word">ว่าง</div>
+        <div class="elapsed-box">
+          <div id="elapsedLbl" class="elapsed-lbl">ว่างมาแล้ว</div>
+          <div id="elapsedNum" class="elapsed-num mono">00:00</div>
+        </div>
       </div>
     </section>
 
-    <!-- ยอดงานวันนี้ + งานเข้าโซนไหนล่าสุด -->
-    <div class="bottom-2">
-      <div class="tile">
-        <div class="lbl">ยอดงานวันนี้</div>
-        <div id="myJobs" class="num-big num">0</div>
-        <div class="sub">นับสำเร็จแล้ว</div>
+    <!-- Compass Heading Navigator -->
+    <section class="compass-card">
+      <div class="dial">
+        <span id="needle" class="needle">➤</span>
+      </div>
+      <div class="nav-meta">
+        <div class="nav-kicker">HEADING / กำลังไปไหน</div>
+        <div id="navMain" class="nav-main">รอพิกัดเคลื่อนที่</div>
+        <div id="navDetail" class="nav-detail">ระบบนำทางทิศทางอัตโนมัติ</div>
+      </div>
+    </section>
+
+    <!-- Jobs & Latest Zone Hit -->
+    <section class="telem">
+      <div class="stat-box">
+        <div class="stat-lbl">งานวันนี้</div>
+        <div id="jobsNum" class="stat-jobs mono">0</div>
+        <div class="stat-sub">นับแล้ว</div>
       </div>
 
-      <div class="tile">
-        <div class="lbl">งานเข้าโซนไหนล่าสุด</div>
-        <div id="latestHitZone" class="feed-zone">-</div>
-        <div id="latestHitAgo" class="sub num">-</div>
+      <div class="stat-box">
+        <div class="stat-lbl">งานเข้าโซนไหนล่าสุด</div>
+        <div id="hitZone" class="stat-zone-hit">-</div>
+        <div id="hitAgo" class="stat-sub mono">-</div>
       </div>
-    </div>
+    </section>
 
-    <!-- ตั้งค่า / ทดสอบ -->
-    <section id="cfg" class="cfg">
+    <!-- Settings & Sim -->
+    <section id="drawer" class="drawer">
       <div style="display:flex;gap:6px;">
         <input id="devInput" type="text" placeholder="รหัสเครื่อง เช่น DRV-01" />
-        <button id="saveDev" class="mini-btn" type="button">บันทึก</button>
+        <button id="saveDev" class="btn-opt" type="button">บันทึก</button>
       </div>
-      <div class="sim-grid">
-        <button class="mini-btn" data-sim="free" type="button">จำลอง: ว่าง</button>
-        <button class="mini-btn" data-sim="busy" type="button">จำลอง: รับงานอยู่</button>
-        <button class="mini-btn" data-sim="move" type="button">จำลอง: ขี่มุ่งหน้าไปโซนอื่น</button>
-        <button class="mini-btn active" data-sim="live" type="button">ข้อมูลจริง</button>
+      <div class="sim-4">
+        <button class="btn-opt" data-sim="free" type="button">จำลอง: ว่าง</button>
+        <button class="btn-opt" data-sim="busy" type="button">จำลอง: รับงานอยู่</button>
+        <button class="btn-opt" data-sim="move" type="button">จำลอง: มุ่งหน้าโซนอื่น</button>
+        <button class="btn-opt active" data-sim="live" type="button">ข้อมูลจริง</button>
       </div>
     </section>
   </div>
@@ -281,7 +434,6 @@
       z10: "สมัยคงคา"
     };
 
-    // จุดกึ่งกลางโซนสำหรับทำนายทิศทางที่กำลังมุ่งหน้าไป
     const ZONE_CENTERS = {
       z0: [9.7115, 99.9895],
       z1: [9.7445, 99.9725],
@@ -299,16 +451,12 @@
     const qs = new URLSearchParams(location.search);
     let devId = (qs.get("id") || qs.get("device") || localStorage.getItem("DRV_WIDGET_ID") || "DRV-01").trim();
     let me = null;
-    let prevPos = null; // { lat, lon, ts }
+    let prevPos = null;
     let allDrivers = null;
     let sim = null;
 
     const $ = id => document.getElementById(id);
-
-    function zName(k) {
-      if (!k) return "นอกโซน";
-      return ZONES[k] || k;
-    }
+    const zName = k => (!k ? "นอกโซน" : (ZONES[k] || k));
 
     function fmtAgo(ms) {
       if (!ms || ms < 0) return "00:00";
@@ -340,36 +488,28 @@
       return dirs[Math.round(deg / 45) % 8];
     }
 
-    function detectHeading(d) {
+    function computeNav(d) {
       if (!d || typeof d.lat !== "number" || typeof d.lon !== "number") {
-        return { arrow: "•", dest: "รอพิกัด GPS", sub: "ยังไม่มีพิกัดล่าสุด" };
+        return { deg: 0, main: "รอพิกัด GPS", detail: "ยังไม่มีพิกัดล่าสุด" };
       }
-
       if (sim === "move") {
-        return { arrow: "↗", dest: "มุ่งหน้าไปโซน มะเดื่อหวาน", sub: "กำลังเคลื่อนที่ตามเส้นทาง" };
+        return { deg: 42, main: "มุ่งหน้าไปโซน มะเดื่อหวาน", detail: "กำลังเคลื่อนที่ · ~28 กม./ชม." };
       }
-
       if (d.freeze) {
-        return { arrow: "⏸", dest: `หยุดชั่วคราว (${d.freeze})`, sub: "ระบบฟรีซการตัดว่างไว้ชั่วคราว" };
+        return { deg: 0, main: `หยุดชั่วคราว · ${d.freeze}`, detail: "ฟรีซการตัดว่างชั่วขณะ" };
       }
-
-      if (!prevPos || prevPos.lat === d.lat && prevPos.lon === d.lon) {
-        return { arrow: "●", dest: d.status === "busy" ? "กำลังส่งงาน/จอด" : "จอดรออยู่กับที่", sub: `โซน ${zName(d.activeZoneKey)}` };
+      if (!prevPos || (prevPos.lat === d.lat && prevPos.lon === d.lon)) {
+        return { deg: 0, main: d.status === "busy" ? "กำลังวิ่งส่งงาน" : "จอดรอในพื้นที่", detail: `โซน ${zName(d.activeZoneKey)}` };
       }
-
       const moved = distM(prevPos.lat, prevPos.lon, d.lat, d.lon);
+      if (moved < 12) {
+        return { deg: 0, main: "ชะลอหรือจอดใกล้จุดเดิม", detail: `ขยับ ${Math.round(moved)} ม.` };
+      }
+      const brg = bearingDeg(prevPos.lat, prevPos.lon, d.lat, d.lon);
       const dtSec = Math.max(1, (Number(d.ts || Date.now()) - prevPos.ts) / 1000);
       const speedKmh = Math.round((moved / dtSec) * 3.6);
 
-      if (moved < 12) {
-        return { arrow: "●", dest: "ชะลอหรือจอดใกล้จุดเดิม", sub: `ขยับ ${Math.round(moved)} ม.` };
-      }
-
-      const brg = bearingDeg(prevPos.lat, prevPos.lon, d.lat, d.lon);
-      const dirTxt = compassName(brg);
-
-      // หาโซนที่อยู่ตามแนวทิศทางที่กำลังไป
-      let bestZone = null;
+      let targetZone = null;
       let bestScore = Infinity;
       for (const k in ZONE_CENTERS) {
         const [zLa, zLo] = ZONE_CENTERS[k];
@@ -378,31 +518,29 @@
         const diff = Math.abs(((brg - zBrg + 540) % 360) - 180);
         if (diff < 45 && dZone < bestScore) {
           bestScore = dZone;
-          bestZone = zName(k);
+          targetZone = zName(k);
         }
       }
-
       return {
-        arrow: "➤",
-        dest: bestZone ? `มุ่งหน้าไปโซน ${bestZone}` : `วิ่งไปทาง${dirTxt}`,
-        sub: speedKmh > 0 ? `ความเร็วประมาณ ${speedKmh} กม./ชม.` : `ทิศ${dirTxt}`
+        deg: Math.round(brg - 90),
+        main: targetZone ? `มุ่งหน้าไปโซน ${targetZone}` : `วิ่งไปทาง${compassName(brg)}`,
+        detail: speedKmh > 0 ? `ความเร็ว ~${speedKmh} กม./ชม.` : `ทิศ${compassName(brg)}`
       };
     }
 
-    function findLatestZoneHit(driversObj) {
+    function latestZoneHit(driversObj) {
       if (!driversObj || typeof driversObj !== "object") return null;
       let latest = null;
       for (const id in driversObj) {
         const drv = driversObj[id];
         if (!drv || typeof drv.lastJobTs !== "number") continue;
-        // หาโซนจาก zoneLatestSeq ล่าสุดก่อน ถ้าไม่มีใช้ activeZoneKey
         let zk = drv.activeZoneKey || null;
         if (drv.zoneLatestSeq && typeof drv.zoneLatestSeq === "object") {
-          let bestSeqTs = -1;
+          let bestTs = -1;
           for (const sKey in drv.zoneLatestSeq) {
             const seq = drv.zoneLatestSeq[sKey];
-            if (seq && Number(seq.atTs || 0) >= bestSeqTs) {
-              bestSeqTs = Number(seq.atTs || 0);
+            if (seq && Number(seq.atTs || 0) >= bestTs) {
+              bestTs = Number(seq.atTs || 0);
               zk = seq.toZone || sKey;
             }
           }
@@ -420,39 +558,40 @@
       $("clockNow").textContent = new Date(now).toLocaleTimeString("th-TH", {
         timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
       });
-
-      $("devLabel").textContent = `เครื่อง: ${devId}`;
+      $("devName").textContent = devId;
       $("devInput").value = devId;
 
-      const hero = $("hero");
+      const busy = !!(me && me.status === "busy");
+      document.body.classList.toggle("mode-busy", busy);
+      $("hero").classList.toggle("busy", busy);
+
       if (!me) {
-        hero.className = "hero free";
-        $("heroState").textContent = "รอข้อมูล";
-        $("heroTime").textContent = `ยังไม่พบข้อมูลของ ${devId}`;
+        $("statusWord").textContent = "รอข้อมูล";
+        $("elapsedLbl").textContent = "ระยะเวลา";
+        $("elapsedNum").textContent = "00:00";
         $("curZone").textContent = "-";
-        $("myJobs").textContent = "0";
+        $("jobsNum").textContent = "0";
       } else {
-        const busy = me.status === "busy";
-        hero.className = `hero ${busy ? "busy" : "free"}`;
-        $("heroState").textContent = busy ? "รับงานอยู่" : "ว่าง";
+        $("statusWord").textContent = busy ? "รับงานอยู่" : "ว่าง";
+        $("elapsedLbl").textContent = busy ? "รับงานมาแล้ว" : "ว่างมาแล้ว";
         const since = Number(me.statusSinceTs || me.ts || now);
-        $("heroTime").textContent = `${busy ? "รับงานมาแล้ว" : "ว่างมาแล้ว"} ${fmtAgo(now - since)}`;
+        $("elapsedNum").textContent = fmtAgo(now - since);
         $("curZone").textContent = zName(me.activeZoneKey);
-        $("myJobs").textContent = String(me.jobs || 0);
+        $("jobsNum").textContent = String(me.jobs || 0);
       }
 
-      const nav = detectHeading(me);
-      $("arrowBox").textContent = nav.arrow;
-      $("navDest").textContent = nav.dest;
-      $("navSub").textContent = nav.sub;
+      const nav = computeNav(me);
+      $("needle").style.transform = `rotate(${nav.deg}deg)`;
+      $("navMain").textContent = nav.main;
+      $("navDetail").textContent = nav.detail;
 
-      const hit = findLatestZoneHit(allDrivers);
+      const hit = latestZoneHit(allDrivers);
       if (hit) {
-        $("latestHitZone").textContent = zName(hit.zoneKey);
-        $("latestHitAgo").textContent = `${fmtAgo(now - hit.ts)} ที่แล้ว`;
+        $("hitZone").textContent = zName(hit.zoneKey);
+        $("hitAgo").textContent = `${fmtAgo(now - hit.ts)} ที่แล้ว`;
       } else {
-        $("latestHitZone").textContent = "-";
-        $("latestHitAgo").textContent = "ยังไม่มีข้อมูล";
+        $("hitZone").textContent = "-";
+        $("hitAgo").textContent = "ยังไม่มีข้อมูล";
       }
     }
 
@@ -472,11 +611,9 @@
           }
         }
         me = nextMe;
-        $("netTxt").textContent = "● ออนไลน์";
-        $("netTxt").style.color = "#34d399";
+        $("sigDot").classList.remove("off");
       } catch (e) {
-        $("netTxt").textContent = "● ออฟไลน์";
-        $("netTxt").style.color = "#f87171";
+        $("sigDot").classList.add("off");
       }
       render();
     }
@@ -485,22 +622,16 @@
       sim = mode === "live" ? null : mode;
       document.querySelectorAll("[data-sim]").forEach(b => b.classList.toggle("active", b.dataset.sim === mode));
       if (!sim) { poll(); return; }
-
       const now = Date.now();
       const base = {
-        lat: 9.7185,
-        lon: 99.9845,
-        ts: now,
-        status: "free",
-        statusSinceTs: now - 9 * 60 * 1000,
-        activeZoneKey: "z0",
-        jobs: 12,
-        lastJobTs: now - 3 * 60 * 1000
+        lat: 9.7185, lon: 99.9845, ts: now,
+        status: "free", statusSinceTs: now - 8 * 60 * 1000,
+        activeZoneKey: "z0", jobs: 15, lastJobTs: now - 2 * 60 * 1000
       };
       if (mode === "busy") {
         base.status = "busy";
         base.activeZoneKey = "z2";
-        base.statusSinceTs = now - 4 * 60 * 1000;
+        base.statusSinceTs = now - 5 * 60 * 1000;
       } else if (mode === "move") {
         base.status = "free";
         base.activeZoneKey = "z0";
@@ -509,14 +640,11 @@
         base.lon = 99.9970;
       }
       me = base;
-      allDrivers = {
-        [devId]: base,
-        OTHER: { activeZoneKey: "z2", lastJobTs: now - 2 * 60 * 1000 }
-      };
+      allDrivers = { [devId]: base, X: { activeZoneKey: "z2", lastJobTs: now - 90000 } };
       render();
     }
 
-    $("btnCfg").onclick = () => $("cfg").classList.toggle("open");
+    $("btnGear").onclick = () => $("drawer").classList.toggle("open");
     $("saveDev").onclick = () => {
       const v = $("devInput").value.trim();
       if (!v) return;
