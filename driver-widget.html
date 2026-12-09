@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · สถานะ นำทาง & สัดส่วนช่วงเวลา</title>
+  <title>SUPREME WIDGET · เสียงล้ำ ถนอมสายตา & ฉากหลังรูปภาพ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+Thai:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -11,9 +11,9 @@
     :root {
       --bg-a: #080a10;
       --bg-b: #121726;
-      --surface: rgba(20, 26, 42, 0.92);
-      --surface-2: rgba(10, 14, 24, 0.86);
-      --line: rgba(255, 255, 255, 0.12);
+      --surface: rgba(20, 26, 42, 0.90);
+      --surface-2: rgba(10, 14, 24, 0.84);
+      --line: rgba(255, 255, 255, 0.13);
       --accent: #f5b942;
       --accent-soft: rgba(245, 185, 66, 0.18);
       --free: #10b981;
@@ -23,8 +23,8 @@
       --text: #f8fafc;
       --text-strong: #ffffff;
       --muted: #94a3b8;
+      --bg-art-opacity: 0.24;
 
-      /* เฉดสีกราฟสัดส่วนช่วงเวลา (เข้ากับธีมอัตโนมัติ) */
       --g1: #fef08a;
       --g2: #fcd34d;
       --g3: #f59e0b;
@@ -37,44 +37,32 @@
     body[data-theme="emerald"] {
       --bg-a: #051210;
       --bg-b: #0b211e;
-      --surface: rgba(13, 35, 31, 0.92);
-      --surface-2: rgba(7, 20, 18, 0.88);
+      --surface: rgba(13, 35, 31, 0.90);
+      --surface-2: rgba(7, 20, 18, 0.86);
       --accent: #34d399;
       --accent-soft: rgba(52, 211, 153, 0.18);
       --nav-btn-a: #047857;
       --nav-btn-b: #10b981;
-      --g1: #a7f3d0;
-      --g2: #6ee7b7;
-      --g3: #34d399;
-      --g4: #10b981;
-      --g5: #059669;
-      --g6: #065f46;
-      --g-ink: #041512;
+      --g1: #a7f3d0; --g2: #6ee7b7; --g3: #34d399; --g4: #10b981; --g5: #059669; --g6: #065f46; --g-ink: #041512;
     }
 
     body[data-theme="sapphire"] {
       --bg-a: #060c1a;
       --bg-b: #0d1832;
-      --surface: rgba(16, 28, 54, 0.92);
-      --surface-2: rgba(8, 15, 32, 0.88);
+      --surface: rgba(16, 28, 54, 0.90);
+      --surface-2: rgba(8, 15, 32, 0.86);
       --accent: #60a5fa;
       --accent-soft: rgba(96, 165, 250, 0.18);
       --nav-btn-a: #1d4ed8;
       --nav-btn-b: #2563eb;
-      --g1: #bae6fd;
-      --g2: #7dd3fc;
-      --g3: #38bdf8;
-      --g4: #3b82f6;
-      --g5: #2563eb;
-      --g6: #1e3a8a;
-      --g-ink: #061124;
+      --g1: #bae6fd; --g2: #7dd3fc; --g3: #38bdf8; --g4: #3b82f6; --g5: #2563eb; --g6: #1e3a8a; --g-ink: #061124;
     }
 
     body[data-theme="sakura"] {
       --bg-a: #22111b;
       --bg-b: #321827;
-      --surface: rgba(54, 27, 44, 0.91);
-      --surface-2: rgba(33, 15, 27, 0.87);
+      --surface: rgba(54, 27, 44, 0.89);
+      --surface-2: rgba(33, 15, 27, 0.85);
       --line: rgba(255, 214, 232, 0.18);
       --accent: #f9a8d4;
       --accent-soft: rgba(249, 168, 212, 0.22);
@@ -82,23 +70,15 @@
       --busy: #fdba74;
       --nav-btn-a: #db2777;
       --nav-btn-b: #ec4899;
-      --text: #fff5f9;
-      --text-strong: #ffffff;
-      --muted: #f3c6d8;
-      --g1: #fce7f3;
-      --g2: #fbcfe8;
-      --g3: #f9a8d4;
-      --g4: #f472b6;
-      --g5: #ec4899;
-      --g6: #9d174d;
-      --g-ink: #29091a;
+      --text: #fff5f9; --text-strong: #ffffff; --muted: #f3c6d8;
+      --g1: #fce7f3; --g2: #fbcfe8; --g3: #f9a8d4; --g4: #f472b6; --g5: #ec4899; --g6: #9d174d; --g-ink: #29091a;
     }
 
     body[data-theme="peach"] {
       --bg-a: #22140e;
       --bg-b: #321e15;
-      --surface: rgba(54, 35, 25, 0.91);
-      --surface-2: rgba(32, 20, 14, 0.87);
+      --surface: rgba(54, 35, 25, 0.89);
+      --surface-2: rgba(32, 20, 14, 0.85);
       --line: rgba(255, 224, 198, 0.18);
       --accent: #fdba74;
       --accent-soft: rgba(253, 186, 116, 0.22);
@@ -106,23 +86,15 @@
       --busy: #f87171;
       --nav-btn-a: #ea580c;
       --nav-btn-b: #f97316;
-      --text: #fff8f3;
-      --text-strong: #ffffff;
-      --muted: #ebd0bc;
-      --g1: #ffedd5;
-      --g2: #fed7aa;
-      --g3: #fdba74;
-      --g4: #fb923c;
-      --g5: #f97316;
-      --g6: #9a3412;
-      --g-ink: #291206;
+      --text: #fff8f3; --text-strong: #ffffff; --muted: #ebd0bc;
+      --g1: #ffedd5; --g2: #fed7aa; --g3: #fdba74; --g4: #fb923c; --g5: #f97316; --g6: #9a3412; --g-ink: #291206;
     }
 
     body[data-theme="macaron"] {
       --bg-a: #0c1c20;
       --bg-b: #13282e;
-      --surface: rgba(23, 48, 54, 0.91);
-      --surface-2: rgba(13, 29, 34, 0.88);
+      --surface: rgba(23, 48, 54, 0.89);
+      --surface-2: rgba(13, 29, 34, 0.86);
       --line: rgba(186, 247, 238, 0.18);
       --accent: #67e8f9;
       --accent-soft: rgba(103, 232, 249, 0.22);
@@ -130,23 +102,15 @@
       --busy: #fcd34d;
       --nav-btn-a: #0891b2;
       --nav-btn-b: #06b6d4;
-      --text: #f0fdff;
-      --text-strong: #ffffff;
-      --muted: #b5e2e8;
-      --g1: #cffafe;
-      --g2: #a5f3fc;
-      --g3: #67e8f9;
-      --g4: #22d3ee;
-      --g5: #06b6d4;
-      --g6: #155e75;
-      --g-ink: #051c24;
+      --text: #f0fdff; --text-strong: #ffffff; --muted: #b5e2e8;
+      --g1: #cffafe; --g2: #a5f3fc; --g3: #67e8f9; --g4: #22d3ee; --g5: #06b6d4; --g6: #155e75; --g-ink: #051c24;
     }
 
     body[data-theme="sage"] {
       --bg-a: #101613;
       --bg-b: #19231e;
-      --surface: rgba(30, 42, 36, 0.92);
-      --surface-2: rgba(18, 26, 22, 0.88);
+      --surface: rgba(30, 42, 36, 0.90);
+      --surface-2: rgba(18, 26, 22, 0.86);
       --line: rgba(214, 228, 220, 0.16);
       --accent: #a3e635;
       --accent-soft: rgba(163, 230, 53, 0.18);
@@ -154,23 +118,15 @@
       --busy: #fbbf24;
       --nav-btn-a: #3f6212;
       --nav-btn-b: #4d7c0f;
-      --text: #f4f7f5;
-      --text-strong: #ffffff;
-      --muted: #b5c4bc;
-      --g1: #ecfccb;
-      --g2: #d9f99d;
-      --g3: #bef264;
-      --g4: #a3e635;
-      --g5: #84cc16;
-      --g6: #3f6212;
-      --g-ink: #131f05;
+      --text: #f4f7f5; --text-strong: #ffffff; --muted: #b5c4bc;
+      --g1: #ecfccb; --g2: #d9f99d; --g3: #bef264; --g4: #a3e635; --g5: #84cc16; --g6: #3f6212; --g-ink: #131f05;
     }
 
     body[data-theme="nordic"] {
       --bg-a: #0f1622;
       --bg-b: #182336;
-      --surface: rgba(29, 41, 62, 0.92);
-      --surface-2: rgba(16, 24, 38, 0.88);
+      --surface: rgba(29, 41, 62, 0.90);
+      --surface-2: rgba(16, 24, 38, 0.86);
       --line: rgba(203, 213, 225, 0.16);
       --accent: #93c5fd;
       --accent-soft: rgba(147, 197, 253, 0.20);
@@ -178,16 +134,23 @@
       --busy: #fb923c;
       --nav-btn-a: #2563eb;
       --nav-btn-b: #3b82f6;
-      --text: #f1f5f9;
-      --text-strong: #ffffff;
-      --muted: #b0bfd4;
-      --g1: #dbeafe;
-      --g2: #bfdbfe;
-      --g3: #93c5fd;
-      --g4: #60a5fa;
-      --g5: #3b82f6;
-      --g6: #1e40af;
-      --g-ink: #091529;
+      --text: #f1f5f9; --text-strong: #ffffff; --muted: #b0bfd4;
+      --g1: #dbeafe; --g2: #bfdbfe; --g3: #93c5fd; --g4: #60a5fa; --g5: #3b82f6; --g6: #1e40af; --g-ink: #091529;
+    }
+
+    /* โหมดถนอมสายตา / ลดแสงจ้า (ใช้ได้ทุกธีม เหมาะกับคนสายตาไว/ผู้สูงอายุ) */
+    body.eye-comfort {
+      filter: saturate(0.76) contrast(0.92);
+      --bg-art-opacity: 0.12;
+    }
+    body.eye-comfort .supreme-card {
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(8px);
+    }
+    body.eye-comfort .status-txt,
+    body.eye-comfort .sug-title,
+    body.eye-comfort .dig-clock {
+      text-shadow: none !important;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -200,8 +163,23 @@
       background:
         radial-gradient(circle at 50% -10%, var(--accent-soft), transparent 60%),
         linear-gradient(175deg, var(--bg-a) 0%, var(--bg-b) 100%);
-      padding: 12px 12px 34px;
-      transition: background 0.35s ease;
+      padding: 12px 12px 36px;
+      transition: background 0.35s ease, filter 0.25s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ฉากหลังรูปภาพกราฟิก (SVG Artwork Layer) */
+    .bg-artwork {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: var(--bg-art-opacity);
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: cover;
+      transition: opacity 0.3s ease, background-image 0.3s ease;
     }
 
     .mono {
@@ -210,6 +188,8 @@
     }
 
     .wrap {
+      position: relative;
+      z-index: 1;
       max-width: 444px;
       margin: 0 auto;
       display: flex;
@@ -217,7 +197,6 @@
       gap: 10px;
     }
 
-    /* Supreme Glossy Surface */
     .supreme-card {
       position: relative;
       border-radius: 26px;
@@ -226,17 +205,16 @@
         var(--surface);
       border: 1px solid var(--line);
       box-shadow:
-        0 18px 38px rgba(0, 0, 0, 0.38),
+        0 18px 38px rgba(0, 0, 0, 0.36),
         inset 0 1px 0 rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(16px);
     }
 
-    /* Top Bar */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       padding: 8px 12px;
       border-radius: 18px;
     }
@@ -263,14 +241,18 @@
       border: 1px solid var(--line);
       color: var(--text);
       border-radius: 12px;
-      padding: 5px 10px;
+      padding: 5px 9px;
       font-family: inherit;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
+    .btn-ghost.on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text-strong);
+    }
 
-    /* Hero Card */
     .hero {
       padding: 16px;
       border: 1.5px solid rgba(16, 185, 129, 0.5);
@@ -327,7 +309,6 @@
     .since-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
     .since-val { font-size: 24px; font-weight: 700; line-height: 1.1; color: var(--text-strong); }
 
-    /* Move / Suggest / Rank Card */
     .suggest-card {
       padding: 14px;
       border: 1.5px solid var(--accent);
@@ -400,7 +381,6 @@
     }
     .btn-nav:active { transform: scale(0.96); }
 
-    /* Medal Rank Grid */
     .rank-grid {
       margin-top: 12px;
       display: grid;
@@ -443,7 +423,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Fancy Analog Clock Panel */
     .clock-panel {
       display: none;
       margin-top: 12px;
@@ -507,7 +486,6 @@
       font-weight: 700;
     }
 
-    /* Time Slot Ratio Card (สัดส่วนงานตามช่วงเวลา) */
     .ratio-card {
       padding: 15px;
       border: 1.5px solid var(--line);
@@ -606,21 +584,17 @@
       color: var(--muted);
     }
 
-    /* Bottom Row */
     .bottom-row {
       display: grid;
       grid-template-columns: 0.9fr 1.1fr;
       gap: 10px;
     }
-    .mini-card {
-      padding: 12px 14px;
-    }
+    .mini-card { padding: 12px 14px; }
     .mini-lbl { font-size: 11px; color: var(--muted); font-weight: 800; }
     .mini-val { font-size: 28px; font-weight: 700; color: var(--free); line-height: 1.1; margin-top: 3px; }
     .mini-feed { font-size: 16px; font-weight: 900; color: var(--accent); margin-top: 4px; }
     .mini-sub { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 2px; }
 
-    /* Settings & 8 Themes Drawer */
     .settings {
       display: none;
       flex-direction: column;
@@ -640,12 +614,13 @@
       font-size: 13px;
     }
 
-    .theme-grid {
+    .opt-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 7px;
     }
-    .theme-btn {
+
+    .choice-btn {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -660,11 +635,12 @@
       cursor: pointer;
       text-align: left;
     }
-    .theme-btn.active {
+    .choice-btn.active {
       border-color: var(--accent);
       background: var(--accent-soft);
       color: var(--text-strong);
     }
+
     .swatch {
       width: 14px;
       height: 14px;
@@ -672,21 +648,45 @@
       flex-shrink: 0;
       border: 1px solid rgba(255,255,255,0.35);
     }
+
+    .toggle-wide {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .toggle-wide.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text-strong);
+    }
   </style>
 </head>
 <body data-theme="gold">
+  <div id="bgArtwork" class="bg-artwork"></div>
+
   <div class="wrap">
-    <!-- Top Bar -->
     <header class="topbar supreme-card">
       <div class="dev-pill">
         <span id="dot" class="dot"></span>
         <span id="devTxt">DRV-01</span>
       </div>
       <span id="topClock" class="mono" style="font-size:14px;font-weight:700;">--:--:--</span>
-      <button id="btnSettings" class="btn-ghost" type="button">ธีม / ตั้งค่า</button>
+      <div style="display:flex;gap:5px;">
+        <button id="btnSound" class="btn-ghost on" type="button" title="เปิด/ปิดเสียงคลิก">🔊</button>
+        <button id="btnSettings" class="btn-ghost" type="button">ธีม / ตั้งค่า</button>
+      </div>
     </header>
 
-    <!-- Hero Status -->
     <section id="hero" class="hero supreme-card">
       <div class="hero-row">
         <span class="supreme-badge">SUPREME WIDGET</span>
@@ -701,7 +701,6 @@
       </div>
     </section>
 
-    <!-- Move / Suggest / Rank / Analog Clock Card -->
     <section id="suggestCard" class="suggest-card supreme-card" title="แตะเพื่อดูนาฬิกาเข็ม">
       <div class="sug-top">
         <span id="sugBadge" class="sug-badge">⚡ ขยับเปลี่ยนจุด</span>
@@ -754,7 +753,6 @@
       </div>
     </section>
 
-    <!-- Time Slot Ratio Card -->
     <section id="ratioCard" class="ratio-card supreme-card" title="แตะเพื่อเปิด/ปิดนาฬิกาเข็ม">
       <div class="ratio-head">
         <div id="ratioTitle" class="ratio-title">สัดส่วนงานตามช่วงเวลา (รวม 0 งาน)</div>
@@ -766,7 +764,6 @@
       <div class="ratio-foot">แตะเพื่อดูนาฬิกาเข็ม ›</div>
     </section>
 
-    <!-- Bottom My Jobs & Latest Zone Hit -->
     <section class="bottom-row">
       <div class="mini-card supreme-card">
         <div class="mini-lbl">งานของคุณวันนี้</div>
@@ -780,32 +777,44 @@
       </div>
     </section>
 
-    <!-- Settings & 8 Theme Selector -->
     <section id="settings" class="settings supreme-card">
+      <button id="btnEyeComfort" class="toggle-wide" type="button">
+        <span>👁️ โหมดถนอมสายตา (ลดแสงจ้า / ไม่ปวดตา)</span>
+        <span id="eyeStatusTxt">ปิดอยู่</span>
+      </button>
+
+      <div style="font-size:12px;font-weight:800;color:var(--muted);">ฉากหลังรูปภาพกราฟิก (Wallpaper Artwork)</div>
+      <div class="opt-grid-2">
+        <button class="choice-btn active" data-art="waves" type="button">🌊 คลื่นเส้นทอง</button>
+        <button class="choice-btn" data-art="radar" type="button">🧭 เรดาร์นำทาง</button>
+        <button class="choice-btn" data-art="botanical" type="button">🌸 ดอกไม้พาสเทล</button>
+        <button class="choice-btn" data-art="none" type="button">⬛ เรียบไม่มีรูป</button>
+      </div>
+
       <div style="font-size:12px;font-weight:800;color:var(--muted);">เลือกสไตล์สีวิดเจ็ต & กราฟ (8 รูปแบบ)</div>
-      <div class="theme-grid">
-        <button class="theme-btn active" data-theme="gold" type="button">
+      <div class="opt-grid-2">
+        <button class="choice-btn active" data-theme="gold" type="button">
           <span class="swatch" style="background:#f5b942;"></span>Obsidian Gold
         </button>
-        <button class="theme-btn" data-theme="sakura" type="button">
+        <button class="choice-btn" data-theme="sakura" type="button">
           <span class="swatch" style="background:#f9a8d4;"></span>Sakura Kawaii
         </button>
-        <button class="theme-btn" data-theme="peach" type="button">
+        <button class="choice-btn" data-theme="peach" type="button">
           <span class="swatch" style="background:#fdba74;"></span>Peach Milk
         </button>
-        <button class="theme-btn" data-theme="macaron" type="button">
+        <button class="choice-btn" data-theme="macaron" type="button">
           <span class="swatch" style="background:#67e8f9;"></span>Mint Macaron
         </button>
-        <button class="theme-btn" data-theme="sage" type="button">
+        <button class="choice-btn" data-theme="sage" type="button">
           <span class="swatch" style="background:#a3e635;"></span>Sage Linen
         </button>
-        <button class="theme-btn" data-theme="nordic" type="button">
+        <button class="choice-btn" data-theme="nordic" type="button">
           <span class="swatch" style="background:#93c5fd;"></span>Nordic Cloud
         </button>
-        <button class="theme-btn" data-theme="emerald" type="button">
+        <button class="choice-btn" data-theme="emerald" type="button">
           <span class="swatch" style="background:#34d399;"></span>Cyber Emerald
         </button>
-        <button class="theme-btn" data-theme="sapphire" type="button">
+        <button class="choice-btn" data-theme="sapphire" type="button">
           <span class="swatch" style="background:#60a5fa;"></span>Royal Sapphire
         </button>
       </div>
@@ -838,19 +847,131 @@
     const qs = new URLSearchParams(location.search);
     let devId = (qs.get("id") || qs.get("device") || localStorage.getItem("DRV_WIDGET_ID") || "DRV-01").trim();
     let savedTheme = localStorage.getItem("DRV_WIDGET_THEME") || "gold";
+    let savedArt = localStorage.getItem("DRV_WIDGET_ART") || "waves";
+    let savedEye = localStorage.getItem("DRV_WIDGET_EYE") === "1";
+    let soundOn = localStorage.getItem("DRV_WIDGET_SOUND") !== "0";
+
     let driversMap = {};
     let me = null;
     let targetNavUrl = "https://www.google.com/maps/dir/?api=1&destination=9.7115,99.9895&travelmode=driving";
+    let audioCtx = null;
 
     const $ = id => document.getElementById(id);
+
+    // เสียงคลิกสังเคราะห์แบบล้ำสมัยเข้ากับธีม (Web Audio API)
+    function playThemeClick(kind = "tap") {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        const isKawaii = ["sakura", "peach", "macaron"].includes(savedTheme);
+        const isCalm = ["sage", "nordic"].includes(savedTheme) || savedEye;
+
+        if (kind === "nav") {
+          osc.type = isKawaii ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(isKawaii ? 660 : 520, now);
+          osc.frequency.exponentialRampToValueAtTime(isKawaii ? 990 : 880, now + 0.14);
+        } else if (kind === "toggle") {
+          osc.type = isKawaii ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(isCalm ? 440 : 580, now);
+          osc.frequency.exponentialRampToValueAtTime(isCalm ? 620 : 820, now + 0.09);
+        } else {
+          osc.type = isKawaii ? "sine" : (isCalm ? "sine" : "triangle");
+          const baseFreq = isKawaii ? 780 : (isCalm ? 480 : 640);
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.62, now + 0.065);
+        }
+
+        const peak = savedEye ? 0.045 : 0.08;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + (kind === "nav" ? 0.16 : 0.085));
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + (kind === "nav" ? 0.17 : 0.09));
+      } catch (e) {}
+    }
+
+    function updateArtworkBg() {
+      const layer = $("bgArtwork");
+      if (savedArt === "none") {
+        layer.style.backgroundImage = "none";
+        return;
+      }
+
+      const strokeCol = encodeURIComponent(
+        getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f5b942"
+      );
+
+      let svg = "";
+      if (savedArt === "waves") {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+          <path d="M-40 160 C 140 60, 260 280, 640 120" fill="none" stroke="${strokeCol}" stroke-width="2.2"/>
+          <path d="M-40 220 C 160 120, 280 340, 640 180" fill="none" stroke="${strokeCol}" stroke-width="1.5" opacity="0.7"/>
+          <path d="M-40 580 C 180 460, 320 720, 640 540" fill="none" stroke="${strokeCol}" stroke-width="2.2"/>
+          <path d="M-40 640 C 200 520, 340 780, 640 600" fill="none" stroke="${strokeCol}" stroke-width="1.4" opacity="0.65"/>
+          <circle cx="480" cy="260" r="130" fill="none" stroke="${strokeCol}" stroke-width="1.2" stroke-dasharray="6 8"/>
+        </svg>`;
+      } else if (savedArt === "radar") {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+          <circle cx="300" cy="450" r="95" fill="none" stroke="${strokeCol}" stroke-width="1.8"/>
+          <circle cx="300" cy="450" r="185" fill="none" stroke="${strokeCol}" stroke-width="1.4" stroke-dasharray="5 7"/>
+          <circle cx="300" cy="450" r="275" fill="none" stroke="${strokeCol}" stroke-width="1.2"/>
+          <line x1="300" y1="120" x2="300" y2="780" stroke="${strokeCol}" stroke-width="1.1" opacity="0.65"/>
+          <line x1="20" y1="450" x2="580" y2="450" stroke="${strokeCol}" stroke-width="1.1" opacity="0.65"/>
+        </svg>`;
+      } else if (savedArt === "botanical") {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+          <circle cx="110" cy="150" r="56" fill="none" stroke="${strokeCol}" stroke-width="1.8"/>
+          <circle cx="110" cy="150" r="22" fill="none" stroke="${strokeCol}" stroke-width="1.4"/>
+          <circle cx="490" cy="720" r="74" fill="none" stroke="${strokeCol}" stroke-width="1.8"/>
+          <circle cx="490" cy="720" r="32" fill="none" stroke="${strokeCol}" stroke-width="1.4" stroke-dasharray="4 6"/>
+          <path d="M60 820 Q 190 660 320 790" fill="none" stroke="${strokeCol}" stroke-width="1.8"/>
+        </svg>`;
+      }
+
+      layer.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    }
 
     function applyTheme(t) {
       savedTheme = t;
       document.body.dataset.theme = t;
       localStorage.setItem("DRV_WIDGET_THEME", t);
-      document.querySelectorAll(".theme-btn").forEach(b => {
+      document.querySelectorAll("[data-theme]").forEach(b => {
         b.classList.toggle("active", b.dataset.theme === t);
       });
+      updateArtworkBg();
+    }
+
+    function applyArtwork(art) {
+      savedArt = art;
+      localStorage.setItem("DRV_WIDGET_ART", art);
+      document.querySelectorAll("[data-art]").forEach(b => {
+        b.classList.toggle("active", b.dataset.art === art);
+      });
+      updateArtworkBg();
+    }
+
+    function applyEyeComfort(on) {
+      savedEye = !!on;
+      document.body.classList.toggle("eye-comfort", savedEye);
+      localStorage.setItem("DRV_WIDGET_EYE", savedEye ? "1" : "0");
+      $("btnEyeComfort").classList.toggle("active", savedEye);
+      $("eyeStatusTxt").textContent = savedEye ? "เปิดอยู่" : "ปิดอยู่";
+    }
+
+    function applySound(on) {
+      soundOn = !!on;
+      localStorage.setItem("DRV_WIDGET_SOUND", soundOn ? "1" : "0");
+      $("btnSound").classList.toggle("on", soundOn);
+      $("btnSound").textContent = soundOn ? "🔊" : "🔇";
     }
 
     function distKm(aLat, aLon, bLat, bLon) {
@@ -1087,6 +1208,7 @@
     }
 
     function toggleClockPanel() {
+      playThemeClick("toggle");
       $("clockPanel").classList.toggle("open");
     }
 
@@ -1095,14 +1217,28 @@
 
     $("btnNav").addEventListener("click", ev => {
       ev.stopPropagation();
+      playThemeClick("nav");
       window.open(targetNavUrl, "_blank", "noopener,noreferrer");
     });
 
+    $("btnSound").addEventListener("click", () => {
+      const next = !soundOn;
+      applySound(next);
+      if (next) playThemeClick("toggle");
+    });
+
     $("btnSettings").addEventListener("click", () => {
+      playThemeClick("tap");
       $("settings").classList.toggle("open");
     });
 
+    $("btnEyeComfort").addEventListener("click", () => {
+      applyEyeComfort(!savedEye);
+      playThemeClick("toggle");
+    });
+
     $("btnSaveDev").addEventListener("click", () => {
+      playThemeClick("toggle");
       const v = $("devInput").value.trim();
       if (!v) return;
       devId = v;
@@ -1113,11 +1249,25 @@
       poll();
     });
 
-    document.querySelectorAll(".theme-btn").forEach(btn => {
-      btn.addEventListener("click", () => applyTheme(btn.dataset.theme));
+    document.querySelectorAll("[data-theme]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyTheme(btn.dataset.theme);
+        playThemeClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-art]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyArtwork(btn.dataset.art);
+        playThemeClick("toggle");
+      });
     });
 
     applyTheme(savedTheme);
+    applyArtwork(savedArt);
+    applyEyeComfort(savedEye);
+    applySound(soundOn);
+
     setInterval(render, 1000);
     poll();
     setInterval(poll, 4000);
