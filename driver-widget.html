@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · เสียงล้ำ ถนอมสายตา & ฉากหลังรูปภาพ</title>
+  <title>SUPREME WIDGET · คลิกเดียวเปลี่ยนได้ทั้งชุด</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+Thai:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+Thai:wght@500;600;700;800;900&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-a: #080a10;
       --bg-b: #121726;
       --surface: rgba(20, 26, 42, 0.88);
       --surface-2: rgba(10, 14, 24, 0.82);
-      --line: rgba(255, 255, 255, 0.13);
+      --line: rgba(255, 255, 255, 0.14);
       --accent: #f5b942;
-      --accent-soft: rgba(245, 185, 66, 0.18);
+      --accent-soft: rgba(245, 185, 66, 0.20);
       --free: #10b981;
       --busy: #f97316;
       --nav-btn-a: #0f766e;
@@ -24,130 +24,95 @@
       --text-strong: #ffffff;
       --muted: #94a3b8;
 
-      --g1: #fef08a;
-      --g2: #fcd34d;
-      --g3: #f59e0b;
-      --g4: #d97706;
-      --g5: #b45309;
-      --g6: #78350f;
-      --g-ink: #090d16;
-    }
+      --font-main: 'Noto Sans Thai', system-ui, sans-serif;
+      --font-num: 'Chakra Petch', 'Noto Sans Thai', sans-serif;
+      --card-radius: 26px;
+      --card-border: 1.5px solid var(--line);
+      --card-shadow: 0 18px 38px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
-    body[data-theme="emerald"] {
-      --bg-a: #051210;
-      --bg-b: #0b211e;
-      --surface: rgba(13, 35, 31, 0.88);
-      --surface-2: rgba(7, 20, 18, 0.84);
-      --accent: #34d399;
-      --accent-soft: rgba(52, 211, 153, 0.18);
-      --nav-btn-a: #047857;
-      --nav-btn-b: #10b981;
-      --g1: #a7f3d0; --g2: #6ee7b7; --g3: #34d399; --g4: #10b981; --g5: #059669; --g6: #065f46; --g-ink: #041512;
-    }
-
-    body[data-theme="sapphire"] {
-      --bg-a: #060c1a;
-      --bg-b: #0d1832;
-      --surface: rgba(16, 28, 54, 0.88);
-      --surface-2: rgba(8, 15, 32, 0.84);
-      --accent: #60a5fa;
-      --accent-soft: rgba(96, 165, 250, 0.18);
-      --nav-btn-a: #1d4ed8;
-      --nav-btn-b: #2563eb;
-      --g1: #bae6fd; --g2: #7dd3fc; --g3: #38bdf8; --g4: #3b82f6; --g5: #2563eb; --g6: #1e3a8a; --g-ink: #061124;
+      --g1: #fef08a; --g2: #fcd34d; --g3: #f59e0b; --g4: #d97706; --g5: #b45309; --g6: #78350f; --g-ink: #090d16;
     }
 
     body[data-theme="sakura"] {
-      --bg-a: #22111b;
-      --bg-b: #321827;
-      --surface: rgba(54, 27, 44, 0.87);
-      --surface-2: rgba(33, 15, 27, 0.83);
+      --bg-a: #22111b; --bg-b: #321827;
+      --surface: rgba(54, 27, 44, 0.87); --surface-2: rgba(33, 15, 27, 0.83);
       --line: rgba(255, 214, 232, 0.18);
-      --accent: #f9a8d4;
-      --accent-soft: rgba(249, 168, 212, 0.22);
-      --free: #6ee7b7;
-      --busy: #fdba74;
-      --nav-btn-a: #db2777;
-      --nav-btn-b: #ec4899;
+      --accent: #f9a8d4; --accent-soft: rgba(249, 168, 212, 0.22);
+      --free: #6ee7b7; --busy: #fdba74;
+      --nav-btn-a: #db2777; --nav-btn-b: #ec4899;
       --text: #fff5f9; --text-strong: #ffffff; --muted: #f3c6d8;
       --g1: #fce7f3; --g2: #fbcfe8; --g3: #f9a8d4; --g4: #f472b6; --g5: #ec4899; --g6: #9d174d; --g-ink: #29091a;
     }
 
     body[data-theme="peach"] {
-      --bg-a: #22140e;
-      --bg-b: #321e15;
-      --surface: rgba(54, 35, 25, 0.87);
-      --surface-2: rgba(32, 20, 14, 0.83);
+      --bg-a: #22140e; --bg-b: #321e15;
+      --surface: rgba(54, 35, 25, 0.87); --surface-2: rgba(32, 20, 14, 0.83);
       --line: rgba(255, 224, 198, 0.18);
-      --accent: #fdba74;
-      --accent-soft: rgba(253, 186, 116, 0.22);
-      --free: #86efac;
-      --busy: #f87171;
-      --nav-btn-a: #ea580c;
-      --nav-btn-b: #f97316;
+      --accent: #fdba74; --accent-soft: rgba(253, 186, 116, 0.22);
+      --free: #86efac; --busy: #f87171;
+      --nav-btn-a: #ea580c; --nav-btn-b: #f97316;
       --text: #fff8f3; --text-strong: #ffffff; --muted: #ebd0bc;
       --g1: #ffedd5; --g2: #fed7aa; --g3: #fdba74; --g4: #fb923c; --g5: #f97316; --g6: #9a3412; --g-ink: #291206;
     }
 
     body[data-theme="macaron"] {
-      --bg-a: #0c1c20;
-      --bg-b: #13282e;
-      --surface: rgba(23, 48, 54, 0.87);
-      --surface-2: rgba(13, 29, 34, 0.84);
+      --bg-a: #0c1c20; --bg-b: #13282e;
+      --surface: rgba(23, 48, 54, 0.87); --surface-2: rgba(13, 29, 34, 0.84);
       --line: rgba(186, 247, 238, 0.18);
-      --accent: #67e8f9;
-      --accent-soft: rgba(103, 232, 249, 0.22);
-      --free: #6ee7b7;
-      --busy: #fcd34d;
-      --nav-btn-a: #0891b2;
-      --nav-btn-b: #06b6d4;
+      --accent: #67e8f9; --accent-soft: rgba(103, 232, 249, 0.22);
+      --free: #6ee7b7; --busy: #fcd34d;
+      --nav-btn-a: #0891b2; --nav-btn-b: #06b6d4;
       --text: #f0fdff; --text-strong: #ffffff; --muted: #b5e2e8;
       --g1: #cffafe; --g2: #a5f3fc; --g3: #67e8f9; --g4: #22d3ee; --g5: #06b6d4; --g6: #155e75; --g-ink: #051c24;
     }
 
     body[data-theme="sage"] {
-      --bg-a: #101613;
-      --bg-b: #19231e;
-      --surface: rgba(30, 42, 36, 0.88);
-      --surface-2: rgba(18, 26, 22, 0.84);
+      --bg-a: #101613; --bg-b: #19231e;
+      --surface: rgba(30, 42, 36, 0.88); --surface-2: rgba(18, 26, 22, 0.84);
       --line: rgba(214, 228, 220, 0.16);
-      --accent: #a3e635;
-      --accent-soft: rgba(163, 230, 53, 0.18);
-      --free: #4ade80;
-      --busy: #fbbf24;
-      --nav-btn-a: #3f6212;
-      --nav-btn-b: #4d7c0f;
+      --accent: #a3e635; --accent-soft: rgba(163, 230, 53, 0.18);
+      --free: #4ade80; --busy: #fbbf24;
+      --nav-btn-a: #3f6212; --nav-btn-b: #4d7c0f;
       --text: #f4f7f5; --text-strong: #ffffff; --muted: #b5c4bc;
       --g1: #ecfccb; --g2: #d9f99d; --g3: #bef264; --g4: #a3e635; --g5: #84cc16; --g6: #3f6212; --g-ink: #131f05;
     }
 
     body[data-theme="nordic"] {
-      --bg-a: #0f1622;
-      --bg-b: #182336;
-      --surface: rgba(29, 41, 62, 0.88);
-      --surface-2: rgba(16, 24, 38, 0.84);
+      --bg-a: #0f1622; --bg-b: #182336;
+      --surface: rgba(29, 41, 62, 0.88); --surface-2: rgba(16, 24, 38, 0.84);
       --line: rgba(203, 213, 225, 0.16);
-      --accent: #93c5fd;
-      --accent-soft: rgba(147, 197, 253, 0.20);
-      --free: #34d399;
-      --busy: #fb923c;
-      --nav-btn-a: #2563eb;
-      --nav-btn-b: #3b82f6;
+      --accent: #93c5fd; --accent-soft: rgba(147, 197, 253, 0.20);
+      --free: #34d399; --busy: #fb923c;
+      --nav-btn-a: #2563eb; --nav-btn-b: #3b82f6;
       --text: #f1f5f9; --text-strong: #ffffff; --muted: #b0bfd4;
       --g1: #dbeafe; --g2: #bfdbfe; --g3: #93c5fd; --g4: #60a5fa; --g5: #3b82f6; --g6: #1e40af; --g-ink: #091529;
     }
 
+    /* ฟอนต์ที่เลือกได้ */
+    body[data-font="prompt"] { --font-main: 'Prompt', 'Noto Sans Thai', sans-serif; }
+    body[data-font="sarabun"] { --font-main: 'Sarabun', 'Noto Sans Thai', sans-serif; }
+
+    /* สไตล์กรอบที่เลือกได้ */
+    body[data-frame="double"] .supreme-card {
+      outline: 2px solid var(--accent);
+      outline-offset: -5px;
+    }
+    body[data-frame="glow"] .supreme-card {
+      border-color: var(--accent);
+      box-shadow: 0 0 22px var(--accent-soft), 0 14px 30px rgba(0, 0, 0, 0.36);
+    }
+    body[data-frame="soft"] .supreme-card {
+      border-radius: 32px;
+      border-width: 1px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.24);
+    }
+
+    /* โหมดถนอมสายตา (ลดแสงจ้า / ไม่ปวดตา) */
     body.eye-comfort {
-      filter: saturate(0.76) contrast(0.92);
+      filter: saturate(0.75) contrast(0.92);
     }
-    body.eye-comfort .supreme-card {
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
-      backdrop-filter: blur(8px);
-    }
-    body.eye-comfort .status-txt,
-    body.eye-comfort .sug-title,
-    body.eye-comfort .dig-clock {
-      text-shadow: none !important;
+    body.eye-comfort .bg-artwork {
+      opacity: 0.22;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -155,12 +120,12 @@
     body {
       margin: 0;
       min-height: 100dvh;
-      font-family: 'Noto Sans Thai', system-ui, sans-serif;
+      font-family: var(--font-main);
       color: var(--text);
       background:
         radial-gradient(circle at 50% -10%, var(--accent-soft), transparent 60%),
         linear-gradient(175deg, var(--bg-a) 0%, var(--bg-b) 100%);
-      padding: 12px 12px 36px;
+      padding: 12px 12px 38px;
       transition: background 0.35s ease, filter 0.25s ease;
       position: relative;
       overflow-x: hidden;
@@ -179,12 +144,9 @@
       height: 100%;
       display: block;
     }
-    body.eye-comfort .bg-artwork {
-      opacity: 0.24;
-    }
 
     .mono {
-      font-family: 'Chakra Petch', 'Noto Sans Thai', sans-serif;
+      font-family: var(--font-num);
       font-variant-numeric: tabular-nums;
     }
 
@@ -200,15 +162,14 @@
 
     .supreme-card {
       position: relative;
-      border-radius: 26px;
+      border-radius: var(--card-radius);
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)),
         var(--surface);
-      border: 1px solid var(--line);
-      box-shadow:
-        0 18px 38px rgba(0, 0, 0, 0.36),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      border: var(--card-border);
+      box-shadow: var(--card-shadow);
       backdrop-filter: blur(16px);
+      transition: border-radius 0.25s ease, box-shadow 0.25s ease;
     }
 
     .topbar {
@@ -242,21 +203,16 @@
       border: 1px solid var(--line);
       color: var(--text);
       border-radius: 12px;
-      padding: 5px 9px;
+      padding: 5px 10px;
       font-family: inherit;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
-    .btn-ghost.on {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--text-strong);
-    }
 
     .hero {
       padding: 16px;
-      border: 1.5px solid rgba(16, 185, 129, 0.5);
+      border-color: rgba(16, 185, 129, 0.5);
     }
     .hero.is-busy {
       border-color: rgba(249, 115, 22, 0.6);
@@ -272,7 +228,7 @@
     .supreme-badge {
       font-size: 10px;
       font-weight: 900;
-      letter-spacing: 1.1px;
+      letter-spacing: 1px;
       padding: 3px 9px;
       border-radius: 999px;
       background: var(--accent-soft);
@@ -312,7 +268,7 @@
 
     .suggest-card {
       padding: 14px;
-      border: 1.5px solid var(--accent);
+      border-color: var(--accent);
       cursor: pointer;
     }
 
@@ -489,7 +445,6 @@
 
     .ratio-card {
       padding: 15px;
-      border: 1.5px solid var(--line);
       cursor: pointer;
     }
 
@@ -596,13 +551,21 @@
     .mini-feed { font-size: 16px; font-weight: 900; color: var(--accent); margin-top: 4px; }
     .mini-sub { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 2px; }
 
+    /* Settings Drawer */
     .settings {
       display: none;
       flex-direction: column;
-      gap: 10px;
-      padding: 13px;
+      gap: 11px;
+      padding: 14px;
     }
     .settings.open { display: flex; }
+
+    .sec-lbl {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-top: 2px;
+    }
 
     .settings input {
       flex: 1;
@@ -615,21 +578,27 @@
       font-size: 13px;
     }
 
-    .opt-grid-2 {
+    .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 7px;
     }
 
     .choice-btn {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       background: var(--surface-2);
       border: 1px solid var(--line);
       color: var(--text);
       border-radius: 13px;
-      padding: 8px 10px;
+      padding: 8px 9px;
       font-family: inherit;
       font-size: 12px;
       font-weight: 800;
@@ -643,8 +612,8 @@
     }
 
     .swatch {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       flex-shrink: 0;
       border: 1px solid rgba(255,255,255,0.35);
@@ -672,7 +641,7 @@
     }
   </style>
 </head>
-<body data-theme="gold">
+<body data-theme="gold" data-font="noto" data-frame="round">
   <div id="bgArtwork" class="bg-artwork"></div>
 
   <div class="wrap">
@@ -682,15 +651,12 @@
         <span id="devTxt">DRV-01</span>
       </div>
       <span id="topClock" class="mono" style="font-size:14px;font-weight:700;">--:--:--</span>
-      <div style="display:flex;gap:5px;">
-        <button id="btnSound" class="btn-ghost on" type="button" title="เปิด/ปิดเสียงคลิก">🔊</button>
-        <button id="btnSettings" class="btn-ghost" type="button">ธีม / ตั้งค่า</button>
-      </div>
+      <button id="btnSettings" class="btn-ghost" type="button">ปรับแต่งชุด</button>
     </header>
 
     <section id="hero" class="hero supreme-card">
       <div class="hero-row">
-        <span class="supreme-badge">SUPREME WIDGET</span>
+        <span id="topBadge" class="supreme-badge">SUPREME WIDGET</span>
         <span id="curZonePill" class="tag-zone">ท้องศาลา</span>
       </div>
       <div class="hero-main">
@@ -705,7 +671,7 @@
     <section id="suggestCard" class="suggest-card supreme-card" title="แตะเพื่อดูนาฬิกาเข็ม">
       <div class="sug-top">
         <span id="sugBadge" class="sug-badge">⚡ ขยับเปลี่ยนจุด</span>
-        <span class="sug-tap-hint">แตะการ์ดดูนาฬิกาเข็ม</span>
+        <span id="tapHint" class="sug-tap-hint">แตะการ์ดดูนาฬิกาเข็ม</span>
       </div>
 
       <div class="sug-body">
@@ -762,65 +728,87 @@
 
       <div id="stackedBar" class="stacked-bar"></div>
       <div id="legendWrap" class="legend-wrap"></div>
-      <div class="ratio-foot">แตะเพื่อดูนาฬิกาเข็ม ›</div>
+      <div id="ratioFoot" class="ratio-foot">แตะเพื่อดูนาฬิกาเข็ม ›</div>
     </section>
 
     <section class="bottom-row">
       <div class="mini-card supreme-card">
-        <div class="mini-lbl">งานของคุณวันนี้</div>
+        <div id="lblMyJobs" class="mini-lbl">งานของคุณวันนี้</div>
         <div id="myJobs" class="mini-val mono">0</div>
         <div id="myJobsMin" class="mini-sub">ว่าง 0 นาที</div>
       </div>
       <div class="mini-card supreme-card">
-        <div class="mini-lbl">งานเข้าโซนไหนล่าสุด</div>
+        <div id="lblHitZone" class="mini-lbl">งานเข้าโซนไหนล่าสุด</div>
         <div id="hitZone" class="mini-feed">-</div>
         <div id="hitAgo" class="mini-sub mono">-</div>
       </div>
     </section>
 
     <section id="settings" class="settings supreme-card">
+      <div class="sec-lbl">✨ เลือกชุดสำเร็จรูป (คลิกเดียวเปลี่ยนครบทั้งชุด)</div>
+      <div class="grid-2">
+        <button class="choice-btn active" data-preset="gold_pro" type="button">👑 ทองหรูโปร</button>
+        <button class="choice-btn" data-preset="sakura_cute" type="button">🌸 คิกขุซากุระ</button>
+        <button class="choice-btn" data-preset="peach_soft" type="button">🍑 พีชนมละมุน</button>
+        <button class="choice-btn" data-preset="nordic_eye" type="button">❄️ นอร์ดิกสบายตา</button>
+        <button class="choice-btn" data-preset="sage_zen" type="button">🌿 เซจสงบนิ่ง</button>
+        <button class="choice-btn" data-preset="macaron_pop" type="button">🍬 มิ้นต์สดใส</button>
+      </div>
+
       <button id="btnEyeComfort" class="toggle-wide" type="button">
         <span>👁️ โหมดถนอมสายตา (ลดแสงจ้า / ไม่ปวดตา)</span>
         <span id="eyeStatusTxt">ปิดอยู่</span>
       </button>
 
-      <div style="font-size:12px;font-weight:800;color:var(--muted);">ฉากหลังรูปภาพกราฟิก (Wallpaper Artwork)</div>
-      <div class="opt-grid-2">
-        <button class="choice-btn active" data-art="waves" type="button">🌊 คลื่นเส้นทอง</button>
-        <button class="choice-btn" data-art="radar" type="button">🧭 เรดาร์นำทาง</button>
-        <button class="choice-btn" data-art="botanical" type="button">🌸 ดอกไม้พาสเทล</button>
-        <button class="choice-btn" data-art="none" type="button">⬛ เรียบไม่มีรูป</button>
+      <div class="sec-lbl">🖼️ ลวดลายฉากหลัง (6 รูปแบบ)</div>
+      <div class="grid-3">
+        <button class="choice-btn active" data-art="waves" type="button">🌊 คลื่นทอง</button>
+        <button class="choice-btn" data-art="radar" type="button">🧭 เรดาร์</button>
+        <button class="choice-btn" data-art="botanical" type="button">🌸 ดอกไม้</button>
+        <button class="choice-btn" data-art="horizon" type="button">⛰️ ภูเขา</button>
+        <button class="choice-btn" data-art="geo" type="button">🔷 เรขาคณิต</button>
+        <button class="choice-btn" data-art="none" type="button">⬛ ไม่มีรูป</button>
       </div>
 
-      <div style="font-size:12px;font-weight:800;color:var(--muted);">เลือกสไตล์สีวิดเจ็ต & กราฟ (8 รูปแบบ)</div>
-      <div class="opt-grid-2">
-        <button class="choice-btn active" data-theme="gold" type="button">
-          <span class="swatch" style="background:#f5b942;"></span>Obsidian Gold
-        </button>
-        <button class="choice-btn" data-theme="sakura" type="button">
-          <span class="swatch" style="background:#f9a8d4;"></span>Sakura Kawaii
-        </button>
-        <button class="choice-btn" data-theme="peach" type="button">
-          <span class="swatch" style="background:#fdba74;"></span>Peach Milk
-        </button>
-        <button class="choice-btn" data-theme="macaron" type="button">
-          <span class="swatch" style="background:#67e8f9;"></span>Mint Macaron
-        </button>
-        <button class="choice-btn" data-theme="sage" type="button">
-          <span class="swatch" style="background:#a3e635;"></span>Sage Linen
-        </button>
-        <button class="choice-btn" data-theme="nordic" type="button">
-          <span class="swatch" style="background:#93c5fd;"></span>Nordic Cloud
-        </button>
-        <button class="choice-btn" data-theme="emerald" type="button">
-          <span class="swatch" style="background:#34d399;"></span>Cyber Emerald
-        </button>
-        <button class="choice-btn" data-theme="sapphire" type="button">
-          <span class="swatch" style="background:#60a5fa;"></span>Royal Sapphire
-        </button>
+      <div class="sec-lbl">🎨 สีธีม & กราฟ (6 โทนคัดมาแล้ว)</div>
+      <div class="grid-3">
+        <button class="choice-btn active" data-theme="gold" type="button"><span class="swatch" style="background:#f5b942;"></span>Gold</button>
+        <button class="choice-btn" data-theme="sakura" type="button"><span class="swatch" style="background:#f9a8d4;"></span>Sakura</button>
+        <button class="choice-btn" data-theme="peach" type="button"><span class="swatch" style="background:#fdba74;"></span>Peach</button>
+        <button class="choice-btn" data-theme="macaron" type="button"><span class="swatch" style="background:#67e8f9;"></span>Macaron</button>
+        <button class="choice-btn" data-theme="sage" type="button"><span class="swatch" style="background:#a3e635;"></span>Sage</button>
+        <button class="choice-btn" data-theme="nordic" type="button"><span class="swatch" style="background:#93c5fd;"></span>Nordic</button>
       </div>
 
-      <div style="font-size:12px;font-weight:800;color:var(--muted);margin-top:2px;">รหัสเครื่อง (Device ID)</div>
+      <div class="sec-lbl">🧊 สไตล์กรอบการ์ด</div>
+      <div class="grid-2">
+        <button class="choice-btn active" data-frame="round" type="button">พรีเมียมขอบมน</button>
+        <button class="choice-btn" data-frame="double" type="button">ขอบคู่หรูหรา</button>
+        <button class="choice-btn" data-frame="glow" type="button">ขอบเรืองแสง</button>
+        <button class="choice-btn" data-frame="soft" type="button">ขอบซอฟต์นุ่มตา</button>
+      </div>
+
+      <div class="sec-lbl">🔤 ฟอนต์ & โหมดข้อความ</div>
+      <div class="grid-3">
+        <button class="choice-btn active" data-font="noto" type="button">Noto Thai</button>
+        <button class="choice-btn" data-font="prompt" type="button">Prompt</button>
+        <button class="choice-btn" data-font="sarabun" type="button">Sarabun</button>
+      </div>
+      <div class="grid-3">
+        <button class="choice-btn active" data-copy="std" type="button">ข้อความชัด</button>
+        <button class="choice-btn" data-copy="pro" type="button">ข้อความสุภาพ</button>
+        <button class="choice-btn" data-copy="fast" type="button">ข้อความกระชับ</button>
+      </div>
+
+      <div class="sec-lbl">🔊 เสียงคลิก (ดังชัดกำลังดี)</div>
+      <div class="grid-2">
+        <button class="choice-btn active" data-sound="crystal" type="button">✨ คริสตัลล้ำๆ</button>
+        <button class="choice-btn" data-sound="synth" type="button">🎛️ ซินธ์นุ่ม</button>
+        <button class="choice-btn" data-sound="marimba" type="button">🎶 มาริมบ้าใสๆ</button>
+        <button class="choice-btn" data-sound="off" type="button">🔇 ปิดเสียง</button>
+      </div>
+
+      <div class="sec-lbl">รหัสเครื่อง (Device ID)</div>
       <div style="display:flex;gap:6px;">
         <input id="devInput" type="text" placeholder="เช่น DRV-01" />
         <button id="btnSaveDev" class="btn-ghost" type="button">บันทึก</button>
@@ -845,12 +833,70 @@
       z10: { name: "สมัยคงคา", lat: 9.7525, lon: 99.9860 }
     };
 
+    const PRESETS = {
+      gold_pro: {
+        theme: "gold", art: "waves", frame: "round", font: "noto", copy: "std", sound: "crystal", eye: false
+      },
+      sakura_cute: {
+        theme: "sakura", art: "botanical", frame: "soft", font: "prompt", copy: "pro", sound: "marimba", eye: false
+      },
+      peach_soft: {
+        theme: "peach", art: "horizon", frame: "soft", font: "sarabun", copy: "pro", sound: "marimba", eye: true
+      },
+      nordic_eye: {
+        theme: "nordic", art: "radar", frame: "double", font: "sarabun", copy: "pro", sound: "synth", eye: true
+      },
+      sage_zen: {
+        theme: "sage", art: "horizon", frame: "soft", font: "sarabun", copy: "pro", sound: "synth", eye: true
+      },
+      macaron_pop: {
+        theme: "macaron", art: "geo", frame: "glow", font: "prompt", copy: "fast", sound: "crystal", eye: false
+      }
+    };
+
+    const COPY_PACK = {
+      std: {
+        badge: "SUPREME WIDGET",
+        sugBadge: "⚡ ขยับเปลี่ยนจุด",
+        tapHint: "แตะการ์ดดูนาฬิกาเข็ม",
+        navBtn: "นำทางไป",
+        myJobs: "งานของคุณวันนี้",
+        hitZone: "งานเข้าโซนไหนล่าสุด",
+        ratioFoot: "แตะเพื่อดูนาฬิกาเข็ม ›"
+      },
+      pro: {
+        badge: "PREMIUM CONCIERGE",
+        sugBadge: "✨ จุดแนะนำสำหรับคุณ",
+        tapHint: "แตะเพื่อเปิดนาฬิกาเข็ม",
+        navBtn: "เริ่มนำทาง",
+        myJobs: "ยอดงานวันนี้ของคุณ",
+        hitZone: "โซนที่เพิ่งมีงานเข้าล่าสุด",
+        ratioFoot: "แตะเพื่อดูหน้าปัดนาฬิกาเข็ม ›"
+      },
+      fast: {
+        badge: "FAST DISPATCH",
+        sugBadge: "🚀 ย้ายจุดไว",
+        tapHint: "แตะดูเวลา",
+        navBtn: "ไปเลย",
+        myJobs: "งานวันนี้",
+        hitZone: "โซนล่าสุด",
+        ratioFoot: "แตะดูนาฬิกา ›"
+      }
+    };
+
     const qs = new URLSearchParams(location.search);
     let devId = (qs.get("id") || qs.get("device") || localStorage.getItem("DRV_WIDGET_ID") || "DRV-01").trim();
-    let savedTheme = localStorage.getItem("DRV_WIDGET_THEME") || "gold";
-    let savedArt = localStorage.getItem("DRV_WIDGET_ART") || "waves";
-    let savedEye = localStorage.getItem("DRV_WIDGET_EYE") === "1";
-    let soundOn = localStorage.getItem("DRV_WIDGET_SOUND") !== "0";
+
+    let state = {
+      preset: localStorage.getItem("W_PRESET") || "gold_pro",
+      theme: localStorage.getItem("W_THEME") || "gold",
+      art: localStorage.getItem("W_ART") || "waves",
+      frame: localStorage.getItem("W_FRAME") || "round",
+      font: localStorage.getItem("W_FONT") || "noto",
+      copy: localStorage.getItem("W_COPY") || "std",
+      sound: localStorage.getItem("W_SOUND") || "crystal",
+      eye: localStorage.getItem("W_EYE") === "1"
+    };
 
     let driversMap = {};
     let me = null;
@@ -859,8 +905,9 @@
 
     const $ = id => document.getElementById(id);
 
-    function playThemeClick(kind = "tap") {
-      if (!soundOn) return;
+    // เสียงคลิกดังชัดขึ้นกำลังดี และปรับสไตล์เสียงได้
+    function playClick(type = "tap") {
+      if (state.sound === "off") return;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
@@ -869,124 +916,149 @@
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
 
-        const isKawaii = ["sakura", "peach", "macaron"].includes(savedTheme);
-        const isCalm = ["sage", "nordic"].includes(savedTheme) || savedEye;
-
-        if (kind === "nav") {
-          osc.type = isKawaii ? "sine" : "triangle";
-          osc.frequency.setValueAtTime(isKawaii ? 660 : 520, now);
-          osc.frequency.exponentialRampToValueAtTime(isKawaii ? 990 : 880, now + 0.14);
-        } else if (kind === "toggle") {
-          osc.type = isKawaii ? "sine" : "triangle";
-          osc.frequency.setValueAtTime(isCalm ? 440 : 580, now);
-          osc.frequency.exponentialRampToValueAtTime(isCalm ? 620 : 820, now + 0.09);
+        if (state.sound === "marimba") {
+          osc.type = "sine";
+          const f0 = type === "nav" ? 680 : (type === "toggle" ? 560 : 500);
+          const f1 = type === "nav" ? 1020 : (type === "toggle" ? 840 : 740);
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.exponentialRampToValueAtTime(f1, now + 0.085);
+        } else if (state.sound === "synth") {
+          osc.type = "triangle";
+          const f0 = type === "nav" ? 420 : (type === "toggle" ? 360 : 320);
+          const f1 = type === "nav" ? 660 : (type === "toggle" ? 520 : 240);
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.exponentialRampToValueAtTime(f1, now + 0.11);
         } else {
-          osc.type = isKawaii ? "sine" : (isCalm ? "sine" : "triangle");
-          const baseFreq = isKawaii ? 780 : (isCalm ? 480 : 640);
-          osc.frequency.setValueAtTime(baseFreq, now);
-          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.62, now + 0.065);
+          // crystal
+          osc.type = "triangle";
+          const f0 = type === "nav" ? 620 : (type === "toggle" ? 540 : 720);
+          const f1 = type === "nav" ? 1140 : (type === "toggle" ? 880 : 460);
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.exponentialRampToValueAtTime(f1, now + 0.09);
         }
 
-        const peak = savedEye ? 0.045 : 0.08;
-        gain.gain.setValueAtTime(0.0001, now);
+        const peak = state.eye ? 0.11 : 0.18;
+        gain.gain.setValueAtTime(0.001, now);
         gain.gain.linearRampToValueAtTime(peak, now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + (kind === "nav" ? 0.16 : 0.085));
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + (type === "nav" ? 0.17 : 0.105));
 
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + (kind === "nav" ? 0.17 : 0.09));
+        osc.stop(now + (type === "nav" ? 0.18 : 0.11));
       } catch (e) {}
     }
 
-    function updateArtworkBg() {
+    function updateArtwork() {
       const layer = $("bgArtwork");
-      if (savedArt === "none") {
+      if (state.art === "none") {
         layer.innerHTML = "";
         return;
       }
 
-      const accentHex = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f5b942";
-      let svgInner = "";
+      const c = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f5b942";
+      let svg = "";
 
-      if (savedArt === "waves") {
-        svgInner = `
+      if (state.art === "waves") {
+        svg = `
           <defs>
-            <linearGradient id="wg1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="${accentHex}" stop-opacity="0.65"/>
-              <stop offset="100%" stop-color="${accentHex}" stop-opacity="0.08"/>
+            <linearGradient id="wg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${c}" stop-opacity="0.62"/>
+              <stop offset="100%" stop-color="${c}" stop-opacity="0.08"/>
             </linearGradient>
           </defs>
-          <path d="M-60 150 C 120 20, 280 310, 660 95 L660 320 C 310 470, 140 210, -60 350 Z" fill="url(#wg1)"/>
-          <path d="M-60 220 C 150 100, 310 380, 660 175" fill="none" stroke="${accentHex}" stroke-width="2.5" opacity="0.7"/>
-          <path d="M-60 560 C 170 430, 340 730, 660 510 L660 760 C 330 910, 150 640, -60 790 Z" fill="url(#wg1)"/>
-          <path d="M-60 630 C 190 500, 360 790, 660 580" fill="none" stroke="${accentHex}" stroke-width="2.2" opacity="0.65"/>
-          <circle cx="470" cy="240" r="145" fill="none" stroke="${accentHex}" stroke-width="1.8" stroke-dasharray="8 8" opacity="0.55"/>
+          <path d="M-60 150 C 120 20, 280 310, 660 95 L660 320 C 310 470, 140 210, -60 350 Z" fill="url(#wg)"/>
+          <path d="M-60 220 C 150 100, 310 380, 660 175" fill="none" stroke="${c}" stroke-width="2.4" opacity="0.72"/>
+          <path d="M-60 560 C 170 430, 340 730, 660 510 L660 760 C 330 910, 150 640, -60 790 Z" fill="url(#wg)"/>
+          <circle cx="470" cy="240" r="145" fill="none" stroke="${c}" stroke-width="1.8" stroke-dasharray="8 8" opacity="0.55"/>
         `;
-      } else if (savedArt === "radar") {
-        svgInner = `
-          <defs>
-            <radialGradient id="rg1" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="${accentHex}" stop-opacity="0.32"/>
-              <stop offset="100%" stop-color="${accentHex}" stop-opacity="0"/>
-            </radialGradient>
-          </defs>
-          <circle cx="300" cy="450" r="290" fill="url(#rg1)"/>
-          <circle cx="300" cy="450" r="95" fill="none" stroke="${accentHex}" stroke-width="2.4" opacity="0.75"/>
-          <circle cx="300" cy="450" r="185" fill="none" stroke="${accentHex}" stroke-width="1.8" stroke-dasharray="7 7" opacity="0.6"/>
-          <circle cx="300" cy="450" r="275" fill="none" stroke="${accentHex}" stroke-width="2" opacity="0.5"/>
-          <line x1="300" y1="90" x2="300" y2="810" stroke="${accentHex}" stroke-width="1.5" opacity="0.45"/>
-          <line x1="20" y1="450" x2="580" y2="450" stroke="${accentHex}" stroke-width="1.5" opacity="0.45"/>
-          <polygon points="300,450 510,240 565,335" fill="${accentHex}" opacity="0.16"/>
+      } else if (state.art === "radar") {
+        svg = `
+          <circle cx="300" cy="450" r="95" fill="none" stroke="${c}" stroke-width="2.4" opacity="0.75"/>
+          <circle cx="300" cy="450" r="185" fill="none" stroke="${c}" stroke-width="1.8" stroke-dasharray="7 7" opacity="0.6"/>
+          <circle cx="300" cy="450" r="275" fill="none" stroke="${c}" stroke-width="2" opacity="0.5"/>
+          <line x1="300" y1="90" x2="300" y2="810" stroke="${c}" stroke-width="1.5" opacity="0.45"/>
+          <line x1="20" y1="450" x2="580" y2="450" stroke="${c}" stroke-width="1.5" opacity="0.45"/>
+          <polygon points="300,450 510,240 565,335" fill="${c}" opacity="0.18"/>
         `;
-      } else if (savedArt === "botanical") {
-        svgInner = `
-          <circle cx="115" cy="145" r="88" fill="${accentHex}" opacity="0.14"/>
-          <circle cx="115" cy="145" r="62" fill="none" stroke="${accentHex}" stroke-width="2.2" opacity="0.7"/>
-          <circle cx="115" cy="145" r="28" fill="none" stroke="${accentHex}" stroke-width="1.8" opacity="0.6"/>
-          <circle cx="485" cy="710" r="112" fill="${accentHex}" opacity="0.14"/>
-          <circle cx="485" cy="710" r="82" fill="none" stroke="${accentHex}" stroke-width="2.2" opacity="0.7"/>
-          <circle cx="485" cy="710" r="40" fill="none" stroke="${accentHex}" stroke-width="1.8" stroke-dasharray="5 6" opacity="0.6"/>
-          <path d="M50 830 C 170 670, 290 820, 420 650" fill="none" stroke="${accentHex}" stroke-width="2.4" opacity="0.6"/>
-          <path d="M90 120 C 210 220, 340 80, 490 190" fill="none" stroke="${accentHex}" stroke-width="2" opacity="0.45"/>
+      } else if (state.art === "botanical") {
+        svg = `
+          <circle cx="115" cy="145" r="88" fill="${c}" opacity="0.16"/>
+          <circle cx="115" cy="145" r="62" fill="none" stroke="${c}" stroke-width="2.2" opacity="0.72"/>
+          <circle cx="115" cy="145" r="28" fill="none" stroke="${c}" stroke-width="1.8" opacity="0.6"/>
+          <circle cx="485" cy="710" r="112" fill="${c}" opacity="0.16"/>
+          <circle cx="485" cy="710" r="82" fill="none" stroke="${c}" stroke-width="2.2" opacity="0.72"/>
+          <path d="M50 830 C 170 670, 290 820, 420 650" fill="none" stroke="${c}" stroke-width="2.4" opacity="0.62"/>
+        `;
+      } else if (state.art === "horizon") {
+        svg = `
+          <path d="M-40 620 L 140 420 L 290 560 L 450 380 L 640 600 L 640 920 L -40 920 Z" fill="${c}" opacity="0.13"/>
+          <path d="M-40 620 L 140 420 L 290 560 L 450 380 L 640 600" fill="none" stroke="${c}" stroke-width="2.4" opacity="0.68"/>
+          <circle cx="480" cy="180" r="64" fill="none" stroke="${c}" stroke-width="2.2" opacity="0.65"/>
+        `;
+      } else if (state.art === "geo") {
+        svg = `
+          <rect x="65" y="130" width="140" height="140" rx="24" transform="rotate(18 135 200)" fill="none" stroke="${c}" stroke-width="2.2" opacity="0.65"/>
+          <rect x="370" y="540" width="170" height="170" rx="30" transform="rotate(-14 455 625)" fill="${c}" opacity="0.12"/>
+          <rect x="370" y="540" width="170" height="170" rx="30" transform="rotate(-14 455 625)" fill="none" stroke="${c}" stroke-width="2" opacity="0.62"/>
         `;
       }
 
-      layer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">${svgInner}</svg>`;
+      layer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice">${svg}</svg>`;
     }
 
-    function applyTheme(t) {
-      savedTheme = t;
-      document.body.dataset.theme = t;
-      localStorage.setItem("DRV_WIDGET_THEME", t);
-      document.querySelectorAll("[data-theme]").forEach(b => {
-        b.classList.toggle("active", b.dataset.theme === t);
-      });
-      updateArtworkBg();
+    function applyCopy() {
+      const cp = COPY_PACK[state.copy] || COPY_PACK.std;
+      $("topBadge").textContent = cp.badge;
+      $("sugBadge").textContent = cp.sugBadge;
+      $("tapHint").textContent = cp.tapHint;
+      $("btnNav").textContent = cp.navBtn;
+      $("lblMyJobs").textContent = cp.myJobs;
+      $("lblHitZone").textContent = cp.hitZone;
+      $("ratioFoot").textContent = cp.ratioFoot;
     }
 
-    function applyArtwork(art) {
-      savedArt = art;
-      localStorage.setItem("DRV_WIDGET_ART", art);
-      document.querySelectorAll("[data-art]").forEach(b => {
-        b.classList.toggle("active", b.dataset.art === art);
-      });
-      updateArtworkBg();
+    function syncActiveButtons() {
+      document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("active", b.dataset.preset === state.preset));
+      document.querySelectorAll("[data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === state.theme));
+      document.querySelectorAll("[data-art]").forEach(b => b.classList.toggle("active", b.dataset.art === state.art));
+      document.querySelectorAll("[data-frame]").forEach(b => b.classList.toggle("active", b.dataset.frame === state.frame));
+      document.querySelectorAll("[data-font]").forEach(b => b.classList.toggle("active", b.dataset.font === state.font));
+      document.querySelectorAll("[data-copy]").forEach(b => b.classList.toggle("active", b.dataset.copy === state.copy));
+      document.querySelectorAll("[data-sound]").forEach(b => b.classList.toggle("active", b.dataset.sound === state.sound));
+
+      $("btnEyeComfort").classList.toggle("active", state.eye);
+      $("eyeStatusTxt").textContent = state.eye ? "เปิดอยู่" : "ปิดอยู่";
     }
 
-    function applyEyeComfort(on) {
-      savedEye = !!on;
-      document.body.classList.toggle("eye-comfort", savedEye);
-      localStorage.setItem("DRV_WIDGET_EYE", savedEye ? "1" : "0");
-      $("btnEyeComfort").classList.toggle("active", savedEye);
-      $("eyeStatusTxt").textContent = savedEye ? "เปิดอยู่" : "ปิดอยู่";
+    function applyAllState(save = true) {
+      document.body.dataset.theme = state.theme;
+      document.body.dataset.font = state.font;
+      document.body.dataset.frame = state.frame;
+      document.body.classList.toggle("eye-comfort", !!state.eye);
+
+      updateArtwork();
+      applyCopy();
+      syncActiveButtons();
+
+      if (save) {
+        localStorage.setItem("W_PRESET", state.preset);
+        localStorage.setItem("W_THEME", state.theme);
+        localStorage.setItem("W_ART", state.art);
+        localStorage.setItem("W_FRAME", state.frame);
+        localStorage.setItem("W_FONT", state.font);
+        localStorage.setItem("W_COPY", state.copy);
+        localStorage.setItem("W_SOUND", state.sound);
+        localStorage.setItem("W_EYE", state.eye ? "1" : "0");
+      }
     }
 
-    function applySound(on) {
-      soundOn = !!on;
-      localStorage.setItem("DRV_WIDGET_SOUND", soundOn ? "1" : "0");
-      $("btnSound").classList.toggle("on", soundOn);
-      $("btnSound").textContent = soundOn ? "🔊" : "🔇";
+    function applyPreset(presetKey) {
+      const p = PRESETS[presetKey];
+      if (!p) return;
+      state.preset = presetKey;
+      Object.assign(state, p);
+      applyAllState(true);
     }
 
     function distKm(aLat, aLon, bLat, bLon) {
@@ -1223,7 +1295,7 @@
     }
 
     function toggleClockPanel() {
-      playThemeClick("toggle");
+      playClick("toggle");
       $("clockPanel").classList.toggle("open");
     }
 
@@ -1232,28 +1304,85 @@
 
     $("btnNav").addEventListener("click", ev => {
       ev.stopPropagation();
-      playThemeClick("nav");
+      playClick("nav");
       window.open(targetNavUrl, "_blank", "noopener,noreferrer");
     });
 
-    $("btnSound").addEventListener("click", () => {
-      const next = !soundOn;
-      applySound(next);
-      if (next) playThemeClick("toggle");
-    });
-
     $("btnSettings").addEventListener("click", () => {
-      playThemeClick("tap");
+      playClick("tap");
       $("settings").classList.toggle("open");
     });
 
     $("btnEyeComfort").addEventListener("click", () => {
-      applyEyeComfort(!savedEye);
-      playThemeClick("toggle");
+      state.eye = !state.eye;
+      state.preset = "custom";
+      applyAllState(true);
+      playClick("toggle");
+    });
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyPreset(btn.dataset.preset);
+        playClick("nav");
+      });
+    });
+
+    document.querySelectorAll("[data-theme]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.theme = btn.dataset.theme;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-art]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.art = btn.dataset.art;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-frame]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.frame = btn.dataset.frame;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-font]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.font = btn.dataset.font;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-copy]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.copy = btn.dataset.copy;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-sound]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.sound = btn.dataset.sound;
+        state.preset = "custom";
+        applyAllState(true);
+        playClick("toggle");
+      });
     });
 
     $("btnSaveDev").addEventListener("click", () => {
-      playThemeClick("toggle");
+      playClick("toggle");
       const v = $("devInput").value.trim();
       if (!v) return;
       devId = v;
@@ -1264,25 +1393,7 @@
       poll();
     });
 
-    document.querySelectorAll("[data-theme]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        applyTheme(btn.dataset.theme);
-        playThemeClick("toggle");
-      });
-    });
-
-    document.querySelectorAll("[data-art]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        applyArtwork(btn.dataset.art);
-        playThemeClick("toggle");
-      });
-    });
-
-    applyTheme(savedTheme);
-    applyArtwork(savedArt);
-    applyEyeComfort(savedEye);
-    applySound(soundOn);
-
+    applyAllState(false);
     setInterval(render, 1000);
     poll();
     setInterval(poll, 4000);
