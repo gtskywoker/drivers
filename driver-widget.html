@@ -3,192 +3,191 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · ครบจบในหน้าเดียว</title>
+  <title>SUPREME WIDGET · สบายตา ครบจบในหน้าเดียว</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+Thai:wght@500;600;700;800;900&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-a: #080a10;
-      --bg-b: #121726;
-      --surface: rgba(18, 24, 40, 0.90);
-      --surface-2: rgba(9, 13, 22, 0.84);
-      --line: rgba(255, 255, 255, 0.16);
-      --accent: #f5b942;
-      --accent-soft: rgba(245, 185, 66, 0.22);
-      --free: #10b981;
-      --busy: #f97316;
-      --nav-btn-a: #0f766e;
-      --nav-btn-b: #0d9488;
-      --text: #f8fafc;
-      --text-strong: #ffffff;
-      --muted: #94a3b8;
-      --marker-stroke: #090d16;
+      --bg-a: #0c0f16;
+      --bg-b: #161c28;
+      --surface: rgba(23, 30, 44, 0.92);
+      --surface-2: rgba(14, 19, 29, 0.86);
+      --line: rgba(226, 232, 240, 0.14);
+      --accent: #e5b55c;
+      --accent-soft: rgba(229, 181, 92, 0.17);
+      --free: #34b88a;
+      --busy: #e8834a;
+      --nav-btn-a: #1b6b63;
+      --nav-btn-b: #238279;
+      --text: #e6ecf5;
+      --text-strong: #f8fafc;
+      --muted: #98a6b8;
+      --marker-stroke: #111622;
 
       --font-main: 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
       --font-num: 'Chakra Petch', 'Noto Sans Thai', monospace;
       --card-radius: 20px;
       --card-border: 1.5px solid var(--line);
-      --card-shadow: 0 8px 20px rgba(0, 0, 0, 0.30);
+      --card-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
 
-      --g1: #fef08a; --g2: #fcd34d; --g3: #f59e0b; --g4: #d97706; --g5: #b45309; --g6: #78350f;
+      --g1: #f0d78c; --g2: #e5b55c; --g3: #cf973d; --g4: #ad792b; --g5: #8a5e1f; --g6: #694717;
     }
 
     body[data-theme="onyx"] {
-      --bg-a: #020305; --bg-b: #07090e;
-      --surface: #0b0e14; --surface-2: #05070a;
-      --line: rgba(255, 255, 255, 0.14);
-      --accent: #eab308; --accent-soft: rgba(234, 179, 8, 0.18);
-      --free: #10b981; --busy: #f97316;
-      --nav-btn-a: #047857; --nav-btn-b: #059669;
-      --text: #e5e7eb; --text-strong: #ffffff; --muted: #9ca3af;
-      --marker-stroke: #05070a;
-      --g1: #fde047; --g2: #eab308; --g3: #ca8a04; --g4: #a16207; --g5: #854d0e; --g6: #713f12;
+      --bg-a: #07090d; --bg-b: #0e1219;
+      --surface: #121720; --surface-2: #0a0d13;
+      --line: rgba(226, 232, 240, 0.12);
+      --accent: #d4a843; --accent-soft: rgba(212, 168, 67, 0.15);
+      --free: #34b88a; --busy: #e8834a;
+      --nav-btn-a: #14635b; --nav-btn-b: #1b7a70;
+      --text: #dce2ec; --text-strong: #f3f6fa; --muted: #939fb0;
+      --marker-stroke: #0a0d13;
+      --g1: #e8ca74; --g2: #d4a843; --g3: #b3892d; --g4: #8f6b1f; --g5: #6e5116; --g6: #523c10;
     }
 
     body[data-theme="paper"] {
-      --bg-a: #f3f5f8; --bg-b: #e9edf3;
-      --surface: #ffffff; --surface-2: #f4f6f9;
-      --line: rgba(15, 23, 42, 0.14);
-      --accent: #0f766e; --accent-soft: rgba(15, 118, 110, 0.12);
-      --free: #059669; --busy: #ea580c;
-      --nav-btn-a: #0f766e; --nav-btn-b: #0d9488;
-      --text: #1e293b; --text-strong: #0f172a; --muted: #475569;
-      --marker-stroke: #ffffff;
-      --g1: #0f766e; --g2: #0d9488; --g3: #14b8a6; --g4: #2dd4bf; --g5: #5eead4; --g6: #99f6e4;
+      --bg-a: #e9ecf1; --bg-b: #dfe4ec;
+      --surface: #f7f8fa; --surface-2: #eceff4;
+      --line: rgba(30, 41, 59, 0.13);
+      --accent: #256d66; --accent-soft: rgba(37, 109, 102, 0.12);
+      --free: #1d8a63; --busy: #cf6b36;
+      --nav-btn-a: #256d66; --nav-btn-b: #2e827a;
+      --text: #283445; --text-strong: #17202e; --muted: #5b687a;
+      --marker-stroke: #f7f8fa;
+      --g1: #256d66; --g2: #2e827a; --g3: #419990; --g4: #62b3aa; --g5: #87c9c2; --g6: #aedbd6;
     }
 
     body[data-theme="sakura"] {
-      --bg-a: #22111b; --bg-b: #321827;
-      --surface: rgba(54, 27, 44, 0.90); --surface-2: rgba(33, 15, 27, 0.84);
-      --line: rgba(255, 214, 232, 0.20);
-      --accent: #f9a8d4; --accent-soft: rgba(249, 168, 212, 0.24);
-      --free: #6ee7b7; --busy: #fdba74;
-      --nav-btn-a: #db2777; --nav-btn-b: #ec4899;
-      --text: #fff5f9; --text-strong: #ffffff; --muted: #f3c6d8;
-      --marker-stroke: #210f1b;
-      --g1: #fce7f3; --g2: #fbcfe8; --g3: #f9a8d4; --g4: #f472b6; --g5: #ec4899; --g6: #9d174d;
+      --bg-a: #21141c; --bg-b: #2f1c28;
+      --surface: rgba(52, 31, 44, 0.92); --surface-2: rgba(33, 19, 28, 0.86);
+      --line: rgba(245, 212, 226, 0.15);
+      --accent: #e09ab8; --accent-soft: rgba(224, 154, 184, 0.18);
+      --free: #67c49f; --busy: #e39e74;
+      --nav-btn-a: #a83c6b; --nav-btn-b: #bf4c7e;
+      --text: #f5e9ef; --text-strong: #fdf7fa; --muted: #c9a7b6;
+      --marker-stroke: #21131c;
+      --g1: #f0cadb; --g2: #e7b1c8; --g3: #e09ab8; --g4: #c77b9c; --g5: #a85e7e; --g6: #82445f;
     }
 
     body[data-theme="peach"] {
-      --bg-a: #22140e; --bg-b: #321e15;
-      --surface: rgba(54, 35, 25, 0.90); --surface-2: rgba(32, 20, 14, 0.84);
-      --line: rgba(255, 224, 198, 0.20);
-      --accent: #fdba74; --accent-soft: rgba(253, 186, 116, 0.24);
-      --free: #86efac; --busy: #f87171;
-      --nav-btn-a: #ea580c; --nav-btn-b: #f97316;
-      --text: #fff8f3; --text-strong: #ffffff; --muted: #ebd0bc;
-      --marker-stroke: #20140e;
-      --g1: #ffedd5; --g2: #fed7aa; --g3: #fdba74; --g4: #fb923c; --g5: #f97316; --g6: #9a3412;
+      --bg-a: #211611; --bg-b: #302018;
+      --surface: rgba(52, 36, 28, 0.92); --surface-2: rgba(33, 22, 17, 0.86);
+      --line: rgba(245, 218, 196, 0.15);
+      --accent: #dfa472; --accent-soft: rgba(223, 164, 114, 0.18);
+      --free: #72c496; --busy: #de7a68;
+      --nav-btn-a: #b55b2c; --nav-btn-b: #cc6b39;
+      --text: #f5ece6; --text-strong: #fdf9f6; --muted: #cbb09c;
+      --marker-stroke: #211611;
+      --g1: #f2cfa9; --g2: #e8b98c; --g3: #dfa472; --g4: #c48754; --g5: #a36a3c; --g6: #7d4e29;
     }
 
     body[data-theme="macaron"] {
-      --bg-a: #0c1c20; --bg-b: #13282e;
-      --surface: rgba(23, 48, 54, 0.90); --surface-2: rgba(13, 29, 34, 0.84);
-      --line: rgba(186, 247, 238, 0.20);
-      --accent: #67e8f9; --accent-soft: rgba(103, 232, 249, 0.24);
-      --free: #6ee7b7; --busy: #fcd34d;
-      --nav-btn-a: #0891b2; --nav-btn-b: #06b6d4;
-      --text: #f0fdff; --text-strong: #ffffff; --muted: #b5e2e8;
-      --marker-stroke: #0d1d22;
-      --g1: #cffafe; --g2: #a5f3fc; --g3: #67e8f9; --g4: #22d3ee; --g5: #06b6d4; --g6: #155e75;
+      --bg-a: #101d21; --bg-b: #17292f;
+      --surface: rgba(26, 46, 53, 0.92); --surface-2: rgba(16, 29, 34, 0.86);
+      --line: rgba(186, 228, 232, 0.15);
+      --accent: #6ec4d4; --accent-soft: rgba(110, 196, 212, 0.18);
+      --free: #65c49c; --busy: #dfc068;
+      --nav-btn-a: #1d7587; --nav-btn-b: #258b9f;
+      --text: #e7f4f6; --text-strong: #f7fcfd; --muted: #9ec0c7;
+      --marker-stroke: #101d22;
+      --g1: #b8e3eb; --g2: #93d3df; --g3: #6ec4d4; --g4: #4fa6b8; --g5: #368796; --g6: #246573;
     }
 
     body[data-theme="sage"] {
-      --bg-a: #101613; --bg-b: #19231e;
-      --surface: rgba(30, 42, 36, 0.90); --surface-2: rgba(18, 26, 22, 0.84);
-      --line: rgba(214, 228, 220, 0.18);
-      --accent: #a3e635; --accent-soft: rgba(163, 230, 53, 0.20);
-      --free: #4ade80; --busy: #fbbf24;
-      --nav-btn-a: #3f6212; --nav-btn-b: #4d7c0f;
-      --text: #f4f7f5; --text-strong: #ffffff; --muted: #b5c4bc;
-      --marker-stroke: #121a16;
-      --g1: #ecfccb; --g2: #d9f99d; --g3: #bef264; --g4: #a3e635; --g5: #84cc16; --g6: #3f6212;
+      --bg-a: #131916; --bg-b: #1c2621;
+      --surface: rgba(32, 43, 37, 0.92); --surface-2: rgba(20, 28, 24, 0.86);
+      --line: rgba(212, 224, 217, 0.15);
+      --accent: #9ec46a; --accent-soft: rgba(158, 196, 106, 0.17);
+      --free: #5bc289; --busy: #deb35b;
+      --nav-btn-a: #476624; --nav-btn-b: #577c2e;
+      --text: #ebf0ed; --text-strong: #f7faf8; --muted: #a4b5ab;
+      --marker-stroke: #141c18;
+      --g1: #d4e8b5; --g2: #b9d68e; --g3: #9ec46a; --g4: #7fa64d; --g5: #628535; --g6: #486325;
     }
 
     body[data-theme="nordic"] {
-      --bg-a: #0f1622; --bg-b: #182336;
-      --surface: rgba(29, 41, 62, 0.90); --surface-2: rgba(16, 24, 38, 0.84);
-      --line: rgba(203, 213, 225, 0.18);
-      --accent: #93c5fd; --accent-soft: rgba(147, 197, 253, 0.22);
-      --free: #34d399; --busy: #fb923c;
-      --nav-btn-a: #2563eb; --nav-btn-b: #3b82f6;
-      --text: #f1f5f9; --text-strong: #ffffff; --muted: #b0bfd4;
-      --marker-stroke: #101826;
-      --g1: #dbeafe; --g2: #bfdbfe; --g3: #93c5fd; --g4: #60a5fa; --g5: #3b82f6; --g6: #1e40af;
+      --bg-a: #121824; --bg-b: #1b2536;
+      --surface: rgba(31, 43, 62, 0.92); --surface-2: rgba(19, 27, 40, 0.86);
+      --line: rgba(203, 213, 225, 0.15);
+      --accent: #86aee0; --accent-soft: rgba(134, 174, 224, 0.18);
+      --free: #52be96; --busy: #e09165;
+      --nav-btn-a: #2c5b96; --nav-btn-b: #386eb0;
+      --text: #e8eef5; --text-strong: #f7f9fc; --muted: #9fb0c7;
+      --marker-stroke: #131b28;
+      --g1: #c8dcf5; --g2: #a7c5eb; --g3: #86aee0; --g4: #6591c9; --g5: #4872a8; --g6: #32537d;
     }
 
-    /* 6 New Trendy Themes */
     body[data-theme="cyber"] {
-      --bg-a: #050d0c; --bg-b: #0b1c19;
-      --surface: rgba(12, 31, 28, 0.92); --surface-2: rgba(6, 17, 15, 0.86);
-      --line: rgba(52, 211, 153, 0.22);
-      --accent: #34d399; --accent-soft: rgba(52, 211, 153, 0.22);
-      --free: #a3e635; --busy: #fb7185;
-      --nav-btn-a: #059669; --nav-btn-b: #10b981;
-      --text: #ecfdf5; --text-strong: #ffffff; --muted: #86efac;
-      --marker-stroke: #06110f;
-      --g1: #a7f3d0; --g2: #6ee7b7; --g3: #34d399; --g4: #10b981; --g5: #059669; --g6: #065f46;
+      --bg-a: #0c1715; --bg-b: #122421;
+      --surface: rgba(20, 38, 35, 0.92); --surface-2: rgba(12, 24, 22, 0.86);
+      --line: rgba(134, 214, 184, 0.15);
+      --accent: #57bd96; --accent-soft: rgba(87, 189, 150, 0.17);
+      --free: #9bc46a; --busy: #de7d8c;
+      --nav-btn-a: #1c6e55; --nav-btn-b: #248567;
+      --text: #e6f2ee; --text-strong: #f5fbf9; --muted: #9ab8ae;
+      --marker-stroke: #0c1816;
+      --g1: #b8e3d2; --g2: #87cfb3; --g3: #57bd96; --g4: #3e9e79; --g5: #2c7d5e; --g6: #1e5c45;
     }
 
     body[data-theme="coral"] {
-      --bg-a: #241012; --bg-b: #36171a;
-      --surface: rgba(58, 25, 29, 0.90); --surface-2: rgba(34, 14, 17, 0.85);
-      --line: rgba(254, 205, 211, 0.20);
-      --accent: #fb7185; --accent-soft: rgba(251, 113, 133, 0.24);
-      --free: #fde047; --busy: #fb923c;
-      --nav-btn-a: #e11d48; --nav-btn-b: #f43f5e;
-      --text: #fff1f2; --text-strong: #ffffff; --muted: #fecdd3;
-      --marker-stroke: #220e11;
-      --g1: #ffe4e6; --g2: #fecdd3; --g3: #fda4af; --g4: #fb7185; --g5: #f43f5e; --g6: #9f1239;
+      --bg-a: #221315; --bg-b: #321b1e;
+      --surface: rgba(54, 29, 33, 0.92); --surface-2: rgba(34, 18, 21, 0.86);
+      --line: rgba(245, 204, 209, 0.15);
+      --accent: #de7d8c; --accent-soft: rgba(222, 125, 140, 0.18);
+      --free: #dcc26c; --busy: #e09165;
+      --nav-btn-a: #a8384a; --nav-btn-b: #bf4559;
+      --text: #f5e9eb; --text-strong: #fdf7f8; --muted: #c9a7ac;
+      --marker-stroke: #221215;
+      --g1: #f2cbd1; --g2: #e8a4af; --g3: #de7d8c; --g4: #c25d6d; --g5: #a14453; --g6: #7d313d;
     }
 
     body[data-theme="matcha"] {
-      --bg-a: #121a12; --bg-b: #1c291b;
-      --surface: rgba(31, 45, 30, 0.90); --surface-2: rgba(18, 27, 17, 0.85);
-      --line: rgba(217, 249, 157, 0.19);
-      --accent: #bef264; --accent-soft: rgba(190, 242, 100, 0.20);
-      --free: #6ee7b7; --busy: #f59e0b;
-      --nav-btn-a: #4d7c0f; --nav-btn-b: #65a30d;
-      --text: #f7fee7; --text-strong: #ffffff; --muted: #c7d9a7;
-      --marker-stroke: #121b11;
-      --g1: #ecfccb; --g2: #d9f99d; --g3: #bef264; --g4: #a3e635; --g5: #65a30d; --g6: #3f6212;
+      --bg-a: #141c14; --bg-b: #1e2a1e;
+      --surface: rgba(34, 47, 34, 0.92); --surface-2: rgba(21, 30, 21, 0.86);
+      --line: rgba(212, 228, 194, 0.15);
+      --accent: #adc977; --accent-soft: rgba(173, 201, 119, 0.17);
+      --free: #6bc49c; --busy: #d99b52;
+      --nav-btn-a: #4f6e29; --nav-btn-b: #618534;
+      --text: #edf2e8; --text-strong: #f8faf6; --muted: #a7b89c;
+      --marker-stroke: #151e15;
+      --g1: #dbe9c3; --g2: #c4da9c; --g3: #adc977; --g4: #8eab57; --g5: #708a3e; --g6: #53692c;
     }
 
     body[data-theme="lavender"] {
-      --bg-a: #161124; --bg-b: #221938;
-      --surface: rgba(41, 31, 66, 0.90); --surface-2: rgba(24, 17, 40, 0.85);
-      --line: rgba(221, 214, 254, 0.20);
-      --accent: #c4b5fd; --accent-soft: rgba(196, 181, 253, 0.23);
-      --free: #67e8f9; --busy: #f472b6;
-      --nav-btn-a: #7c3aed; --nav-btn-b: #8b5cf6;
-      --text: #f5f3ff; --text-strong: #ffffff; --muted: #c4b5fd;
-      --marker-stroke: #181128;
-      --g1: #ede9fe; --g2: #ddd6fe; --g3: #c4b5fd; --g4: #a78bfa; --g5: #8b5cf6; --g6: #5b21b6;
+      --bg-a: #181424; --bg-b: #241e36;
+      --surface: rgba(41, 34, 61, 0.92); --surface-2: rgba(25, 20, 39, 0.86);
+      --line: rgba(216, 210, 240, 0.15);
+      --accent: #ab9ce0; --accent-soft: rgba(171, 156, 224, 0.18);
+      --free: #6ec4d4; --busy: #d982ad;
+      --nav-btn-a: #5e489c; --nav-btn-b: #7258b8;
+      --text: #edeaf5; --text-strong: #f8f7fc; --muted: #aba2c7;
+      --marker-stroke: #191427;
+      --g1: #dcd5f2; --g2: #c3b8e8; --g3: #ab9ce0; --g4: #8e7cc9; --g5: #715fad; --g6: #544585;
     }
 
     body[data-theme="crimson"] {
-      --bg-a: #1e070b; --bg-b: #2f0b12;
-      --surface: rgba(52, 12, 20, 0.92); --surface-2: rgba(31, 6, 11, 0.86);
-      --line: rgba(252, 165, 165, 0.20);
-      --accent: #f87171; --accent-soft: rgba(248, 113, 113, 0.23);
-      --free: #34d399; --busy: #fbbf24;
-      --nav-btn-a: #b91c1c; --nav-btn-b: #dc2626;
-      --text: #fef2f2; --text-strong: #ffffff; --muted: #fca5a5;
-      --marker-stroke: #1f060b;
-      --g1: #fee2e2; --g2: #fecaca; --g3: #fca5a5; --g4: #f87171; --g5: #ef4444; --g6: #991b1b;
+      --bg-a: #1f0e11; --bg-b: #2e1419;
+      --surface: rgba(51, 22, 28, 0.92); --surface-2: rgba(32, 13, 17, 0.86);
+      --line: rgba(242, 196, 202, 0.15);
+      --accent: #d4777c; --accent-soft: rgba(212, 119, 124, 0.18);
+      --free: #5bc299; --busy: #d9a959;
+      --nav-btn-a: #943239; --nav-btn-b: #ab3c44;
+      --text: #f5e8ea; --text-strong: #fdf7f8; --muted: #c7a5aa;
+      --marker-stroke: #200e11;
+      --g1: #f0c5c8; --g2: #e29da1; --g3: #d4777c; --g4: #b5575d; --g5: #943e44; --g6: #702c31;
     }
 
     body[data-theme="glacier"] {
-      --bg-a: #0a1924; --bg-b: #10283a;
-      --surface: rgba(18, 45, 65, 0.90); --surface-2: rgba(10, 26, 39, 0.85);
-      --line: rgba(186, 230, 253, 0.21);
-      --accent: #38bdf8; --accent-soft: rgba(56, 189, 248, 0.23);
-      --free: #4ade80; --busy: #fb923c;
-      --nav-btn-a: #0284c7; --nav-btn-b: #0ea5e9;
-      --text: #f0f9ff; --text-strong: #ffffff; --muted: #bae6fd;
-      --marker-stroke: #0a1a27;
-      --g1: #e0f2fe; --g2: #bae6fd; --g3: #7dd3fc; --g4: #38bdf8; --g5: #0ea5e9; --g6: #0369a1;
+      --bg-a: #101c24; --bg-b: #172936;
+      --surface: rgba(25, 45, 60, 0.92); --surface-2: rgba(15, 28, 38, 0.86);
+      --line: rgba(194, 224, 240, 0.15);
+      --accent: #6cb4d9; --accent-soft: rgba(108, 180, 217, 0.18);
+      --free: #5ec294; --busy: #de9366;
+      --nav-btn-a: #256a8c; --nav-btn-b: #2f80a8;
+      --text: #e8f1f6; --text-strong: #f7fbfe; --muted: #9eb6c4;
+      --marker-stroke: #0f1c26;
+      --g1: #c4e2f2; --g2: #98cbe6; --g3: #6cb4d9; --g4: #4d96bd; --g5: #36789c; --g6: #255773;
     }
 
     body[data-font="prompt"] { --font-main: 'Prompt', 'Noto Sans Thai', system-ui, sans-serif; }
@@ -200,7 +199,7 @@
     }
     body[data-frame="glow"] .supreme-card {
       border-color: var(--accent);
-      box-shadow: 0 0 14px var(--accent-soft), 0 8px 18px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 0 10px var(--accent-soft), 0 8px 16px rgba(0, 0, 0, 0.20);
     }
     body[data-frame="soft"] .supreme-card {
       border-radius: 26px;
@@ -208,10 +207,10 @@
     }
 
     body.eye-comfort {
-      filter: saturate(0.76) contrast(0.93);
+      filter: saturate(0.68) contrast(0.91);
     }
     body.eye-comfort .bg-artwork {
-      opacity: 0.32;
+      opacity: 0.24;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -238,7 +237,7 @@
       inset: 0;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.62;
+      opacity: 0.48;
     }
     .bg-artwork svg {
       width: 100%;
@@ -283,7 +282,7 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      opacity: 0.80;
+      opacity: 0.65;
     }
 
     .topbar {
@@ -306,7 +305,7 @@
       border-radius: 50%;
       background: var(--free);
     }
-    .dot.off { background: #ef4444; }
+    .dot.off { background: #d65a5a; }
 
     .btn-ghost {
       background: var(--surface-2);
@@ -322,11 +321,11 @@
 
     .hero {
       padding: 9px 12px;
-      border-color: rgba(16, 185, 129, 0.55);
+      border-color: rgba(52, 184, 138, 0.45);
       flex-shrink: 0;
     }
     .hero.is-busy {
-      border-color: rgba(249, 115, 22, 0.65);
+      border-color: rgba(232, 131, 74, 0.55);
     }
 
     .hero-row {
@@ -344,7 +343,7 @@
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid var(--accent);
+      border: 1px solid var(--line);
     }
 
     .tag-zone {
@@ -353,7 +352,7 @@
       font-size: 11px;
       font-weight: 800;
       background: var(--accent-soft);
-      border: 1px solid var(--accent);
+      border: 1px solid var(--line);
       color: var(--text-strong);
     }
 
@@ -379,7 +378,7 @@
 
     .suggest-card {
       padding: 9px 12px;
-      border-color: var(--accent);
+      border-color: var(--line);
       cursor: pointer;
       flex-shrink: 0;
     }
@@ -430,7 +429,7 @@
       font-size: 11px;
       font-weight: 700;
       color: var(--text);
-      opacity: 0.92;
+      opacity: 0.90;
       line-height: 1.25;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -440,7 +439,7 @@
 
     .btn-nav {
       background: linear-gradient(135deg, var(--nav-btn-a), var(--nav-btn-b));
-      color: #ffffff;
+      color: #f8fafc;
       border: none;
       border-radius: 13px;
       padding: 8px 12px;
@@ -449,7 +448,7 @@
       font-weight: 900;
       white-space: nowrap;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.20);
       flex-shrink: 0;
     }
     .btn-nav:active { transform: scale(0.96); }
@@ -547,7 +546,7 @@
     }
     .hand-hour { width: 2.5px; height: 12px; background: var(--text-strong); margin-left: -1.25px; }
     .hand-min { width: 2px; height: 18px; background: var(--accent); margin-left: -1px; }
-    .hand-sec { width: 1.5px; height: 20px; background: #fb7185; margin-left: -0.75px; }
+    .hand-sec { width: 1.5px; height: 20px; background: #d67482; margin-left: -0.75px; }
 
     .dig-clock {
       font-size: 20px;
@@ -605,7 +604,7 @@
       font-weight: 800;
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid var(--accent);
+      border: 1px solid var(--line);
       white-space: nowrap;
     }
 
@@ -808,7 +807,7 @@
     }
   </style>
 </head>
-<body data-theme="gold" data-font="noto" data-frame="round">
+<body data-theme="gold" data-font="noto" data-frame="round" class="eye-comfort">
   <div id="bgArtwork" class="bg-artwork"></div>
 
   <div class="wrap">
@@ -945,44 +944,44 @@
     <section id="settings" class="settings supreme-card">
       <div class="edge-deco"></div>
       <div class="card-content" style="display:flex;flex-direction:column;gap:8px;">
-        <button id="btnEyeComfort" class="toggle-wide" type="button">
+        <button id="btnEyeComfort" class="toggle-wide active" type="button">
           <span>👁️ โหมดถนอมสายตา (ลดแสงจ้า / ไม่ปวดตา)</span>
-          <span id="eyeStatusTxt">ปิดอยู่</span>
+          <span id="eyeStatusTxt">เปิดอยู่</span>
         </button>
 
-        <div class="sec-lbl">🖼️ ลวดลายพื้นหลัง (ชัดกำลังดี ไม่บดบังข้อความ)</div>
+        <div class="sec-lbl">🖼️ ลวดลายพื้นหลัง (นุ่มละมุน ไม่รบกวนสายตา)</div>
         <div class="grid-3">
-          <button class="choice-btn active" data-art="waves" type="button">🌊 คลื่นทอง</button>
-          <button class="choice-btn" data-art="anime" type="button">⚡ สายพลังอนิเมะ</button>
+          <button class="choice-btn active" data-art="waves" type="button">🌊 คลื่นนุ่ม</button>
+          <button class="choice-btn" data-art="anime" type="button">⚡ สายพลังละมุน</button>
           <button class="choice-btn" data-art="cinema" type="button">🎬 กรอบฟิล์ม</button>
-          <button class="choice-btn" data-art="starlight" type="button">🌟 แสงดาวแฟนคลับ</button>
+          <button class="choice-btn" data-art="starlight" type="button">🌟 แสงนุ่ม</button>
           <button class="choice-btn" data-art="radar" type="button">🧭 วงเรดาร์</button>
           <button class="choice-btn" data-art="none" type="button">⬛ พื้นเรียบ</button>
         </div>
 
-        <div class="sec-lbl">🎨 โทนสีวิดเจ็ตและกราฟ</div>
+        <div class="sec-lbl">🎨 โทนสีวิดเจ็ตและกราฟ (โทนสบายตา)</div>
         <div class="grid-3">
-          <button class="choice-btn active" data-theme="gold" type="button"><span class="swatch" style="background:#f5b942;"></span>Gold</button>
-          <button class="choice-btn" data-theme="onyx" type="button"><span class="swatch" style="background:#111827;"></span>Onyx Dark</button>
-          <button class="choice-btn" data-theme="paper" type="button"><span class="swatch" style="background:#ffffff;"></span>Pure Paper</button>
-          <button class="choice-btn" data-theme="sakura" type="button"><span class="swatch" style="background:#f9a8d4;"></span>Sakura</button>
-          <button class="choice-btn" data-theme="peach" type="button"><span class="swatch" style="background:#fdba74;"></span>Peach</button>
-          <button class="choice-btn" data-theme="macaron" type="button"><span class="swatch" style="background:#67e8f9;"></span>Macaron</button>
-          <button class="choice-btn" data-theme="sage" type="button"><span class="swatch" style="background:#a3e635;"></span>Sage</button>
-          <button class="choice-btn" data-theme="nordic" type="button"><span class="swatch" style="background:#93c5fd;"></span>Nordic</button>
-          <button class="choice-btn" data-theme="cyber" type="button"><span class="swatch" style="background:#34d399;"></span>Cyber Neon</button>
-          <button class="choice-btn" data-theme="coral" type="button"><span class="swatch" style="background:#fb7185;"></span>Sunset Coral</button>
-          <button class="choice-btn" data-theme="matcha" type="button"><span class="swatch" style="background:#bef264;"></span>Matcha Latte</button>
-          <button class="choice-btn" data-theme="lavender" type="button"><span class="swatch" style="background:#c4b5fd;"></span>Lavender Mist</button>
-          <button class="choice-btn" data-theme="crimson" type="button"><span class="swatch" style="background:#f87171;"></span>Crimson Velvet</button>
-          <button class="choice-btn" data-theme="glacier" type="button"><span class="swatch" style="background:#38bdf8;"></span>Glacier Blue</button>
+          <button class="choice-btn active" data-theme="gold" type="button"><span class="swatch" style="background:#e5b55c;"></span>Soft Gold</button>
+          <button class="choice-btn" data-theme="onyx" type="button"><span class="swatch" style="background:#121720;"></span>Soft Onyx</button>
+          <button class="choice-btn" data-theme="paper" type="button"><span class="swatch" style="background:#e9ecf1;"></span>Warm Paper</button>
+          <button class="choice-btn" data-theme="sakura" type="button"><span class="swatch" style="background:#e09ab8;"></span>Dusty Sakura</button>
+          <button class="choice-btn" data-theme="peach" type="button"><span class="swatch" style="background:#dfa472;"></span>Warm Peach</button>
+          <button class="choice-btn" data-theme="macaron" type="button"><span class="swatch" style="background:#6ec4d4;"></span>Muted Mint</button>
+          <button class="choice-btn" data-theme="sage" type="button"><span class="swatch" style="background:#9ec46a;"></span>Calm Sage</button>
+          <button class="choice-btn" data-theme="nordic" type="button"><span class="swatch" style="background:#86aee0;"></span>Calm Nordic</button>
+          <button class="choice-btn" data-theme="cyber" type="button"><span class="swatch" style="background:#57bd96;"></span>Soft Cyber</button>
+          <button class="choice-btn" data-theme="coral" type="button"><span class="swatch" style="background:#de7d8c;"></span>Soft Coral</button>
+          <button class="choice-btn" data-theme="matcha" type="button"><span class="swatch" style="background:#adc977;"></span>Soft Matcha</button>
+          <button class="choice-btn" data-theme="lavender" type="button"><span class="swatch" style="background:#ab9ce0;"></span>Soft Lavender</button>
+          <button class="choice-btn" data-theme="crimson" type="button"><span class="swatch" style="background:#d4777c;"></span>Soft Crimson</button>
+          <button class="choice-btn" data-theme="glacier" type="button"><span class="swatch" style="background:#6cb4d9;"></span>Soft Glacier</button>
         </div>
 
         <div class="sec-lbl">🧊 รูปแบบขอบการ์ด</div>
         <div class="grid-2">
           <button class="choice-btn active" data-frame="round" type="button">ขอบมนมาตรฐาน</button>
           <button class="choice-btn" data-frame="double" type="button">ขอบเส้นคู่</button>
-          <button class="choice-btn" data-frame="glow" type="button">ขอบเรืองแสง</button>
+          <button class="choice-btn" data-frame="glow" type="button">ขอบเรืองแสงนุ่ม</button>
           <button class="choice-btn" data-frame="soft" type="button">ขอบโค้งนุ่ม</button>
         </div>
 
@@ -1000,7 +999,7 @@
           <button class="choice-btn" data-copy="fast" type="button">ถ้อยคำสั้นกระชับ</button>
         </div>
 
-        <div class="sec-lbl">🔊 เสียงสัมผัสปุ่ม (ชัดขึ้นกำลังดี)</div>
+        <div class="sec-lbl">🔊 เสียงสัมผัสปุ่ม</div>
         <div class="grid-2">
           <button class="choice-btn active" data-sound="crystal" type="button">✨ เสียงใสกังวาล</button>
           <button class="choice-btn" data-sound="synth" type="button">🎛️ เสียงทุ้มนุ่ม</button>
@@ -1092,7 +1091,7 @@
       font: readStore("W_FONT", "noto"),
       copy: readStore("W_COPY", "std"),
       sound: readStore("W_SOUND", "crystal"),
-      eye: readStore("W_EYE", "0") === "1"
+      eye: readStore("W_EYE", "1") === "1"
     };
 
     let driversMap = {};
@@ -1128,33 +1127,33 @@
 
         if (state.sound === "marimba") {
           osc.type = "sine";
-          const f0 = type === "nav" ? 680 : (type === "toggle" ? 560 : 500);
-          const f1 = type === "nav" ? 1020 : (type === "toggle" ? 840 : 740);
+          const f0 = type === "nav" ? 640 : (type === "toggle" ? 540 : 480);
+          const f1 = type === "nav" ? 960 : (type === "toggle" ? 800 : 700);
           osc.frequency.setValueAtTime(f0, now);
           osc.frequency.exponentialRampToValueAtTime(f1, now + 0.085);
         } else if (state.sound === "synth") {
           osc.type = "triangle";
-          const f0 = type === "nav" ? 420 : (type === "toggle" ? 360 : 320);
-          const f1 = type === "nav" ? 660 : (type === "toggle" ? 520 : 240);
+          const f0 = type === "nav" ? 400 : (type === "toggle" ? 340 : 300);
+          const f1 = type === "nav" ? 620 : (type === "toggle" ? 490 : 230);
           osc.frequency.setValueAtTime(f0, now);
           osc.frequency.exponentialRampToValueAtTime(f1, now + 0.11);
         } else {
           osc.type = "triangle";
-          const f0 = type === "nav" ? 620 : (type === "toggle" ? 540 : 720);
-          const f1 = type === "nav" ? 1140 : (type === "toggle" ? 880 : 460);
+          const f0 = type === "nav" ? 580 : (type === "toggle" ? 520 : 680);
+          const f1 = type === "nav" ? 1040 : (type === "toggle" ? 820 : 440);
           osc.frequency.setValueAtTime(f0, now);
           osc.frequency.exponentialRampToValueAtTime(f1, now + 0.09);
         }
 
-        const peak = state.eye ? 0.11 : 0.17;
+        const peak = state.eye ? 0.09 : 0.14;
         gain.gain.setValueAtTime(0.001, now);
         gain.gain.linearRampToValueAtTime(peak, now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + (type === "nav" ? 0.17 : 0.105));
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + (type === "nav" ? 0.16 : 0.10));
 
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now);
-        osc.stop(now + (type === "nav" ? 0.18 : 0.11));
+        osc.stop(now + (type === "nav" ? 0.17 : 0.11));
       } catch (e) {}
     }
 
@@ -1165,15 +1164,15 @@
         return;
       }
 
-      const c = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f5b942";
+      const c = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#e5b55c";
       let svg = "";
 
       if (state.art === "waves") {
         svg = `
           <defs>
             <linearGradient id="wg" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="${c}" stop-opacity="0.35"/>
-              <stop offset="100%" stop-color="${c}" stop-opacity="0.04"/>
+              <stop offset="0%" stop-color="${c}" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="${c}" stop-opacity="0.03"/>
             </linearGradient>
           </defs>
           <path d="M-60 130 C 130 10, 290 290, 660 80 L660 280 C 310 420, 140 190, -60 320 Z" fill="url(#wg)"/>
@@ -1181,23 +1180,23 @@
         `;
       } else if (state.art === "anime") {
         svg = `
-          <polygon points="0,0 240,0 90,260 0,210" fill="${c}" opacity="0.14"/>
-          <polygon points="600,900 350,900 490,620 600,680" fill="${c}" opacity="0.14"/>
-          <line x1="0" y1="120" x2="600" y2="380" stroke="${c}" stroke-width="2" stroke-dasharray="18 10" opacity="0.34"/>
+          <polygon points="0,0 240,0 90,260 0,210" fill="${c}" opacity="0.10"/>
+          <polygon points="600,900 350,900 490,620 600,680" fill="${c}" opacity="0.10"/>
+          <line x1="0" y1="120" x2="600" y2="380" stroke="${c}" stroke-width="1.6" stroke-dasharray="18 10" opacity="0.22"/>
         `;
       } else if (state.art === "cinema") {
         svg = `
-          <rect x="30" y="70" width="540" height="760" rx="34" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="26 14" opacity="0.36"/>
+          <rect x="30" y="70" width="540" height="760" rx="34" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="26 14" opacity="0.24"/>
         `;
       } else if (state.art === "starlight") {
         svg = `
-          <circle cx="105" cy="145" r="88" fill="${c}" opacity="0.12"/>
-          <circle cx="495" cy="720" r="108" fill="${c}" opacity="0.12"/>
+          <circle cx="105" cy="145" r="88" fill="${c}" opacity="0.09"/>
+          <circle cx="495" cy="720" r="108" fill="${c}" opacity="0.09"/>
         `;
       } else if (state.art === "radar") {
         svg = `
-          <circle cx="300" cy="450" r="95" fill="none" stroke="${c}" stroke-width="2" opacity="0.40"/>
-          <circle cx="300" cy="450" r="185" fill="none" stroke="${c}" stroke-width="1.8" stroke-dasharray="8 8" opacity="0.32"/>
+          <circle cx="300" cy="450" r="95" fill="none" stroke="${c}" stroke-width="1.6" opacity="0.26"/>
+          <circle cx="300" cy="450" r="185" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.20"/>
         `;
       }
 
@@ -1205,9 +1204,9 @@
     }
 
     function updateEdgeDecorations() {
-      const c = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f5b942";
+      const c = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#e5b55c";
       document.querySelectorAll(".edge-deco").forEach(el => {
-        el.innerHTML = `<svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none"><path d="M400 0 L310 0 C355 28 378 62 400 110 Z" fill="${c}" opacity="0.13"/></svg>`;
+        el.innerHTML = `<svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none"><path d="M400 0 L310 0 C355 28 378 62 400 110 Z" fill="${c}" opacity="0.09"/></svg>`;
       });
     }
 
@@ -1424,8 +1423,8 @@
         `;
         $("stackedBar").innerHTML = `
           <svg viewBox="0 0 360 110" preserveAspectRatio="none">
-            <line x1="0" y1="88" x2="360" y2="88" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="4 4"/>
-            <text x="180" y="56" text-anchor="middle" fill="currentColor" opacity="0.6" font-size="11">ยังไม่มีข้อมูลยอดงานรายชั่วโมงวันนี้</text>
+            <line x1="0" y1="88" x2="360" y2="88" stroke="currentColor" stroke-opacity="0.22" stroke-dasharray="4 4"/>
+            <text x="180" y="56" text-anchor="middle" fill="currentColor" opacity="0.55" font-size="11">ยังไม่มีข้อมูลยอดงานรายชั่วโมงวันนี้</text>
           </svg>
         `;
         $("legendWrap").innerHTML = `<span class="leg-chip">จุดพีค: รอข้อมูล</span>`;
@@ -1465,21 +1464,21 @@
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
           <defs>
             <linearGradient id="stockAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.48"/>
+              <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.34"/>
               <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"/>
             </linearGradient>
           </defs>
-          <line x1="0" y1="${(padTop + plotH * 0.25).toFixed(1)}" x2="${W}" y2="${(padTop + plotH * 0.25).toFixed(1)}" stroke="currentColor" stroke-opacity="0.10" stroke-dasharray="3 4"/>
-          <line x1="0" y1="${(padTop + plotH * 0.5).toFixed(1)}" x2="${W}" y2="${(padTop + plotH * 0.5).toFixed(1)}" stroke="currentColor" stroke-opacity="0.14" stroke-dasharray="3 4"/>
-          <line x1="0" y1="${(padTop + plotH * 0.75).toFixed(1)}" x2="${W}" y2="${(padTop + plotH * 0.75).toFixed(1)}" stroke="currentColor" stroke-opacity="0.10" stroke-dasharray="3 4"/>
+          <line x1="0" y1="${(padTop + plotH * 0.25).toFixed(1)}" x2="${W}" y2="${(padTop + plotH * 0.25).toFixed(1)}" stroke="currentColor" stroke-opacity="0.09" stroke-dasharray="3 4"/>
+          <line x1="0" y1="${(padTop + plotH * 0.5).toFixed(1)}" x2="${W}" y2="${(padTop + plotH * 0.5).toFixed(1)}" stroke="currentColor" stroke-opacity="0.12" stroke-dasharray="3 4"/>
+          <line x1="0" y1="${(padTop + plotH * 0.75).toFixed(1)}" x2="${W}" y2="${(padTop + plotH * 0.75).toFixed(1)}" stroke="currentColor" stroke-opacity="0.09" stroke-dasharray="3 4"/>
 
           <path d="${areaPath}" fill="url(#stockAreaGrad)"/>
-          <path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
 
-          <line x1="${nowPt.x.toFixed(1)}" y1="${padTop}" x2="${nowPt.x.toFixed(1)}" y2="${H}" stroke="var(--free)" stroke-width="1.3" stroke-dasharray="2 3" opacity="0.85"/>
-          <circle cx="${nowPt.x.toFixed(1)}" cy="${nowPt.y.toFixed(1)}" r="4" fill="var(--free)" stroke="var(--marker-stroke)" stroke-width="1.4"/>
+          <line x1="${nowPt.x.toFixed(1)}" y1="${padTop}" x2="${nowPt.x.toFixed(1)}" y2="${H}" stroke="var(--free)" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.75"/>
+          <circle cx="${nowPt.x.toFixed(1)}" cy="${nowPt.y.toFixed(1)}" r="3.8" fill="var(--free)" stroke="var(--marker-stroke)" stroke-width="1.3"/>
 
-          <circle cx="${peakPt.x.toFixed(1)}" cy="${peakPt.y.toFixed(1)}" r="4.5" fill="var(--g1)" stroke="var(--marker-stroke)" stroke-width="1.4"/>
+          <circle cx="${peakPt.x.toFixed(1)}" cy="${peakPt.y.toFixed(1)}" r="4.2" fill="var(--g1)" stroke="var(--marker-stroke)" stroke-width="1.3"/>
         </svg>
       `;
 
