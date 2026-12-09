@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · Terminal & Index</title>
+  <title>SUPREME WIDGET · Refined & Custom Spectrum</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+Thai:wght@500;600;700;800;900&family=Prompt:wght@500;600;700;800&family=Sarabun:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-a: #090b10;
@@ -21,8 +21,9 @@
       --busy: #f4844b;
       --nav-btn-a: #155e63;
       --nav-btn-b: #21858b;
+      --is-light-theme: 0;
 
-      /* Fixed raw calculation / terminal data colors (do NOT change per theme) */
+      /* Dynamic font colors (adapted automatically with theme brightness & custom hue) */
       --raw-text: #e2e8f0;
       --raw-num: #f8fafc;
       --raw-sub: #94a3b8;
@@ -47,6 +48,7 @@
       --accent: #dfb04a; --accent-2: #38bdf8; --accent-soft: rgba(223, 176, 74, 0.16);
       --free: #2ac48e; --busy: #ea7a42;
       --nav-btn-a: #114e4a; --nav-btn-b: #196b65;
+      --is-light-theme: 0;
     }
 
     body[data-theme="paper"] {
@@ -56,6 +58,7 @@
       --accent: #1967a8; --accent-2: #b45309; --accent-soft: rgba(25, 103, 168, 0.14);
       --free: #137d5b; --busy: #c85623;
       --nav-btn-a: #16324f; --nav-btn-b: #244c75;
+      --is-light-theme: 1;
     }
 
     body[data-theme="sakura"] {
@@ -65,6 +68,7 @@
       --accent: #ec99b8; --accent-2: #fde68a; --accent-soft: rgba(236, 153, 184, 0.18);
       --free: #57c99e; --busy: #eb8a54;
       --nav-btn-a: #8a2e54; --nav-btn-b: #b33e6f;
+      --is-light-theme: 0;
     }
 
     body[data-theme="peach"] {
@@ -74,6 +78,7 @@
       --accent: #e89e5d; --accent-2: #67e8f9; --accent-soft: rgba(232, 158, 93, 0.18);
       --free: #56c790; --busy: #e06753;
       --nav-btn-a: #8c4219; --nav-btn-b: #b85823;
+      --is-light-theme: 0;
     }
 
     body[data-theme="macaron"] {
@@ -83,6 +88,7 @@
       --accent: #54c8de; --accent-2: #fcd34d; --accent-soft: rgba(84, 200, 222, 0.18);
       --free: #4ac996; --busy: #e8b34b;
       --nav-btn-a: #115e73; --nav-btn-b: #197e99;
+      --is-light-theme: 0;
     }
 
     body[data-theme="sage"] {
@@ -92,6 +98,7 @@
       --accent: #98c758; --accent-2: #f9a8d4; --accent-soft: rgba(152, 199, 88, 0.17);
       --free: #46c284; --busy: #e3a744;
       --nav-btn-a: #355417; --nav-btn-b: #497320;
+      --is-light-theme: 0;
     }
 
     body[data-theme="nordic"] {
@@ -101,6 +108,7 @@
       --accent: #79abf0; --accent-2: #f5b942; --accent-soft: rgba(121, 171, 240, 0.18);
       --free: #43c292; --busy: #e6824e;
       --nav-btn-a: #1b477d; --nav-btn-b: #2660a8;
+      --is-light-theme: 0;
     }
 
     body[data-theme="cyber"] {
@@ -110,6 +118,7 @@
       --accent: #38cf96; --accent-2: #fbbf24; --accent-soft: rgba(56, 207, 150, 0.18);
       --free: #94cf55; --busy: #e6677c;
       --nav-btn-a: #105c43; --nav-btn-b: #177d5c;
+      --is-light-theme: 0;
     }
 
     body[data-theme="coral"] {
@@ -119,6 +128,7 @@
       --accent: #e66c80; --accent-2: #fde047; --accent-soft: rgba(230, 108, 128, 0.18);
       --free: #e2be52; --busy: #e67e4c;
       --nav-btn-a: #8c2637; --nav-btn-b: #b5344a;
+      --is-light-theme: 0;
     }
 
     body[data-theme="matcha"] {
@@ -128,6 +138,7 @@
       --accent: #a8cc64; --accent-2: #67e8f9; --accent-soft: rgba(168, 204, 100, 0.17);
       --free: #54c792; --busy: #e08d3c;
       --nav-btn-a: #3e5e1b; --nav-btn-b: #547d26;
+      --is-light-theme: 0;
     }
 
     body[data-theme="lavender"] {
@@ -137,6 +148,7 @@
       --accent: #a590e6; --accent-2: #5eead4; --accent-soft: rgba(165, 144, 230, 0.18);
       --free: #54c8de; --busy: #de6ca6;
       --nav-btn-a: #493385; --nav-btn-b: #6044ad;
+      --is-light-theme: 0;
     }
 
     body[data-theme="crimson"] {
@@ -146,6 +158,7 @@
       --accent: #de626b; --accent-2: #fcd34d; --accent-soft: rgba(222, 98, 107, 0.18);
       --free: #45c490; --busy: #e09d3c;
       --nav-btn-a: #7d2028; --nav-btn-b: #a62b36;
+      --is-light-theme: 0;
     }
 
     body[data-theme="glacier"] {
@@ -155,38 +168,7 @@
       --accent: #56b0e3; --accent-2: #fde68a; --accent-soft: rgba(86, 176, 227, 0.18);
       --free: #47c48b; --busy: #e6824c;
       --nav-btn-a: #165275; --nav-btn-b: #1f71a1;
-    }
-
-    /* Fixed data text color presets (independent of theme) */
-    body[data-fcolor="plain_white"] {
-      --raw-text: #f1f5f9;
-      --raw-num: #ffffff;
-      --raw-sub: #cbd5e1;
-    }
-    body[data-fcolor="terminal_green"] {
-      --raw-text: #bbf7d0;
-      --raw-num: #4ade80;
-      --raw-sub: #86efac;
-    }
-    body[data-fcolor="ticker_amber"] {
-      --raw-text: #fde68a;
-      --raw-num: #fbbf24;
-      --raw-sub: #fcd34d;
-    }
-    body[data-fcolor="market_cyan"] {
-      --raw-text: #bae6fd;
-      --raw-num: #38bdf8;
-      --raw-sub: #7dd3fc;
-    }
-    body[data-fcolor="coral_feed"] {
-      --raw-text: #fecdd3;
-      --raw-num: #fb7185;
-      --raw-sub: #fda4af;
-    }
-    body[data-fcolor="lilac_calc"] {
-      --raw-text: #e9d5ff;
-      --raw-num: #c084fc;
-      --raw-sub: #d8b4fe;
+      --is-light-theme: 0;
     }
 
     body[data-font="prompt"] { --font-main: 'Prompt', 'Noto Sans Thai', system-ui, sans-serif; }
@@ -222,6 +204,7 @@
 
     body {
       font-family: var(--font-main);
+      font-weight: 400;
       color: var(--raw-text);
       background:
         radial-gradient(ellipse at 50% -15%, var(--accent-soft), transparent 62%),
@@ -248,6 +231,7 @@
     .mono {
       font-family: var(--font-num);
       font-variant-numeric: tabular-nums;
+      font-weight: 500;
     }
 
     .wrap {
@@ -296,7 +280,7 @@
       align-items: center;
       gap: 6px;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--raw-text);
     }
 
@@ -316,7 +300,7 @@
       padding: 4px 9px;
       font-family: inherit;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 500;
       cursor: pointer;
     }
 
@@ -338,8 +322,8 @@
 
     .supreme-badge {
       font-size: 9px;
-      font-weight: 900;
-      letter-spacing: 0.8px;
+      font-weight: 600;
+      letter-spacing: 0.7px;
       padding: 2px 8px;
       border-radius: 999px;
       background: var(--accent-soft);
@@ -351,7 +335,7 @@
       padding: 2px 10px;
       border-radius: 999px;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 500;
       background: var(--surface-2);
       border: 1px solid var(--line);
       color: var(--raw-text);
@@ -367,15 +351,15 @@
 
     .status-txt {
       font-size: clamp(26px, 6.8vw, 32px);
-      font-weight: 900;
-      line-height: 1.02;
+      font-weight: 700;
+      line-height: 1.04;
       color: var(--raw-up);
     }
     .hero.is-busy .status-txt { color: var(--raw-peak); }
 
     .since-box { text-align: right; }
-    .since-lbl { font-size: 10px; color: var(--raw-sub); font-weight: 700; line-height: 1.1; }
-    .since-val { font-size: clamp(18px, 4.8vw, 21px); font-weight: 700; line-height: 1.05; color: var(--raw-num); }
+    .since-lbl { font-size: 10px; color: var(--raw-sub); font-weight: 400; line-height: 1.1; }
+    .since-val { font-size: clamp(18px, 4.8vw, 21px); font-weight: 600; line-height: 1.05; color: var(--raw-num); }
 
     .suggest-card {
       padding: 9px 12px;
@@ -399,7 +383,7 @@
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 500;
       background: var(--accent-soft);
       color: var(--accent);
       border: 1px solid var(--line);
@@ -408,7 +392,7 @@
     .sug-tap-hint {
       font-size: 10px;
       color: var(--raw-sub);
-      font-weight: 700;
+      font-weight: 400;
     }
 
     .sug-body {
@@ -420,15 +404,15 @@
 
     .sug-title {
       font-size: clamp(16px, 4.3vw, 18px);
-      font-weight: 900;
-      line-height: 1.15;
+      font-weight: 600;
+      line-height: 1.18;
       color: var(--raw-num);
     }
 
     .sug-meta {
       margin-top: 2px;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 400;
       color: var(--raw-text);
       line-height: 1.25;
       display: -webkit-box;
@@ -445,7 +429,7 @@
       padding: 8px 12px;
       font-family: inherit;
       font-size: 13px;
-      font-weight: 900;
+      font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
@@ -472,7 +456,7 @@
     }
     .rank-lbl {
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 500;
       color: var(--raw-text);
       white-space: nowrap;
       overflow: hidden;
@@ -481,7 +465,7 @@
     }
     .rank-num {
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 600;
       line-height: 1.1;
       margin-top: 1px;
       color: var(--raw-num);
@@ -492,7 +476,7 @@
     .rank-zone {
       font-size: 9px;
       color: var(--raw-sub);
-      font-weight: 700;
+      font-weight: 400;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -552,7 +536,7 @@
 
     .dig-clock {
       font-size: 20px;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.8px;
       color: var(--raw-num);
       line-height: 1.1;
@@ -560,7 +544,7 @@
     .dig-sub {
       font-size: 10px;
       color: var(--raw-sub);
-      font-weight: 700;
+      font-weight: 400;
       margin-top: 2px;
     }
 
@@ -591,7 +575,7 @@
 
     .ratio-title {
       font-size: 13px;
-      font-weight: 900;
+      font-weight: 600;
       color: var(--raw-num);
       line-height: 1.2;
     }
@@ -603,7 +587,7 @@
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 500;
       background: rgba(56, 189, 248, 0.14);
       color: var(--raw-mid);
       border: 1px solid rgba(56, 189, 248, 0.45);
@@ -616,14 +600,14 @@
       justify-content: space-between;
       gap: 6px;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 400;
       color: var(--raw-text);
       background: var(--surface-2);
       border: 1px solid var(--line);
       border-radius: 11px;
       padding: 4px 8px;
     }
-    .stock-caption b { color: var(--raw-num); }
+    .stock-caption b { color: var(--raw-num); font-weight: 600; }
 
     .stock-trend-up { color: var(--raw-up); }
     .stock-trend-dn { color: var(--raw-dn); }
@@ -653,7 +637,7 @@
       display: flex;
       justify-content: space-between;
       font-size: 9px;
-      font-weight: 700;
+      font-weight: 400;
       color: var(--raw-sub);
       padding: 0 2px;
     }
@@ -672,7 +656,7 @@
       padding: 2px 7px;
       border-radius: 9px;
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 400;
       background: var(--surface-2);
       border: 1px solid var(--line);
       color: var(--raw-text);
@@ -690,7 +674,7 @@
       display: flex;
       justify-content: flex-end;
       font-size: 9px;
-      font-weight: 700;
+      font-weight: 400;
       color: var(--raw-sub);
       line-height: 1.1;
     }
@@ -702,10 +686,10 @@
       flex-shrink: 0;
     }
     .mini-card { padding: 8px 11px; }
-    .mini-lbl { font-size: 10px; color: var(--raw-sub); font-weight: 800; line-height: 1.1; }
-    .mini-val { font-size: 21px; font-weight: 700; color: var(--raw-up); line-height: 1.08; margin-top: 2px; }
-    .mini-feed { font-size: 14px; font-weight: 900; color: var(--raw-num); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mini-sub { font-size: 10px; color: var(--raw-sub); font-weight: 700; margin-top: 1px; line-height: 1.15; }
+    .mini-lbl { font-size: 10px; color: var(--raw-sub); font-weight: 400; line-height: 1.1; }
+    .mini-val { font-size: 21px; font-weight: 600; color: var(--raw-up); line-height: 1.08; margin-top: 2px; }
+    .mini-feed { font-size: 14px; font-weight: 600; color: var(--raw-num); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-sub { font-size: 10px; color: var(--raw-sub); font-weight: 400; margin-top: 1px; line-height: 1.15; }
 
     .settings {
       display: none;
@@ -720,12 +704,16 @@
 
     .sec-lbl {
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 500;
       color: var(--raw-text);
       margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
-    .settings input {
+    .settings input[type="text"] {
       flex: 1;
       background: var(--surface-2);
       border: 1px solid var(--line);
@@ -734,6 +722,73 @@
       padding: 6px 9px;
       font-family: inherit;
       font-size: 12px;
+    }
+
+    .spectrum-box {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .spectrum-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hue-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        #ff3b30 0%,
+        #ff9500 17%,
+        #ffcc00 33%,
+        #34c759 50%,
+        #00c7be 67%,
+        #007aff 83%,
+        #af52de 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .hue-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    .hue-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    .color-preview-chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
     }
 
     .grid-2 {
@@ -759,7 +814,7 @@
       padding: 6px 8px;
       font-family: inherit;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 500;
       cursor: pointer;
       text-align: left;
     }
@@ -789,7 +844,7 @@
       color: var(--raw-text);
       font-family: inherit;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 500;
       cursor: pointer;
     }
     .toggle-wide.active {
@@ -810,7 +865,7 @@
     }
   </style>
 </head>
-<body data-theme="gold" data-fcolor="plain_white" data-font="noto" data-frame="round">
+<body data-theme="gold" data-font="noto" data-frame="round">
   <div id="bgArtwork" class="bg-artwork"></div>
 
   <div class="wrap">
@@ -821,7 +876,7 @@
           <span id="dot" class="dot"></span>
           <span id="devTxt">DRV-01</span>
         </div>
-        <span id="topClock" class="mono" style="font-size:13px;font-weight:700;color:var(--raw-num);">--:--:--</span>
+        <span id="topClock" class="mono" style="font-size:13px;font-weight:600;color:var(--raw-num);">--:--:--</span>
         <button id="btnSettings" class="btn-ghost" type="button">ตั้งค่าสไตล์</button>
       </div>
     </header>
@@ -980,14 +1035,24 @@
           <button class="choice-btn" data-theme="glacier" type="button"><span class="swatch" style="background:#56b0e3;"></span>Glacier Blue</button>
         </div>
 
-        <div class="sec-lbl">✍️ สีตัวอักษรข้อมูล (คงที่ไม่เปลี่ยนตามธีม)</div>
-        <div class="grid-3">
-          <button class="choice-btn active" data-fcolor="plain_white" type="button"><span class="swatch" style="background:#f8fafc;"></span>ขาวดิบ</button>
-          <button class="choice-btn" data-fcolor="terminal_green" type="button"><span class="swatch" style="background:#4ade80;"></span>เขียวเทอร์มินัล</button>
-          <button class="choice-btn" data-fcolor="ticker_amber" type="button"><span class="swatch" style="background:#fbbf24;"></span>อำพันตัวเลข</button>
-          <button class="choice-btn" data-fcolor="market_cyan" type="button"><span class="swatch" style="background:#38bdf8;"></span>ฟ้าดัชนี</button>
-          <button class="choice-btn" data-fcolor="coral_feed" type="button"><span class="swatch" style="background:#fb7185;"></span>แดงปะการัง</button>
-          <button class="choice-btn" data-fcolor="lilac_calc" type="button"><span class="swatch" style="background:#c084fc;"></span>ม่วงคำนวณ</button>
+        <div class="sec-lbl">
+          <span>✍️ สีตัวอักษร (สไลด์หรือจิ้มเลือกทุกสี · ปรับเข้ากับธีมอัตโนมัติ)</span>
+          <button id="btnResetHue" class="btn-ghost" type="button" style="padding:2px 7px;font-size:10px;">โทนคู่ธีม</button>
+        </div>
+        <div class="spectrum-box">
+          <div class="spectrum-row">
+            <span id="colorPreviewChip" class="color-preview-chip"></span>
+            <input id="hueSlider" class="hue-slider" type="range" min="-1" max="359" step="1" value="-1" aria-label="แถบไล่สีตัวอักษร" />
+            <span id="hueReadout" class="mono" style="font-size:10px;min-width:44px;text-align:right;color:var(--raw-sub);">AUTO</span>
+          </div>
+          <div class="grid-3">
+            <button class="choice-btn" data-hue="-1" type="button"><span class="swatch" style="background:linear-gradient(135deg,#94a3b8,#e2e8f0);"></span>เข้ากับธีม</button>
+            <button class="choice-btn" data-hue="0" type="button"><span class="swatch" style="background:#ff5a52;"></span>แดงสด</button>
+            <button class="choice-btn" data-hue="34" type="button"><span class="swatch" style="background:#ff9f1c;"></span>ส้มทอง</button>
+            <button class="choice-btn" data-hue="145" type="button"><span class="swatch" style="background:#2ec486;"></span>เขียวมรกต</button>
+            <button class="choice-btn" data-hue="198" type="button"><span class="swatch" style="background:#38bdf8;"></span>ฟ้าสกาย</button>
+            <button class="choice-btn" data-hue="275" type="button"><span class="swatch" style="background:#b57aff;"></span>ม่วงไวโอเลต</button>
+          </div>
         </div>
 
         <div class="sec-lbl">🧊 รูปแบบขอบการ์ด</div>
@@ -1031,6 +1096,8 @@
 
   <script>
     const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    const LIGHT_THEMES = new Set(["paper"]);
 
     const ZONES = {
       z0: { name: "ท้องศาลา", lat: 9.7115, lon: 99.9895 },
@@ -1099,7 +1166,7 @@
 
     let state = {
       theme: readStore("W_THEME", "gold"),
-      fcolor: readStore("W_FCOLOR", "plain_white"),
+      hue: Number(readStore("W_HUE", "-1")),
       art: readStore("W_ART", "waves"),
       frame: readStore("W_FRAME", "round"),
       font: readStore("W_FONT", "noto"),
@@ -1107,6 +1174,7 @@
       sound: readStore("W_SOUND", "crystal"),
       eye: readStore("W_EYE", "0") === "1"
     };
+    if (!Number.isFinite(state.hue) || state.hue < -1 || state.hue > 359) state.hue = -1;
 
     let driversMap = {};
     let me = null;
@@ -1116,6 +1184,42 @@
     let pollTimer = null;
 
     const $ = id => document.getElementById(id);
+
+    function applyAdaptiveFontColors() {
+      const isLight = LIGHT_THEMES.has(state.theme);
+      const bodyEl = document.body;
+
+      if (state.hue < 0) {
+        if (isLight) {
+          bodyEl.style.setProperty("--raw-num", "#0f172a");
+          bodyEl.style.setProperty("--raw-text", "#1e293b");
+          bodyEl.style.setProperty("--raw-sub", "#475569");
+          $("colorPreviewChip").style.background = "linear-gradient(135deg, #0f172a, #475569)";
+        } else {
+          bodyEl.style.setProperty("--raw-num", "#f8fafc");
+          bodyEl.style.setProperty("--raw-text", "#e2e8f0");
+          bodyEl.style.setProperty("--raw-sub", "#94a3b8");
+          $("colorPreviewChip").style.background = "linear-gradient(135deg, #f8fafc, #94a3b8)";
+        }
+        $("hueReadout").textContent = "AUTO";
+        return;
+      }
+
+      const h = ((state.hue % 360) + 360) % 360;
+      if (isLight) {
+        // Dark, rich lightness on light background for high legibility
+        bodyEl.style.setProperty("--raw-num", `hsl(${h}, 76%, 24%)`);
+        bodyEl.style.setProperty("--raw-text", `hsl(${h}, 58%, 31%)`);
+        bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 38%, 43%)`);
+      } else {
+        // Luminous, soft lightness on dark background so it never looks muddy or harsh
+        bodyEl.style.setProperty("--raw-num", `hsl(${h}, 88%, 74%)`);
+        bodyEl.style.setProperty("--raw-text", `hsl(${h}, 65%, 84%)`);
+        bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 42%, 64%)`);
+      }
+      $("colorPreviewChip").style.background = `hsl(${h}, 84%, ${isLight ? "36%" : "64%"})`;
+      $("hueReadout").textContent = `${h}°`;
+    }
 
     function syncViewportHeight() {
       const wrap = document.querySelector(".wrap");
@@ -1282,24 +1386,28 @@
 
     function syncActiveButtons() {
       document.querySelectorAll("[data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === state.theme));
-      document.querySelectorAll("[data-fcolor]").forEach(b => b.classList.toggle("active", b.dataset.fcolor === state.fcolor));
+      document.querySelectorAll("[data-hue]").forEach(b => {
+        const bHue = Number(b.dataset.hue);
+        b.classList.toggle("active", bHue === state.hue);
+      });
       document.querySelectorAll("[data-art]").forEach(b => b.classList.toggle("active", b.dataset.art === state.art));
       document.querySelectorAll("[data-frame]").forEach(b => b.classList.toggle("active", b.dataset.frame === state.frame));
       document.querySelectorAll("[data-font]").forEach(b => b.classList.toggle("active", b.dataset.font === state.font));
       document.querySelectorAll("[data-copy]").forEach(b => b.classList.toggle("active", b.dataset.copy === state.copy));
       document.querySelectorAll("[data-sound]").forEach(b => b.classList.toggle("active", b.dataset.sound === state.sound));
 
+      $("hueSlider").value = String(state.hue);
       $("btnEyeComfort").classList.toggle("active", state.eye);
       $("eyeStatusTxt").textContent = state.eye ? "เปิดอยู่" : "ปิดอยู่";
     }
 
     function applyAllState(save = true) {
       document.body.dataset.theme = state.theme;
-      document.body.dataset.fcolor = state.fcolor;
       document.body.dataset.font = state.font;
       document.body.dataset.frame = state.frame;
       document.body.classList.toggle("eye-comfort", !!state.eye);
 
+      applyAdaptiveFontColors();
       updateArtwork();
       updateEdgeDecorations();
       applyCopy();
@@ -1308,7 +1416,7 @@
 
       if (save) {
         writeStore("W_THEME", state.theme);
-        writeStore("W_FCOLOR", state.fcolor);
+        writeStore("W_HUE", String(state.hue));
         writeStore("W_ART", state.art);
         writeStore("W_FRAME", state.frame);
         writeStore("W_FONT", state.font);
@@ -1743,9 +1851,20 @@
       });
     });
 
-    document.querySelectorAll("[data-fcolor]").forEach(btn => {
+    $("hueSlider").addEventListener("input", ev => {
+      state.hue = Number(ev.target.value);
+      applyAllState(true);
+    });
+
+    $("btnResetHue").addEventListener("click", () => {
+      state.hue = -1;
+      applyAllState(true);
+      playClick("toggle");
+    });
+
+    document.querySelectorAll("[data-hue]").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.fcolor = btn.dataset.fcolor;
+        state.hue = Number(btn.dataset.hue);
         applyAllState(true);
         playClick("toggle");
       });
