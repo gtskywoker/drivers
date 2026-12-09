@@ -1022,6 +1022,7 @@ const DRV_STORAGE_KEY = "drvId_v7";
 const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
 const MINIMIZED_KEY = "uiMinimized_v1";
 const AI_BRAIN_KEY = "koh_ai_brain_v2";
+const PREV_JOB_TIME_KEY = "prevJobTimeByDriver_v1";
 const MAX_GROUPS_PER_OWNER = 15;
 const MAX_ALERT_TEXT_LEN = 140;
 const MAX_GROUP_NAME_LEN = 32;
@@ -3275,7 +3276,23 @@ window.addEventListener("focus", () => {
   }
 });
 
-function extractBusyJobInfo(d, currentZoneKey, today) {
+function readPrevJobTimeMap_() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREV_JOB_TIME_KEY) || "{}");
+    return (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function writePrevJobTimeMap_(mapObj) {
+  try {
+    if (!mapObj || typeof mapObj !== "object" || Array.isArray(mapObj)) return;
+    localStorage.setItem(PREV_JOB_TIME_KEY, JSON.stringify(mapObj));
+  } catch (e) {}
+}
+
+function extractBusyJobInfo(d, currentZoneKey, today, driverId = null) {
   const zls = (d && d.zoneLatestSeq && typeof d.zoneLatestSeq === "object") ? d.zoneLatestSeq : {};
   let picked = null;
 
@@ -3318,15 +3335,52 @@ function extractBusyJobInfo(d, currentZoneKey, today) {
   const startInfo = formatBkkHm(startMs);
   const fallbackMs = normalizeTsMs((d && d.lastJobTs) || null);
   const fallbackInfo = formatBkkHm(fallbackMs);
-  const sessionStartTime = (startInfo && startInfo.day === today)
+
+  // เวลาที่กำลังแสดงอยู่เดิม -> ย้ายไปใช้กับ "งานที่รับตอนนี้"
+  const currentJobTime = (startInfo && startInfo.day === today)
     ? startInfo.hm
     : ((fallbackInfo && fallbackInfo.day === today) ? fallbackInfo.hm : "-");
+  const currentJobMs = (startInfo && startInfo.day === today)
+    ? startInfo.ms
+    : ((fallbackInfo && fallbackInfo.day === today) ? fallbackInfo.ms : 0);
+
+  // เวลาของงานที่แล้ว: เมื่อเวลารับงานเปลี่ยนไปในรอบใหม่ เลื่อนเวลารับของรอบก่อนหน้ามาเป็นเวลาของงานที่แล้ว
+  const dbPrevMs = normalizeTsMs((d && d.prevJobTs) || null);
+  const dbPrevInfo = formatBkkHm(dbPrevMs);
+  let prevJobTime = (dbPrevInfo && dbPrevInfo.day === today) ? dbPrevInfo.hm : "-";
+
+  if (driverId && currentJobTime !== "-" && currentJobMs > 0) {
+    const mapObj = readPrevJobTimeMap_();
+    const rec = mapObj[driverId];
+    if (rec && rec.day === today) {
+      if (rec.curTime && rec.curTime !== currentJobTime && rec.curMs < currentJobMs) {
+        rec.prevTime = rec.curTime;
+      }
+      rec.curTime = currentJobTime;
+      rec.curMs = currentJobMs;
+      if (prevJobTime === "-" && rec.prevTime) {
+        prevJobTime = rec.prevTime;
+      }
+      mapObj[driverId] = rec;
+      writePrevJobTimeMap_(mapObj);
+    } else {
+      mapObj[driverId] = {
+        day: today,
+        curTime: currentJobTime,
+        curMs: currentJobMs,
+        prevTime: prevJobTime !== "-" ? prevJobTime : ""
+      };
+      writePrevJobTimeMap_(mapObj);
+    }
+  }
+
   const eventMs = startMs || (picked && picked.atTs) || fallbackMs || normalizeTsMs(d && d.ts) || 0;
 
   return {
     fromZone: picked ? picked.fromZone : null,
     toZone: (picked && picked.toZone) ? picked.toZone : (currentZoneKey || null),
-    sessionStartTime: sessionStartTime,
+    prevJobTime: prevJobTime,
+    currentJobTime: currentJobTime,
     eventMs: eventMs
   };
 }
@@ -3362,15 +3416,26 @@ function renderBusyDrawer() {
 
   bodyEl.innerHTML = zoneBusyList.map(item => {
     const isLatest = !!(lastLatestBusy && lastLatestBusy.id === item.id);
-    const originTxt = item.fromZone
-      ? "รับมาจากโซน " + zoneNameByKey(item.fromZone)
-      : "รับจากโซน " + (item.curZoneName || "นอกโซน");
+    const prevZoneLabel = item.fromZone
+      ? "งานที่แล้วจากโซน " + zoneNameByKey(item.fromZone)
+      : "งานที่แล้วจากโซนนอกโซน";
+    const prevTimeLabel = (item.prevJobTime && item.prevJobTime !== "-")
+      ? " · เวลารับงานที่แล้ว: " + item.prevJobTime
+      : "";
+    const curZoneLabel = item.toZone
+      ? "งานที่รับตอนนี้: โซน" + zoneNameByKey(item.toZone)
+      : "งานที่รับตอนนี้: โซน" + (item.curZoneName || "นอกโซน");
+    const curTimeLabel = (item.currentJobTime && item.currentJobTime !== "-")
+      ? " · เวลารับนี้: " + item.currentJobTime
+      : "";
     const meTag = (myId && item.isMe) ? " (คุณ)" : "";
     const latestTag = isLatest ? "<span class='busy-tag-latest'>ล่าสุด</span>" : "";
     return (
       "<div class='busy-item" + (isLatest ? " is-latest" : "") + "'>" +
-        "<div class='busy-flow'>" + escapeHtml(originTxt + meTag) + latestTag + "</div>" +
-        "<div class='busy-meta'>รับงานตอน: " + escapeHtml(item.sessionStartTime) + "</div>" +
+        "<div class='busy-flow'>" + escapeHtml(prevZoneLabel + meTag) + latestTag +
+          (prevTimeLabel ? "<span class='busy-meta'>" + escapeHtml(prevTimeLabel) + "</span>" : "") +
+        "</div>" +
+        "<div class='busy-meta'>" + escapeHtml(curZoneLabel + curTimeLabel) + "</div>" +
       "</div>"
     );
   }).join("");
@@ -3738,7 +3803,7 @@ function load() {
 
       if (busy) {
         const curZoneKey = zz ? zz.k : null;
-        const jobInfo = extractBusyJobInfo(d, curZoneKey, activeDay);
+        const jobInfo = extractBusyJobInfo(d, curZoneKey, activeDay, id);
         busyItems.push({
           id: id,
           isMe: !!(myId && id === myId),
@@ -3746,7 +3811,8 @@ function load() {
           curZoneName: zz ? zz.name : "นอกโซน",
           fromZone: jobInfo.fromZone,
           toZone: jobInfo.toZone,
-          sessionStartTime: jobInfo.sessionStartTime,
+          prevJobTime: jobInfo.prevJobTime,
+          currentJobTime: jobInfo.currentJobTime,
           eventMs: jobInfo.eventMs
         });
       }
