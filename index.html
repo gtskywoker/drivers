@@ -35,116 +35,6 @@
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#1f8a5b;box-shadow:0 2px 6px rgba(0,0,0,.2)}
   #tg.busy{background:#d97724}
-
-  /* แถบไฟกระพริบเตือนสถานะรับงาน (ติดทุกหน้า) */
-  .job-flash-strip{
-    display:none;
-    align-items:center;
-    gap:9px;
-    padding:8px 11px;
-    border-radius:12px;
-    pointer-events:auto;
-    transition:background .25s ease, box-shadow .25s ease;
-  }
-  body.is-unlocked .job-flash-strip{
-    display:flex;
-  }
-  .job-flash-strip.is-free{
-    background:rgba(236,253,245,.92);
-    color:#065f46;
-    border:1.5px solid rgba(16,185,129,.45);
-    box-shadow:0 2px 8px rgba(15,23,42,.10);
-    animation:none;
-  }
-  .job-flash-strip.is-busy{
-    background:linear-gradient(135deg,#ef4444 0%,#ea580c 55%,#f59e0b 100%);
-    color:#ffffff;
-    border:1.5px solid rgba(255,255,255,.65);
-    box-shadow:0 4px 16px rgba(239,68,68,.45);
-    animation:flashStripGlow 1.05s infinite ease-in-out;
-  }
-  .job-flash-dot{
-    width:12px;
-    height:12px;
-    border-radius:999px;
-    flex-shrink:0;
-    background:#10b981;
-  }
-  .job-flash-strip.is-busy .job-flash-dot{
-    background:#fef08a;
-    box-shadow:0 0 0 0 rgba(254,240,138,.95);
-    animation:flashBeaconRing 0.85s infinite ease-out;
-  }
-  .job-flash-textwrap{
-    flex:1;
-    min-width:0;
-    display:flex;
-    flex-direction:column;
-    gap:1px;
-  }
-  .job-flash-main{
-    font-size:13px;
-    font-weight:900;
-    line-height:1.2;
-    letter-spacing:.15px;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
-  .job-flash-sub{
-    font-size:11px;
-    font-weight:700;
-    opacity:.95;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
-  .job-flash-badge{
-    flex-shrink:0;
-    padding:3px 8px;
-    border-radius:999px;
-    font-size:10.5px;
-    font-weight:900;
-    letter-spacing:.4px;
-  }
-  .job-flash-strip.is-free .job-flash-badge{
-    background:#d1fae5;
-    color:#065f46;
-  }
-  .job-flash-strip.is-busy .job-flash-badge{
-    background:#fef08a;
-    color:#7c2d12;
-    animation:flashBadgeBlink 0.75s steps(2,end) infinite;
-  }
-  @keyframes flashBeaconRing{
-    0%{transform:scale(.9);box-shadow:0 0 0 0 rgba(254,240,138,.95)}
-    60%{transform:scale(1.3);box-shadow:0 0 0 9px rgba(254,240,138,0)}
-    100%{transform:scale(.9);box-shadow:0 0 0 0 rgba(254,240,138,0)}
-  }
-  @keyframes flashStripGlow{
-    0%,100%{box-shadow:0 3px 12px rgba(239,68,68,.38);transform:scale(1)}
-    50%{box-shadow:0 6px 22px rgba(249,115,22,.78);transform:scale(1.01)}
-  }
-  @keyframes flashBadgeBlink{
-    0%,100%{opacity:1}
-    50%{opacity:.45}
-  }
-
-  /* ตำแหน่งแถบไฟกระพริบตอนย่อจอ (อยู่เหนือการ์ด AI/นาฬิกา ตรงโซนวงกลมสีแดงด้านบน) */
-  #dockFlashHost{
-    display:none;
-    position:absolute;
-    z-index:960;
-    top:62px;
-    left:12px;
-    right:34px;
-    max-width:440px;
-    pointer-events:none;
-  }
-  body.ui-minimized.is-unlocked #dockFlashHost{
-    display:block;
-  }
-
   .zone{
     background:#fafaf9f2;
     color:#1e293b;
@@ -336,13 +226,13 @@
     display:none;
     position:absolute;
     z-index:950;
-    top:114px;
+    top:62px;
     left:12px;
     right:34px;
     max-width:440px;
     padding:9px 12px;
     border-radius:18px;
-    background:rgba(255,255,255,.82);
+    background:rgba(255,255,255,.78);
     border:1px solid rgba(15,23,42,.18);
     backdrop-filter:blur(6px);
     -webkit-backdrop-filter:blur(6px);
@@ -1003,9 +893,6 @@
 </div>
 <button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 
-<!-- แถบไฟกระพริบเตือนสถานะรับงานเมื่อย่อจอ (ติดทุกหน้า) -->
-<div id="dockFlashHost"></div>
-
 <div id="miniHudClock" role="button" tabindex="0" aria-label="แตะเพื่อสลับหน้าจอ AI ชี้พิกัดและนาฬิกาเข็ม"></div>
 
 <button id="miniDockBtn" type="button" aria-label="ย่อหรือขยายแผงข้อมูล">ย่อจอ</button>
@@ -1117,8 +1004,6 @@
   <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
 </div>
 <div id="info">
-  <!-- แถบไฟกระพริบเตือนสถานะรับงานเมื่อกางจอปกติ (ติดทุกหน้า) -->
-  <div id="normalFlashHost"></div>
   <div id="me" style="display:none"></div>
   <div id="mine" style="display:none"></div>
 </div>
@@ -1162,6 +1047,7 @@ const CANDIDATE_MIN_SCORE = 50;
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
 
+// ====== ข้อมูลจุดอ้างอิงทางแยกและจุดไฟแดง/แยก/ปั๊มครบถ้วน ======
 const JUNCTION_REFS = {
   naThapJunction: [9.7118, 100.0016],
   naiSuanToMaDueaWan: [9.7235, 100.0005],
@@ -1231,48 +1117,6 @@ let miniHudClockTimer = null;
 let lockedAiRec = null;
 let lockedAiRecTs = 0;
 const AI_LOCK_HOLD_MS = 35 * 1000;
-
-function renderJobFlashStrip(nowMs = Date.now()) {
-  const normalHost = document.getElementById("normalFlashHost");
-  const dockHost = document.getElementById("dockFlashHost");
-  if (!normalHost || !dockHost) return;
-
-  if (!unlocked) {
-    normalHost.innerHTML = "";
-    dockHost.innerHTML = "";
-    return;
-  }
-
-  const meObj = (myId && store[myId]) ? store[myId] : null;
-  const isBusy = !!(meObj && meObj.status === "busy");
-  const counterText = meObj ? formatStatusCounter(meObj.statusSinceTs || meObj.ts, nowMs) : null;
-  const curZone = myPos
-    ? nearestZone(myPos.lat, myPos.lon)
-    : ((meObj && typeof meObj.lat === "number" && typeof meObj.lon === "number") ? nearestZone(meObj.lat, meObj.lon) : null);
-  const zoneLabel = curZone ? ("โซน" + curZone.name) : "ไม่ระบุโซน";
-
-  const cls = isBusy ? "job-flash-strip is-busy" : "job-flash-strip is-free";
-  const mainText = isBusy
-    ? "🚨 กำลังรับงานอยู่ · อย่าลืมปิด/เช็กงาน"
-    : "✅ สถานะ: ว่าง · พร้อมรับงานใหม่";
-  const subText = isBusy
-    ? (zoneLabel + (counterText ? " · นาน " + counterText : "") + " · เหลือบดูได้ทุกหน้า")
-    : (zoneLabel + (counterText ? " · ว่างมาแล้ว " + counterText : ""));
-  const badgeText = isBusy ? "BUSY" : "FREE";
-
-  const html =
-    `<div class="${cls}" role="status" aria-live="polite">` +
-      `<span class="job-flash-dot" aria-hidden="true"></span>` +
-      `<div class="job-flash-textwrap">` +
-        `<div class="job-flash-main">${escapeHtml(mainText)}</div>` +
-        `<div class="job-flash-sub">${escapeHtml(subText)}</div>` +
-      `</div>` +
-      `<span class="job-flash-badge">${escapeHtml(badgeText)}</span>` +
-    `</div>`;
-
-  normalHost.innerHTML = isUiMinimized ? "" : html;
-  dockHost.innerHTML = isUiMinimized ? html : "";
-}
 
 function loadAiBrain_() {
   try {
@@ -1792,8 +1636,6 @@ function renderMiniHudClock(nowMs = Date.now()) {
   if (!hudEl) return;
   if (!unlocked || !isUiMinimized) return;
 
-  renderJobFlashStrip(nowMs);
-
   if (miniHudPage === 0) {
     const parts = bkkParts(nowMs);
     const activeDay = stats.today || parts.day;
@@ -1892,10 +1734,7 @@ function applyUiMinimizedState(animate = false) {
     startMiniHudClockTimer();
   } else {
     stopMiniHudClockTimer();
-    if (unlocked) {
-      renderJobFlashStrip(Date.now());
-      renderMine();
-    }
+    if (unlocked) renderMine();
   }
   fitMapAwayFromInfo(animate);
 }
@@ -1903,7 +1742,7 @@ function applyUiMinimizedState(animate = false) {
 function fitMapAwayFromInfo(animate = false) {
   if (isUiMinimized) {
     map.fitBounds(ISLAND_BOUNDS, {
-      paddingTopLeft: [16, 225],
+      paddingTopLeft: [16, 175],
       paddingBottomRight: [16, 48],
       animate: animate
     });
@@ -1925,6 +1764,7 @@ const zonePolyLayer = L.layerGroup().addTo(map);
 const alertMarkerLayer = L.layerGroup().addTo(map);
 const layer = L.layerGroup().addTo(map);
 
+// ====== จุดพิกัดอ้างอิงสำหรับช่วยกำหนดโซน (ย้ายมาจาก TRAFFIC_LIGHTS) ======
 const ZONE_REFERENCE_POINTS = [
   { name: "จุดเพิ่ม_มะเดื่อหวาน_1", zoneKey: "z2", lat: 9.7419, lon: 99.9886, radiusM: 120 },
   { name: "จุดเพิ่ม_มะเดื่อหวาน_2", zoneKey: "z2", lat: 9.7432, lon: 99.9942, radiusM: 120 },
@@ -1940,6 +1780,7 @@ const ZONE_REFERENCE_POINTS = [
   { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_2", zoneKey: "z3", lat: 9.7492, lon: 99.9785, radiusM: 120 }
 ];
 
+// ====== พิกัดโซนที่แก้ไขรอยต่อและขอบเขตให้ถูกต้อง ======
 const RAW_ZONES = [
   {
     k: "z3",
@@ -3415,7 +3256,6 @@ document.addEventListener("visibilitychange", () => {
       fetchAlertsAndGroups().then(() => {
         if (hasActiveUnackedAlert()) playAlertChime(true);
       });
-      renderJobFlashStrip(Date.now());
       renderMine();
       renderMiniHudClock(Date.now());
       renderAlertBanner();
@@ -3430,7 +3270,6 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("focus", () => {
   if (unlocked) {
     if (hasActiveUnackedAlert()) playAlertChime(true);
-    renderJobFlashStrip(Date.now());
     renderMine();
     renderMiniHudClock(Date.now());
     renderAlertBanner();
@@ -3778,11 +3617,8 @@ function computeStats(nowMs = Date.now()) {
 
 function renderMine() {
   const el = document.getElementById("mine");
-  if (!unlocked) { el.style.display = "none"; renderJobFlashStrip(Date.now()); return; }
+  if (!unlocked || isUiMinimized) { el.style.display = "none"; return; }
   const nowMs = Date.now();
-  renderJobFlashStrip(nowMs);
-  if (isUiMinimized) { el.style.display = "none"; return; }
-
   const curParts = bkkParts(nowMs);
   const activeDay = stats.today || curParts.day;
   const activeSlot = stats.slotLabel || curParts.slotLabel;
@@ -3900,7 +3736,6 @@ function lockToGate(msg) {
   activeDrawerZoneKey = null;
   lastZoneMarkersSig = "";
   lastMineRenderHtml = "";
-  renderJobFlashStrip(Date.now());
   renderBusyDrawer();
   renderAlertBanner();
   document.getElementById("alertModal").style.display = "none";
@@ -4042,7 +3877,6 @@ function load() {
       fitted = true;
       fitMapAwayFromInfo(false);
     }
-    renderJobFlashStrip(now);
     renderMine();
     renderMiniHudClock(now);
     renderAlertBanner();
@@ -4059,7 +3893,6 @@ setInterval(() => {
     if (unlocked && loopTick % 6 === 0) fetchAlertsAndGroups();
   }
   if (unlocked) {
-    renderJobFlashStrip(Date.now());
     renderMine();
     renderMiniHudClock(Date.now());
     renderAlertBanner();
@@ -4122,7 +3955,6 @@ function onPosition(p) {
   if (unlocked) {
     if (!myId || !store[myId]) autoConfirm(nowMs);
     updateMeBox(myPos.lat, myPos.lon, lastAcc);
-    renderJobFlashStrip(nowMs);
     renderMine();
     renderMiniHudClock(nowMs);
   }
@@ -4340,7 +4172,6 @@ function unlockView() {
   document.getElementById("switchBtn").style.display = "inline-flex";
   applyUiMinimizedState(false);
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
-  renderJobFlashStrip(Date.now());
   connect();
   fetchAlertsAndGroups().then(() => {
     if (hasActiveUnackedAlert()) playAlertChime(true);
@@ -4524,3 +4355,4 @@ startWatch();
 </script>
 </body>
 </html>
+
