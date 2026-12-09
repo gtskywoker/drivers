@@ -118,6 +118,79 @@
       --g1: #dbeafe; --g2: #bfdbfe; --g3: #93c5fd; --g4: #60a5fa; --g5: #3b82f6; --g6: #1e40af;
     }
 
+    /* 6 New Trendy Themes */
+    body[data-theme="cyber"] {
+      --bg-a: #050d0c; --bg-b: #0b1c19;
+      --surface: rgba(12, 31, 28, 0.92); --surface-2: rgba(6, 17, 15, 0.86);
+      --line: rgba(52, 211, 153, 0.22);
+      --accent: #34d399; --accent-soft: rgba(52, 211, 153, 0.22);
+      --free: #a3e635; --busy: #fb7185;
+      --nav-btn-a: #059669; --nav-btn-b: #10b981;
+      --text: #ecfdf5; --text-strong: #ffffff; --muted: #86efac;
+      --marker-stroke: #06110f;
+      --g1: #a7f3d0; --g2: #6ee7b7; --g3: #34d399; --g4: #10b981; --g5: #059669; --g6: #065f46;
+    }
+
+    body[data-theme="coral"] {
+      --bg-a: #241012; --bg-b: #36171a;
+      --surface: rgba(58, 25, 29, 0.90); --surface-2: rgba(34, 14, 17, 0.85);
+      --line: rgba(254, 205, 211, 0.20);
+      --accent: #fb7185; --accent-soft: rgba(251, 113, 133, 0.24);
+      --free: #fde047; --busy: #fb923c;
+      --nav-btn-a: #e11d48; --nav-btn-b: #f43f5e;
+      --text: #fff1f2; --text-strong: #ffffff; --muted: #fecdd3;
+      --marker-stroke: #220e11;
+      --g1: #ffe4e6; --g2: #fecdd3; --g3: #fda4af; --g4: #fb7185; --g5: #f43f5e; --g6: #9f1239;
+    }
+
+    body[data-theme="matcha"] {
+      --bg-a: #121a12; --bg-b: #1c291b;
+      --surface: rgba(31, 45, 30, 0.90); --surface-2: rgba(18, 27, 17, 0.85);
+      --line: rgba(217, 249, 157, 0.19);
+      --accent: #bef264; --accent-soft: rgba(190, 242, 100, 0.20);
+      --free: #6ee7b7; --busy: #f59e0b;
+      --nav-btn-a: #4d7c0f; --nav-btn-b: #65a30d;
+      --text: #f7fee7; --text-strong: #ffffff; --muted: #c7d9a7;
+      --marker-stroke: #121b11;
+      --g1: #ecfccb; --g2: #d9f99d; --g3: #bef264; --g4: #a3e635; --g5: #65a30d; --g6: #3f6212;
+    }
+
+    body[data-theme="lavender"] {
+      --bg-a: #161124; --bg-b: #221938;
+      --surface: rgba(41, 31, 66, 0.90); --surface-2: rgba(24, 17, 40, 0.85);
+      --line: rgba(221, 214, 254, 0.20);
+      --accent: #c4b5fd; --accent-soft: rgba(196, 181, 253, 0.23);
+      --free: #67e8f9; --busy: #f472b6;
+      --nav-btn-a: #7c3aed; --nav-btn-b: #8b5cf6;
+      --text: #f5f3ff; --text-strong: #ffffff; --muted: #c4b5fd;
+      --marker-stroke: #181128;
+      --g1: #ede9fe; --g2: #ddd6fe; --g3: #c4b5fd; --g4: #a78bfa; --g5: #8b5cf6; --g6: #5b21b6;
+    }
+
+    body[data-theme="crimson"] {
+      --bg-a: #1e070b; --bg-b: #2f0b12;
+      --surface: rgba(52, 12, 20, 0.92); --surface-2: rgba(31, 6, 11, 0.86);
+      --line: rgba(252, 165, 165, 0.20);
+      --accent: #f87171; --accent-soft: rgba(248, 113, 113, 0.23);
+      --free: #34d399; --busy: #fbbf24;
+      --nav-btn-a: #b91c1c; --nav-btn-b: #dc2626;
+      --text: #fef2f2; --text-strong: #ffffff; --muted: #fca5a5;
+      --marker-stroke: #1f060b;
+      --g1: #fee2e2; --g2: #fecaca; --g3: #fca5a5; --g4: #f87171; --g5: #ef4444; --g6: #991b1b;
+    }
+
+    body[data-theme="glacier"] {
+      --bg-a: #0a1924; --bg-b: #10283a;
+      --surface: rgba(18, 45, 65, 0.90); --surface-2: rgba(10, 26, 39, 0.85);
+      --line: rgba(186, 230, 253, 0.21);
+      --accent: #38bdf8; --accent-soft: rgba(56, 189, 248, 0.23);
+      --free: #4ade80; --busy: #fb923c;
+      --nav-btn-a: #0284c7; --nav-btn-b: #0ea5e9;
+      --text: #f0f9ff; --text-strong: #ffffff; --muted: #bae6fd;
+      --marker-stroke: #0a1a27;
+      --g1: #e0f2fe; --g2: #bae6fd; --g3: #7dd3fc; --g4: #38bdf8; --g5: #0ea5e9; --g6: #0369a1;
+    }
+
     body[data-font="prompt"] { --font-main: 'Prompt', 'Noto Sans Thai', system-ui, sans-serif; }
     body[data-font="sarabun"] { --font-main: 'Sarabun', 'Noto Sans Thai', system-ui, sans-serif; }
 
@@ -143,9 +216,13 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    body {
+    html, body {
       margin: 0;
       min-height: 100dvh;
+      height: 100%;
+    }
+
+    body {
       font-family: var(--font-main);
       color: var(--text);
       background:
@@ -178,12 +255,13 @@
       position: relative;
       z-index: 1;
       max-width: 460px;
-      min-height: calc(100dvh - 18px);
+      height: calc(100dvh - 18px);
+      min-height: 520px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 6px;
+      gap: 7px;
     }
 
     .supreme-card {
@@ -208,9 +286,8 @@
       opacity: 0.80;
     }
 
-    /* 1. Topbar */
     .topbar {
-      padding: 5px 10px;
+      padding: 6px 10px;
       border-radius: 14px;
       flex-shrink: 0;
     }
@@ -243,7 +320,6 @@
       cursor: pointer;
     }
 
-    /* 2. Hero Status */
     .hero {
       padding: 9px 12px;
       border-color: rgba(16, 185, 129, 0.55);
@@ -301,7 +377,6 @@
     .since-lbl { font-size: 10px; color: var(--muted); font-weight: 700; line-height: 1.1; }
     .since-val { font-size: clamp(18px, 4.8vw, 21px); font-weight: 700; line-height: 1.05; color: var(--text-strong); }
 
-    /* 3. Suggest + Top Ranks */
     .suggest-card {
       padding: 9px 12px;
       border-color: var(--accent);
@@ -488,15 +563,22 @@
       margin-top: 2px;
     }
 
-    /* 4. Stock Trend Card */
     .ratio-card {
-      padding: 9px 12px;
+      padding: 10px 12px;
       cursor: pointer;
       flex: 1 1 auto;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 148px;
+      min-height: 165px;
+    }
+
+    .ratio-card > .card-content {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .ratio-head {
@@ -504,7 +586,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-bottom: 5px;
     }
 
     .ratio-title {
@@ -540,7 +621,6 @@
       border: 1px solid var(--line);
       border-radius: 11px;
       padding: 4px 8px;
-      margin-bottom: 6px;
     }
 
     .stock-trend-up { color: var(--free); }
@@ -551,13 +631,12 @@
       position: relative;
       width: 100%;
       flex: 1 1 auto;
-      min-height: 68px;
-      max-height: 104px;
+      min-height: 78px;
       border-radius: 14px;
       background: var(--surface-2);
       border: 1px solid var(--line);
       overflow: hidden;
-      padding: 4px 4px 2px;
+      padding: 6px 5px 4px;
     }
 
     .stock-chart-box svg {
@@ -568,7 +647,7 @@
     }
 
     .stock-axis {
-      margin-top: 3px;
+      margin-top: 2px;
       display: flex;
       justify-content: space-between;
       font-size: 9px;
@@ -578,12 +657,10 @@
     }
 
     .legend-wrap {
-      margin-top: 5px;
+      margin-top: 4px;
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
-      max-height: 44px;
-      overflow: hidden;
     }
 
     .leg-chip {
@@ -607,7 +684,7 @@
     }
 
     .ratio-foot {
-      margin-top: 3px;
+      margin-top: 2px;
       display: flex;
       justify-content: flex-end;
       font-size: 9px;
@@ -616,11 +693,10 @@
       line-height: 1.1;
     }
 
-    /* 5. Bottom Row */
     .bottom-row {
       display: grid;
       grid-template-columns: 0.9fr 1.1fr;
-      gap: 6px;
+      gap: 7px;
       flex-shrink: 0;
     }
     .mini-card { padding: 8px 11px; }
@@ -629,7 +705,6 @@
     .mini-feed { font-size: 14px; font-weight: 900; color: var(--accent); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mini-sub { font-size: 10px; color: var(--muted); font-weight: 700; margin-top: 1px; line-height: 1.15; }
 
-    /* 6. Settings Drawer */
     .settings {
       display: none;
       flex-direction: column;
@@ -722,11 +797,11 @@
     }
 
     @media (max-height: 680px) {
-      .wrap { gap: 4px; }
+      .wrap { gap: 4px; min-height: 480px; }
       .hero { padding: 7px 10px; }
       .suggest-card { padding: 7px 10px; }
       .ratio-card { padding: 7px 10px; min-height: 120px; }
-      .stock-chart-box { min-height: 54px; max-height: 78px; }
+      .stock-chart-box { min-height: 60px; }
       .mini-card { padding: 6px 10px; }
       .mini-val { font-size: 18px; }
       .rank-num { font-size: 14px; }
@@ -823,7 +898,7 @@
 
     <section id="ratioCard" class="ratio-card supreme-card" title="แตะเพื่อเปิด/ปิดนาฬิกาเข็ม">
       <div class="edge-deco"></div>
-      <div class="card-content" style="display:flex;flex-direction:column;height:100%;justify-content:space-between;">
+      <div class="card-content">
         <div>
           <div class="ratio-head">
             <div id="ratioTitle" class="ratio-title">กราฟเทรนด์งานรายชั่วโมง (รวม 0 งาน)</div>
@@ -870,18 +945,6 @@
     <section id="settings" class="settings supreme-card">
       <div class="edge-deco"></div>
       <div class="card-content" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="sec-lbl">✨ เลือกชุดสไตล์สำเร็จรูป (คลิกเดียวเปลี่ยนทั้งหมด)</div>
-        <div class="grid-2">
-          <button class="choice-btn active" data-preset="gold_pro" type="button">👑 ทองคลาสสิก</button>
-          <button class="choice-btn" data-preset="onyx_eco" type="button">🌑 มืดสนิทสายประหยัด</button>
-          <button class="choice-btn" data-preset="paper_clean" type="button">📄 ขาวคลีนอ่านง่าย</button>
-          <button class="choice-btn" data-preset="anime_edge" type="button">⚔️ อนิเมะสายบู๊</button>
-          <button class="choice-btn" data-preset="action_edge" type="button">💥 แอคชั่นดุดัน</button>
-          <button class="choice-btn" data-preset="romance_edge" type="button">💘 โรแมนติกหวานละมุน</button>
-          <button class="choice-btn" data-preset="drama_edge" type="button">🎭 ดรามาเข้มข้น</button>
-          <button class="choice-btn" data-preset="star_thai" type="button">⭐ ซุปตาร์สายฮิต</button>
-        </div>
-
         <button id="btnEyeComfort" class="toggle-wide" type="button">
           <span>👁️ โหมดถนอมสายตา (ลดแสงจ้า / ไม่ปวดตา)</span>
           <span id="eyeStatusTxt">ปิดอยู่</span>
@@ -907,6 +970,12 @@
           <button class="choice-btn" data-theme="macaron" type="button"><span class="swatch" style="background:#67e8f9;"></span>Macaron</button>
           <button class="choice-btn" data-theme="sage" type="button"><span class="swatch" style="background:#a3e635;"></span>Sage</button>
           <button class="choice-btn" data-theme="nordic" type="button"><span class="swatch" style="background:#93c5fd;"></span>Nordic</button>
+          <button class="choice-btn" data-theme="cyber" type="button"><span class="swatch" style="background:#34d399;"></span>Cyber Neon</button>
+          <button class="choice-btn" data-theme="coral" type="button"><span class="swatch" style="background:#fb7185;"></span>Sunset Coral</button>
+          <button class="choice-btn" data-theme="matcha" type="button"><span class="swatch" style="background:#bef264;"></span>Matcha Latte</button>
+          <button class="choice-btn" data-theme="lavender" type="button"><span class="swatch" style="background:#c4b5fd;"></span>Lavender Mist</button>
+          <button class="choice-btn" data-theme="crimson" type="button"><span class="swatch" style="background:#f87171;"></span>Crimson Velvet</button>
+          <button class="choice-btn" data-theme="glacier" type="button"><span class="swatch" style="background:#38bdf8;"></span>Glacier Blue</button>
         </div>
 
         <div class="sec-lbl">🧊 รูปแบบขอบการ์ด</div>
@@ -965,17 +1034,6 @@
       z10: { name: "สมัยคงคา", lat: 9.7525, lon: 99.9860 }
     };
 
-    const PRESETS = {
-      gold_pro: { theme: "gold", art: "waves", edgeStyle: "gold", frame: "round", font: "noto", copy: "std", sound: "crystal", eye: false },
-      onyx_eco: { theme: "onyx", art: "none", edgeStyle: "gold", frame: "soft", font: "noto", copy: "fast", sound: "off", eye: true },
-      paper_clean: { theme: "paper", art: "none", edgeStyle: "gold", frame: "round", font: "sarabun", copy: "std", sound: "marimba", eye: false },
-      anime_edge: { theme: "macaron", art: "anime", edgeStyle: "anime", frame: "glow", font: "prompt", copy: "fast", sound: "crystal", eye: false },
-      action_edge: { theme: "nordic", art: "radar", edgeStyle: "action", frame: "double", font: "noto", copy: "fast", sound: "synth", eye: false },
-      romance_edge: { theme: "sakura", art: "starlight", edgeStyle: "romance", frame: "soft", font: "prompt", copy: "pro", sound: "marimba", eye: false },
-      drama_edge: { theme: "peach", art: "cinema", edgeStyle: "drama", frame: "double", font: "sarabun", copy: "pro", sound: "synth", eye: true },
-      star_thai: { theme: "sage", art: "starlight", edgeStyle: "star", frame: "glow", font: "prompt", copy: "pro", sound: "marimba", eye: false }
-    };
-
     const COPY_PACK = {
       std: {
         badge: "SUPREME WIDGET",
@@ -1028,10 +1086,8 @@
     let devId = (qs.get("id") || qs.get("device") || readStore("DRV_WIDGET_ID", "DRV-01")).trim() || "DRV-01";
 
     let state = {
-      preset: readStore("W_PRESET", "gold_pro"),
       theme: readStore("W_THEME", "gold"),
       art: readStore("W_ART", "waves"),
-      edgeStyle: readStore("W_EDGE", "gold"),
       frame: readStore("W_FRAME", "round"),
       font: readStore("W_FONT", "noto"),
       copy: readStore("W_COPY", "std"),
@@ -1047,6 +1103,14 @@
     let pollTimer = null;
 
     const $ = id => document.getElementById(id);
+
+    function syncViewportHeight() {
+      const wrap = document.querySelector(".wrap");
+      if (!wrap) return;
+      const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight || document.documentElement.clientHeight;
+      const targetH = Math.max(480, h - 18);
+      wrap.style.height = `${targetH}px`;
+    }
 
     function playClick(type = "tap") {
       if (state.sound === "off") return;
@@ -1142,24 +1206,8 @@
 
     function updateEdgeDecorations() {
       const c = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#f5b942";
-      const st = state.edgeStyle;
-
       document.querySelectorAll(".edge-deco").forEach(el => {
-        let cornerSvg = "";
-        if (st === "anime") {
-          cornerSvg = `<svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none"><polygon points="400,0 295,0 400,88" fill="${c}" opacity="0.18"/></svg>`;
-        } else if (st === "action") {
-          cornerSvg = `<svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none"><polygon points="400,180 280,180 400,76" fill="${c}" opacity="0.18"/></svg>`;
-        } else if (st === "romance") {
-          cornerSvg = `<svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none"><circle cx="372" cy="24" r="48" fill="${c}" opacity="0.15"/></svg>`;
-        } else if (st === "drama") {
-          cornerSvg = `<svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none"><path d="M400 0 L320 0 Q368 42 400 100 Z" fill="${c}" opacity="0.18"/></svg>`;
-        } else if (st === "star") {
-          cornerSvg = `<svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none"><circle cx="365" cy="28" r="44" fill="${c}" opacity="0.15"/></svg>`;
-        } else {
-          cornerSvg = `<svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none"><path d="M400 0 L310 0 C355 28 378 62 400 110 Z" fill="${c}" opacity="0.13"/></svg>`;
-        }
-        el.innerHTML = cornerSvg;
+        el.innerHTML = `<svg viewBox="0 0 400 180" width="100%" height="100%" preserveAspectRatio="none"><path d="M400 0 L310 0 C355 28 378 62 400 110 Z" fill="${c}" opacity="0.13"/></svg>`;
       });
     }
 
@@ -1175,7 +1223,6 @@
     }
 
     function syncActiveButtons() {
-      document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("active", b.dataset.preset === state.preset));
       document.querySelectorAll("[data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === state.theme));
       document.querySelectorAll("[data-art]").forEach(b => b.classList.toggle("active", b.dataset.art === state.art));
       document.querySelectorAll("[data-frame]").forEach(b => b.classList.toggle("active", b.dataset.frame === state.frame));
@@ -1197,26 +1244,17 @@
       updateEdgeDecorations();
       applyCopy();
       syncActiveButtons();
+      renderRatio(lastRatioData.sortedHours, lastRatioData.totalJobs, lastRatioData.hourTotals);
 
       if (save) {
-        writeStore("W_PRESET", state.preset);
         writeStore("W_THEME", state.theme);
         writeStore("W_ART", state.art);
-        writeStore("W_EDGE", state.edgeStyle);
         writeStore("W_FRAME", state.frame);
         writeStore("W_FONT", state.font);
         writeStore("W_COPY", state.copy);
         writeStore("W_SOUND", state.sound);
         writeStore("W_EYE", state.eye ? "1" : "0");
       }
-    }
-
-    function applyPreset(presetKey) {
-      const p = PRESETS[presetKey];
-      if (!p) return;
-      state.preset = presetKey;
-      Object.assign(state, p);
-      applyAllState(true);
     }
 
     function distKm(aLat, aLon, bLat, bLon) {
@@ -1344,7 +1382,10 @@
       return { ranked, latestHit, sortedHours, grandTotalJobs, hourTotals };
     }
 
+    let lastRatioData = { sortedHours: [], totalJobs: 0, hourTotals: {} };
+
     function renderRatio(sortedHours, totalJobs, hourTotals = {}) {
+      lastRatioData = { sortedHours, totalJobs, hourTotals };
       $("ratioTitle").textContent = `กราฟเทรนด์งานรายชั่วโมง (รวม ${totalJobs} งาน)`;
 
       const bkkHour = Number(
@@ -1382,9 +1423,9 @@
           <span class="stock-trend-flat">00.00</span>
         `;
         $("stackedBar").innerHTML = `
-          <svg viewBox="0 0 360 76" preserveAspectRatio="none">
-            <line x1="0" y1="62" x2="360" y2="62" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="4 4"/>
-            <text x="180" y="38" text-anchor="middle" fill="currentColor" opacity="0.6" font-size="11">ยังไม่มีข้อมูลยอดงานรายชั่วโมงวันนี้</text>
+          <svg viewBox="0 0 360 110" preserveAspectRatio="none">
+            <line x1="0" y1="88" x2="360" y2="88" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="4 4"/>
+            <text x="180" y="56" text-anchor="middle" fill="currentColor" opacity="0.6" font-size="11">ยังไม่มีข้อมูลยอดงานรายชั่วโมงวันนี้</text>
           </svg>
         `;
         $("legendWrap").innerHTML = `<span class="leg-chip">จุดพีค: รอข้อมูล</span>`;
@@ -1403,9 +1444,9 @@
 
       const maxVal = Math.max(1, ...series.map(s => s.val));
       const W = 360;
-      const H = 76;
-      const padTop = 9;
-      const padBot = 9;
+      const H = 110;
+      const padTop = 10;
+      const padBot = 10;
       const plotH = H - padTop - padBot;
 
       const pts = series.map((s, i) => {
@@ -1428,10 +1469,12 @@
               <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"/>
             </linearGradient>
           </defs>
+          <line x1="0" y1="${(padTop + plotH * 0.25).toFixed(1)}" x2="${W}" y2="${(padTop + plotH * 0.25).toFixed(1)}" stroke="currentColor" stroke-opacity="0.10" stroke-dasharray="3 4"/>
           <line x1="0" y1="${(padTop + plotH * 0.5).toFixed(1)}" x2="${W}" y2="${(padTop + plotH * 0.5).toFixed(1)}" stroke="currentColor" stroke-opacity="0.14" stroke-dasharray="3 4"/>
+          <line x1="0" y1="${(padTop + plotH * 0.75).toFixed(1)}" x2="${W}" y2="${(padTop + plotH * 0.75).toFixed(1)}" stroke="currentColor" stroke-opacity="0.10" stroke-dasharray="3 4"/>
 
           <path d="${areaPath}" fill="url(#stockAreaGrad)"/>
-          <path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
 
           <line x1="${nowPt.x.toFixed(1)}" y1="${padTop}" x2="${nowPt.x.toFixed(1)}" y2="${H}" stroke="var(--free)" stroke-width="1.3" stroke-dasharray="2 3" opacity="0.85"/>
           <circle cx="${nowPt.x.toFixed(1)}" cy="${nowPt.y.toFixed(1)}" r="4" fill="var(--free)" stroke="var(--marker-stroke)" stroke-width="1.4"/>
@@ -1560,6 +1603,7 @@
 
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
+        syncViewportHeight();
         render();
         poll();
         startLoops();
@@ -1567,6 +1611,11 @@
         stopLoops();
       }
     });
+
+    window.addEventListener("resize", syncViewportHeight);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncViewportHeight);
+    }
 
     function toggleClockPanel() {
       playClick("toggle");
@@ -1589,22 +1638,13 @@
 
     $("btnEyeComfort").addEventListener("click", () => {
       state.eye = !state.eye;
-      state.preset = "custom";
       applyAllState(true);
       playClick("toggle");
-    });
-
-    document.querySelectorAll("[data-preset]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        applyPreset(btn.dataset.preset);
-        playClick("nav");
-      });
     });
 
     document.querySelectorAll("[data-theme]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.theme = btn.dataset.theme;
-        state.preset = "custom";
         applyAllState(true);
         playClick("toggle");
       });
@@ -1613,7 +1653,6 @@
     document.querySelectorAll("[data-art]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.art = btn.dataset.art;
-        state.preset = "custom";
         applyAllState(true);
         playClick("toggle");
       });
@@ -1622,7 +1661,6 @@
     document.querySelectorAll("[data-frame]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.frame = btn.dataset.frame;
-        state.preset = "custom";
         applyAllState(true);
         playClick("toggle");
       });
@@ -1631,7 +1669,6 @@
     document.querySelectorAll("[data-font]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.font = btn.dataset.font;
-        state.preset = "custom";
         applyAllState(true);
         playClick("toggle");
       });
@@ -1640,7 +1677,6 @@
     document.querySelectorAll("[data-copy]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.copy = btn.dataset.copy;
-        state.preset = "custom";
         applyAllState(true);
         playClick("toggle");
       });
@@ -1649,7 +1685,6 @@
     document.querySelectorAll("[data-sound]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.sound = btn.dataset.sound;
-        state.preset = "custom";
         applyAllState(true);
         playClick("toggle");
       });
@@ -1669,6 +1704,7 @@
       poll();
     });
 
+    syncViewportHeight();
     applyAllState(false);
     render();
     poll();
