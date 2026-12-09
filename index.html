@@ -3336,7 +3336,6 @@ function extractBusyJobInfo(d, currentZoneKey, today, driverId = null) {
   const fallbackMs = normalizeTsMs((d && d.lastJobTs) || null);
   const fallbackInfo = formatBkkHm(fallbackMs);
 
-  // เวลาที่กำลังแสดงอยู่เดิม -> ย้ายไปใช้กับ "งานที่รับตอนนี้"
   const currentJobTime = (startInfo && startInfo.day === today)
     ? startInfo.hm
     : ((fallbackInfo && fallbackInfo.day === today) ? fallbackInfo.hm : "-");
@@ -3344,7 +3343,6 @@ function extractBusyJobInfo(d, currentZoneKey, today, driverId = null) {
     ? startInfo.ms
     : ((fallbackInfo && fallbackInfo.day === today) ? fallbackInfo.ms : 0);
 
-  // เวลาของงานที่แล้ว: เมื่อเวลารับงานเปลี่ยนไปในรอบใหม่ เลื่อนเวลารับของรอบก่อนหน้ามาเป็นเวลาของงานที่แล้ว
   const dbPrevMs = normalizeTsMs((d && d.prevJobTs) || null);
   const dbPrevInfo = formatBkkHm(dbPrevMs);
   let prevJobTime = (dbPrevInfo && dbPrevInfo.day === today) ? dbPrevInfo.hm : "-";
@@ -3412,30 +3410,32 @@ function renderBusyDrawer() {
 
   const zObj = ZONES.find(z => z.k === activeDrawerZoneKey);
   const zName = zObj ? zObj.name : "โซน";
-  titleEl.textContent = "รับงานอยู่ในโซน" + zName + " (" + zoneBusyList.length + " คน)";
+  titleEl.textContent = "กำลังรับงานในโซน" + zName + " (" + zoneBusyList.length + " คน)";
 
   bodyEl.innerHTML = zoneBusyList.map(item => {
     const isLatest = !!(lastLatestBusy && lastLatestBusy.id === item.id);
-    const prevZoneLabel = item.fromZone
-      ? "งานที่แล้วจากโซน " + zoneNameByKey(item.fromZone)
-      : "งานที่แล้วจากโซนนอกโซน";
-    const prevTimeLabel = (item.prevJobTime && item.prevJobTime !== "-")
-      ? " · เวลารับงานที่แล้ว: " + item.prevJobTime
+    const prevZoneName = item.fromZone ? zoneNameByKey(item.fromZone) : "นอกโซน";
+    const prevTimeText = (item.prevJobTime && item.prevJobTime !== "-")
+      ? " · " + item.prevJobTime
       : "";
-    const curZoneLabel = item.toZone
-      ? "งานที่รับตอนนี้: โซน" + zoneNameByKey(item.toZone)
-      : "งานที่รับตอนนี้: โซน" + (item.curZoneName || "นอกโซน");
-    const curTimeLabel = (item.currentJobTime && item.currentJobTime !== "-")
-      ? " · เวลารับนี้: " + item.currentJobTime
+    const curZoneName = item.toZone
+      ? zoneNameByKey(item.toZone)
+      : (item.curZoneName || "นอกโซน");
+    const curTimeText = (item.currentJobTime && item.currentJobTime !== "-")
+      ? " · รับเมื่อ " + item.currentJobTime
       : "";
     const meTag = (myId && item.isMe) ? " (คุณ)" : "";
-    const latestTag = isLatest ? "<span class='busy-tag-latest'>ล่าสุด</span>" : "";
+    const latestTag = isLatest ? "<span class='busy-tag-latest'>คนรับล่าสุด</span>" : "";
+
     return (
       "<div class='busy-item" + (isLatest ? " is-latest" : "") + "'>" +
-        "<div class='busy-flow'>" + escapeHtml(prevZoneLabel + meTag) + latestTag +
-          (prevTimeLabel ? "<span class='busy-meta'>" + escapeHtml(prevTimeLabel) + "</span>" : "") +
+        "<div class='busy-flow'>" +
+          escapeHtml("งานก่อนหน้า · โซน" + prevZoneName + prevTimeText + meTag) +
+          latestTag +
         "</div>" +
-        "<div class='busy-meta'>" + escapeHtml(curZoneLabel + curTimeLabel) + "</div>" +
+        "<div class='busy-meta'>" +
+          escapeHtml("งานปัจจุบัน · โซน" + curZoneName + curTimeText) +
+        "</div>" +
       "</div>"
     );
   }).join("");
