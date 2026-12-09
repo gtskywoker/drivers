@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · Balanced Fonts & Spacing</title>
+  <title>SUPREME WIDGET · Restrained Raw Data Tone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@300;400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -23,10 +23,10 @@
       --nav-btn-b: #21858b;
       --is-light-theme: 0;
 
-      /* Dynamic font colors (adapted automatically with theme brightness & custom hue) */
-      --raw-text: #e2e8f0;
-      --raw-num: #f8fafc;
-      --raw-sub: #94a3b8;
+      /* Raw data text tones: slightly subdued relative to theme/accents */
+      --raw-text: #b6c2d2;
+      --raw-num: #cfd8e3;
+      --raw-sub: #7b899d;
       --raw-up: #22c55e;
       --raw-dn: #ef4444;
       --raw-mid: #38bdf8;
@@ -457,8 +457,8 @@
 
     .btn-nav {
       background: linear-gradient(135deg, var(--nav-btn-a), var(--nav-btn-b));
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px;
       padding: 8px 12px;
       font-family: inherit;
@@ -1072,7 +1072,7 @@
         </div>
 
         <div class="sec-lbl">
-          <span>✍️ สีตัวอักษร (สไลด์หรือจิ้มเลือกทุกสี · ปรับเข้ากับธีมอัตโนมัติ)</span>
+          <span>✍️ สีข้อมูลดิบ (ความสว่างรองจากธีม · ปรับอัตโนมัติ)</span>
           <button id="btnResetHue" class="btn-ghost" type="button" style="padding:2px 7px;font-size:10px;">โทนคู่ธีม</button>
         </div>
         <div class="spectrum-box">
@@ -1082,12 +1082,12 @@
             <span id="hueReadout" class="mono" style="font-size:10px;min-width:44px;text-align:right;color:var(--raw-sub);">AUTO</span>
           </div>
           <div class="grid-3">
-            <button class="choice-btn" data-hue="-1" type="button"><span class="swatch" style="background:linear-gradient(135deg,#94a3b8,#e2e8f0);"></span>เข้ากับธีม</button>
-            <button class="choice-btn" data-hue="0" type="button"><span class="swatch" style="background:#ff5a52;"></span>แดงสด</button>
-            <button class="choice-btn" data-hue="34" type="button"><span class="swatch" style="background:#ff9f1c;"></span>ส้มทอง</button>
-            <button class="choice-btn" data-hue="145" type="button"><span class="swatch" style="background:#2ec486;"></span>เขียวมรกต</button>
-            <button class="choice-btn" data-hue="198" type="button"><span class="swatch" style="background:#38bdf8;"></span>ฟ้าสกาย</button>
-            <button class="choice-btn" data-hue="275" type="button"><span class="swatch" style="background:#b57aff;"></span>ม่วงไวโอเลต</button>
+            <button class="choice-btn" data-hue="-1" type="button"><span class="swatch" style="background:linear-gradient(135deg,#7b899d,#cfd8e3);"></span>เข้ากับธีม</button>
+            <button class="choice-btn" data-hue="0" type="button"><span class="swatch" style="background:#e06c66;"></span>แดงหม่น</button>
+            <button class="choice-btn" data-hue="34" type="button"><span class="swatch" style="background:#dca04c;"></span>ส้มหม่น</button>
+            <button class="choice-btn" data-hue="145" type="button"><span class="swatch" style="background:#46b482;"></span>เขียวหม่น</button>
+            <button class="choice-btn" data-hue="198" type="button"><span class="swatch" style="background:#56a8d6;"></span>ฟ้าหม่น</button>
+            <button class="choice-btn" data-hue="275" type="button"><span class="swatch" style="background:#9d7fd4;"></span>ม่วงหม่น</button>
           </div>
         </div>
 
@@ -1230,15 +1230,15 @@
 
       if (state.hue < 0) {
         if (isLight) {
-          bodyEl.style.setProperty("--raw-num", "#0f172a");
-          bodyEl.style.setProperty("--raw-text", "#1e293b");
-          bodyEl.style.setProperty("--raw-sub", "#475569");
-          $("colorPreviewChip").style.background = "linear-gradient(135deg, #0f172a, #475569)";
+          bodyEl.style.setProperty("--raw-num", "#243447");
+          bodyEl.style.setProperty("--raw-text", "#3a4d63");
+          bodyEl.style.setProperty("--raw-sub", "#64748b");
+          $("colorPreviewChip").style.background = "linear-gradient(135deg, #243447, #64748b)";
         } else {
-          bodyEl.style.setProperty("--raw-num", "#f8fafc");
-          bodyEl.style.setProperty("--raw-text", "#e2e8f0");
-          bodyEl.style.setProperty("--raw-sub", "#94a3b8");
-          $("colorPreviewChip").style.background = "linear-gradient(135deg, #f8fafc, #94a3b8)";
+          bodyEl.style.setProperty("--raw-num", "#cfd8e3");
+          bodyEl.style.setProperty("--raw-text", "#b6c2d2");
+          bodyEl.style.setProperty("--raw-sub", "#7b899d");
+          $("colorPreviewChip").style.background = "linear-gradient(135deg, #cfd8e3, #7b899d)";
         }
         $("hueReadout").textContent = "AUTO";
         return;
@@ -1246,15 +1246,15 @@
 
       const h = ((state.hue % 360) + 360) % 360;
       if (isLight) {
-        bodyEl.style.setProperty("--raw-num", `hsl(${h}, 76%, 24%)`);
-        bodyEl.style.setProperty("--raw-text", `hsl(${h}, 58%, 31%)`);
-        bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 38%, 43%)`);
+        bodyEl.style.setProperty("--raw-num", `hsl(${h}, 48%, 31%)`);
+        bodyEl.style.setProperty("--raw-text", `hsl(${h}, 36%, 40%)`);
+        bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 24%, 53%)`);
       } else {
-        bodyEl.style.setProperty("--raw-num", `hsl(${h}, 88%, 74%)`);
-        bodyEl.style.setProperty("--raw-text", `hsl(${h}, 65%, 84%)`);
-        bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 42%, 64%)`);
+        bodyEl.style.setProperty("--raw-num", `hsl(${h}, 52%, 64%)`);
+        bodyEl.style.setProperty("--raw-text", `hsl(${h}, 38%, 73%)`);
+        bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 26%, 54%)`);
       }
-      $("colorPreviewChip").style.background = `hsl(${h}, 84%, ${isLight ? "36%" : "64%"})`;
+      $("colorPreviewChip").style.background = `hsl(${h}, 50%, ${isLight ? "38%" : "58%"})`;
       $("hueReadout").textContent = `${h}°`;
     }
 
