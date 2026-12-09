@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PREMIUM NAV WIDGET · สถานะ & นำทาง</title>
+  <title>PREMIUM NAV WIDGET · 8 สไตล์สี</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+Thai:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -13,52 +13,130 @@
       --bg-b: #121622;
       --surface: rgba(20, 25, 38, 0.92);
       --surface-2: rgba(11, 15, 24, 0.85);
-      --line: rgba(255, 255, 255, 0.11);
+      --line: rgba(255, 255, 255, 0.12);
       --accent: #f5b942;
-      --accent-2: #ff8a00;
       --accent-soft: rgba(245, 185, 66, 0.16);
       --free: #10b981;
       --busy: #f97316;
       --nav-btn-a: #0f766e;
       --nav-btn-b: #0d9488;
       --text: #f8fafc;
+      --text-strong: #ffffff;
       --muted: #94a3b8;
     }
 
+    /* 1. Cyber Emerald */
     body[data-theme="emerald"] {
       --bg-a: #061210;
       --bg-b: #0b1f1c;
       --surface: rgba(14, 34, 30, 0.92);
       --surface-2: rgba(7, 20, 18, 0.86);
       --accent: #34d399;
-      --accent-2: #06b6d4;
       --accent-soft: rgba(52, 211, 153, 0.16);
       --nav-btn-a: #047857;
       --nav-btn-b: #10b981;
     }
 
+    /* 2. Royal Sapphire */
     body[data-theme="sapphire"] {
       --bg-a: #070d1a;
       --bg-b: #0e1933;
       --surface: rgba(17, 28, 54, 0.92);
       --surface-2: rgba(9, 16, 33, 0.86);
       --accent: #60a5fa;
-      --accent-2: #818cf8;
       --accent-soft: rgba(96, 165, 250, 0.16);
       --nav-btn-a: #1d4ed8;
       --nav-btn-b: #2563eb;
     }
 
-    body[data-theme="amber"] {
-      --bg-a: #140b06;
-      --bg-b: #24130a;
-      --surface: rgba(36, 20, 12, 0.92);
-      --surface-2: rgba(20, 11, 7, 0.86);
-      --accent: #fb923c;
-      --accent-2: #facc15;
-      --accent-soft: rgba(251, 146, 60, 0.18);
-      --nav-btn-a: #c2410c;
-      --nav-btn-b: #ea580c;
+    /* 3. Sakura Kawaii (คิกขุอาโนเนะ ชมพูซากุระสบายตา) */
+    body[data-theme="sakura"] {
+      --bg-a: #24131d;
+      --bg-b: #331a29;
+      --surface: rgba(56, 29, 46, 0.90);
+      --surface-2: rgba(36, 17, 29, 0.85);
+      --line: rgba(255, 214, 232, 0.18);
+      --accent: #f9a8d4;
+      --accent-soft: rgba(249, 168, 212, 0.22);
+      --free: #6ee7b7;
+      --busy: #fdba74;
+      --nav-btn-a: #db2777;
+      --nav-btn-b: #ec4899;
+      --text: #fff5f9;
+      --text-strong: #ffffff;
+      --muted: #f3c6d8;
+    }
+
+    /* 4. Peach Milk (คิกขุอาโนเนะ ส้มพีชน้ำนมนุ่มๆ) */
+    body[data-theme="peach"] {
+      --bg-a: #241610;
+      --bg-b: #332017;
+      --surface: rgba(56, 36, 26, 0.90);
+      --surface-2: rgba(34, 21, 15, 0.85);
+      --line: rgba(255, 224, 198, 0.17);
+      --accent: #fdba74;
+      --accent-soft: rgba(253, 186, 116, 0.22);
+      --free: #86efac;
+      --busy: #f87171;
+      --nav-btn-a: #ea580c;
+      --nav-btn-b: #f97316;
+      --text: #fff8f3;
+      --text-strong: #ffffff;
+      --muted: #ebd0bc;
+    }
+
+    /* 5. Mint Macaron (คิกขุอาโนเนะ มิ้นต์พาสเทลสดใส) */
+    body[data-theme="macaron"] {
+      --bg-a: #0e1e21;
+      --bg-b: #152b30;
+      --surface: rgba(25, 51, 56, 0.90);
+      --surface-2: rgba(14, 31, 35, 0.86);
+      --line: rgba(186, 247, 238, 0.17);
+      --accent: #67e8f9;
+      --accent-soft: rgba(103, 232, 249, 0.20);
+      --free: #6ee7b7;
+      --busy: #fcd34d;
+      --nav-btn-a: #0891b2;
+      --nav-btn-b: #06b6d4;
+      --text: #f0fdff;
+      --text-strong: #ffffff;
+      --muted: #b5e2e8;
+    }
+
+    /* 6. Sage Linen (สบายตาพรีเมียม เขียวเซจธรรมชาติ) */
+    body[data-theme="sage"] {
+      --bg-a: #121815;
+      --bg-b: #1c2621;
+      --surface: rgba(33, 45, 39, 0.92);
+      --surface-2: rgba(20, 28, 24, 0.86);
+      --line: rgba(214, 228, 220, 0.15);
+      --accent: #a3e635;
+      --accent-soft: rgba(163, 230, 53, 0.16);
+      --free: #4ade80;
+      --busy: #fbbf24;
+      --nav-btn-a: #3f6212;
+      --nav-btn-b: #4d7c0f;
+      --text: #f4f7f5;
+      --text-strong: #ffffff;
+      --muted: #b5c4bc;
+    }
+
+    /* 7. Nordic Cloud (สบายตาพรีเมียม ฟ้าหม่นนอร์ดิก) */
+    body[data-theme="nordic"] {
+      --bg-a: #111824;
+      --bg-b: #1a2538;
+      --surface: rgba(31, 43, 64, 0.92);
+      --surface-2: rgba(18, 26, 40, 0.86);
+      --line: rgba(203, 213, 225, 0.15);
+      --accent: #93c5fd;
+      --accent-soft: rgba(147, 197, 253, 0.18);
+      --free: #34d399;
+      --busy: #fb923c;
+      --nav-btn-a: #2563eb;
+      --nav-btn-b: #3b82f6;
+      --text: #f1f5f9;
+      --text-strong: #ffffff;
+      --muted: #b0bfd4;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -69,7 +147,7 @@
       font-family: 'Noto Sans Thai', system-ui, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(circle at 50% -8%, var(--accent-soft), transparent 55%),
+        radial-gradient(circle at 50% -8%, var(--accent-soft), transparent 58%),
         linear-gradient(175deg, var(--bg-a) 0%, var(--bg-b) 100%);
       padding: 12px 12px 32px;
       transition: background 0.35s ease;
@@ -95,7 +173,7 @@
       justify-content: space-between;
       gap: 8px;
       padding: 8px 12px;
-      border-radius: 16px;
+      border-radius: 18px;
       background: var(--surface);
       border: 1px solid var(--line);
       backdrop-filter: blur(14px);
@@ -122,7 +200,7 @@
       background: var(--surface-2);
       border: 1px solid var(--line);
       color: var(--text);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 5px 10px;
       font-family: inherit;
       font-size: 12px;
@@ -132,13 +210,13 @@
 
     /* Hero Card */
     .hero {
-      border-radius: 24px;
+      border-radius: 26px;
       padding: 16px;
       background:
         linear-gradient(155deg, rgba(16, 185, 129, 0.14), transparent 55%),
         var(--surface);
       border: 1.5px solid rgba(16, 185, 129, 0.45);
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
     }
     .hero.is-busy {
       background:
@@ -161,7 +239,7 @@
       font-weight: 800;
       background: var(--accent-soft);
       border: 1px solid var(--accent);
-      color: var(--text);
+      color: var(--text-strong);
     }
 
     .hero-main {
@@ -176,23 +254,23 @@
       font-size: 38px;
       font-weight: 900;
       line-height: 1.05;
-      color: #34d399;
+      color: var(--free);
     }
-    .hero.is-busy .status-txt { color: #fb923c; }
+    .hero.is-busy .status-txt { color: var(--busy); }
 
     .since-box { text-align: right; }
     .since-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
-    .since-val { font-size: 24px; font-weight: 700; line-height: 1.1; }
+    .since-val { font-size: 24px; font-weight: 700; line-height: 1.1; color: var(--text-strong); }
 
-    /* Move / Suggest / Rank Card (ตรงกับรูปที่แนบ) */
+    /* Move / Suggest / Rank Card */
     .suggest-card {
-      border-radius: 24px;
+      border-radius: 26px;
       padding: 14px;
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)),
         var(--surface);
       border: 1.5px solid var(--accent);
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
       cursor: pointer;
     }
 
@@ -214,7 +292,7 @@
       font-weight: 800;
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--line);
     }
 
     .sug-tap-hint {
@@ -234,14 +312,15 @@
       font-size: 20px;
       font-weight: 900;
       line-height: 1.2;
-      color: #fff;
+      color: var(--text-strong);
     }
 
     .sug-meta {
       margin-top: 4px;
       font-size: 12px;
       font-weight: 700;
-      color: #cbd5e1;
+      color: var(--text);
+      opacity: 0.88;
       line-height: 1.4;
     }
 
@@ -256,7 +335,7 @@
       font-weight: 900;
       white-space: nowrap;
       cursor: pointer;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
       flex-shrink: 0;
     }
     .btn-nav:active { transform: scale(0.96); }
@@ -270,7 +349,7 @@
     }
 
     .rank-cell {
-      border-radius: 15px;
+      border-radius: 16px;
       padding: 8px 6px;
       text-align: center;
       background: var(--surface-2);
@@ -283,7 +362,7 @@
     .rank-lbl {
       font-size: 11px;
       font-weight: 800;
-      color: #e2e8f0;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -304,7 +383,7 @@
       text-overflow: ellipsis;
     }
 
-    /* Fancy Clock & Stats Drawer (เปิดได้เมื่อแตะการ์ด) */
+    /* Fancy Clock Panel */
     .clock-panel {
       display: none;
       margin-top: 12px;
@@ -329,7 +408,7 @@
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255,255,255,0.06), rgba(0,0,0,0.45));
+      background: radial-gradient(circle, rgba(255,255,255,0.08), rgba(0,0,0,0.35));
       border: 2px solid var(--accent);
       flex-shrink: 0;
     }
@@ -352,7 +431,7 @@
       transform-origin: bottom center;
       border-radius: 999px;
     }
-    .hand-hour { width: 3px; height: 17px; background: #fff; margin-left: -1.5px; }
+    .hand-hour { width: 3px; height: 17px; background: var(--text-strong); margin-left: -1.5px; }
     .hand-min { width: 2px; height: 24px; background: var(--accent); margin-left: -1px; }
     .hand-sec { width: 1.5px; height: 27px; background: #fb7185; margin-left: -0.75px; }
 
@@ -360,7 +439,7 @@
       font-size: 28px;
       font-weight: 700;
       letter-spacing: 1px;
-      color: #fff;
+      color: var(--text-strong);
     }
     .dig-sub {
       font-size: 11px;
@@ -375,23 +454,23 @@
       gap: 10px;
     }
     .mini-card {
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 12px 14px;
       background: var(--surface);
       border: 1px solid var(--line);
     }
     .mini-lbl { font-size: 11px; color: var(--muted); font-weight: 800; }
-    .mini-val { font-size: 28px; font-weight: 700; color: #34d399; line-height: 1.1; margin-top: 3px; }
+    .mini-val { font-size: 28px; font-weight: 700; color: var(--free); line-height: 1.1; margin-top: 3px; }
     .mini-feed { font-size: 16px; font-weight: 900; color: var(--accent); margin-top: 4px; }
     .mini-sub { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 2px; }
 
-    /* Settings & Theme Drawer */
+    /* Settings & 8 Themes Drawer */
     .settings {
       display: none;
       flex-direction: column;
       gap: 10px;
       padding: 13px;
-      border-radius: 20px;
+      border-radius: 22px;
       background: var(--surface);
       border: 1px solid var(--line);
     }
@@ -401,8 +480,8 @@
       flex: 1;
       background: var(--surface-2);
       border: 1px solid var(--line);
-      color: #fff;
-      border-radius: 11px;
+      color: var(--text-strong);
+      border-radius: 12px;
       padding: 8px 10px;
       font-family: inherit;
       font-size: 13px;
@@ -420,22 +499,25 @@
       background: var(--surface-2);
       border: 1px solid var(--line);
       color: var(--text);
-      border-radius: 12px;
+      border-radius: 13px;
       padding: 8px 10px;
       font-family: inherit;
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
+      text-align: left;
     }
     .theme-btn.active {
       border-color: var(--accent);
       background: var(--accent-soft);
+      color: var(--text-strong);
     }
     .swatch {
       width: 14px;
       height: 14px;
       border-radius: 50%;
       flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.35);
     }
   </style>
 </head>
@@ -535,21 +617,33 @@
       </div>
     </section>
 
-    <!-- Settings & Theme Selector -->
+    <!-- Settings & 8 Theme Selector -->
     <section id="settings" class="settings">
-      <div style="font-size:12px;font-weight:800;color:var(--muted);">เปลี่ยนรูปแบบสีวิดเจ็ต</div>
+      <div style="font-size:12px;font-weight:800;color:var(--muted);">เลือกสไตล์สีวิดเจ็ต (8 รูปแบบ)</div>
       <div class="theme-grid">
         <button class="theme-btn active" data-theme="gold" type="button">
           <span class="swatch" style="background:#f5b942;"></span>Obsidian Gold
+        </button>
+        <button class="theme-btn" data-theme="sakura" type="button">
+          <span class="swatch" style="background:#f9a8d4;"></span>Sakura Kawaii
+        </button>
+        <button class="theme-btn" data-theme="peach" type="button">
+          <span class="swatch" style="background:#fdba74;"></span>Peach Milk
+        </button>
+        <button class="theme-btn" data-theme="macaron" type="button">
+          <span class="swatch" style="background:#67e8f9;"></span>Mint Macaron
+        </button>
+        <button class="theme-btn" data-theme="sage" type="button">
+          <span class="swatch" style="background:#a3e635;"></span>Sage Linen
+        </button>
+        <button class="theme-btn" data-theme="nordic" type="button">
+          <span class="swatch" style="background:#93c5fd;"></span>Nordic Cloud
         </button>
         <button class="theme-btn" data-theme="emerald" type="button">
           <span class="swatch" style="background:#34d399;"></span>Cyber Emerald
         </button>
         <button class="theme-btn" data-theme="sapphire" type="button">
           <span class="swatch" style="background:#60a5fa;"></span>Royal Sapphire
-        </button>
-        <button class="theme-btn" data-theme="amber" type="button">
-          <span class="swatch" style="background:#fb923c;"></span>Sunset Amber
         </button>
       </div>
 
@@ -624,7 +718,6 @@
         timeZone: "Asia/Bangkok", weekday: "short", day: "numeric", month: "short", year: "numeric"
       }) + " · ตัดรอบ 05:00 น.";
 
-      // คำนวณเข็มนาฬิกาเวลาไทย
       const parts = bkkStr.split(":").map(Number);
       const hh = (parts[0] || 0) % 12;
       const mm = parts[1] || 0;
@@ -691,7 +784,6 @@
 
       const { ranked, latestHit } = computeZoneStats(driversMap, now);
 
-      // เติม 4 คอลัมน์เหรียญรางวัล
       const r1 = ranked[0] || { name: "-", jobs: 0 };
       const r2 = ranked[1] || { name: "-", jobs: 0 };
       const r3 = ranked[2] || { name: "-", jobs: 0 };
@@ -707,7 +799,6 @@
       $("rLowNum").textContent = String(rLow.jobs);
       $("rLowZone").textContent = rLow.name;
 
-      // สถานะเครื่องปัจจุบัน
       const hero = $("hero");
       const busy = !!(me && me.status === "busy");
       hero.classList.toggle("is-busy", busy);
@@ -732,7 +823,6 @@
       }
       $("myJobsMin").textContent = busy ? "กำลังวิ่งส่งงาน" : `ว่าง ${freeMins} นาที`;
 
-      // แนะนำจุดขยับ / นำทางไป
       const baseLat = (me && typeof me.lat === "number") ? me.lat : 9.7185;
       const baseLon = (me && typeof me.lon === "number") ? me.lon : 99.9845;
       const candidates = ranked.filter(z => z.k !== (me && me.activeZoneKey));
@@ -745,7 +835,6 @@
         targetNavUrl = `https://www.google.com/maps/dir/?api=1&destination=${pick.lat},${pick.lon}&travelmode=driving`;
       }
 
-      // โซนที่งานเข้าล่าสุด
       if (latestHit && ZONES[latestHit.zoneKey]) {
         $("hitZone").textContent = ZONES[latestHit.zoneKey].name;
         $("hitAgo").textContent = `${fmtMMSS(now - latestHit.ts)} ที่แล้ว`;
