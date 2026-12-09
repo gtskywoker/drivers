@@ -3410,7 +3410,7 @@ function renderBusyDrawer() {
 
   const zObj = ZONES.find(z => z.k === activeDrawerZoneKey);
   const zName = zObj ? zObj.name : "โซน";
-  titleEl.textContent = "กำลังรับงานในโซน" + zName + " (" + zoneBusyList.length + " คน)";
+  titleEl.textContent = "กำลังอยู่ในโซน" + zName + " (" + zoneBusyList.length + " คน)";
 
   bodyEl.innerHTML = zoneBusyList.map(item => {
     const isLatest = !!(lastLatestBusy && lastLatestBusy.id === item.id);
