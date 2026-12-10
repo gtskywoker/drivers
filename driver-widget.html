@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · Shift-Synced Data</title>
+  <title>SUPREME WIDGET · Multi-Layer Spectrum</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@300;400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -23,7 +23,7 @@
       --nav-btn-b: #21858b;
       --is-light-theme: 0;
 
-      /* Raw data text tones: slightly subdued relative to theme/accents */
+      /* Customizable layer colors (defaults sync with theme) */
       --raw-text: #b6c2d2;
       --raw-num: #cfd8e3;
       --raw-sub: #7b899d;
@@ -34,7 +34,17 @@
       --raw-grid: rgba(148, 163, 184, 0.16);
       --marker-stroke: #090d16;
 
-      --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --btn-bg: var(--surface-2);
+      --btn-border: var(--line);
+      --btn-text: var(--raw-text);
+      --slot-bg: var(--surface-2);
+      --slot-border: var(--line);
+      --chart-bg: var(--surface-2);
+      --chart-border: var(--line);
+      --picker-bg: var(--surface-2);
+      --picker-border: var(--line);
+
+      --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-num: 'Chakra Petch', system-ui, monospace;
       --card-radius: 20px;
       --card-border: 1.5px solid var(--line);
@@ -171,7 +181,6 @@
       --is-light-theme: 0;
     }
 
-    /* Normal font families with natural metrics */
     body[data-font="system"] { --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body[data-font="kanit"] { --font-main: 'Kanit', system-ui, sans-serif; }
     body[data-font="ibm"] { --font-main: 'IBM Plex Sans Thai', system-ui, sans-serif; }
@@ -301,9 +310,9 @@
     .dot.off { background: var(--raw-dn); }
 
     .btn-ghost {
-      background: var(--surface-2);
-      border: 1px solid var(--line);
-      color: var(--raw-text);
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      color: var(--btn-text);
       border-radius: 10px;
       padding: 4px 9px;
       font-family: inherit;
@@ -344,8 +353,8 @@
       border-radius: 999px;
       font-size: 11px;
       font-weight: 400;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--slot-bg);
+      border: 1px solid var(--slot-border);
       color: var(--raw-text);
     }
 
@@ -428,8 +437,8 @@
 
     .btn-nav {
       background: linear-gradient(135deg, var(--nav-btn-a), var(--nav-btn-b));
-      color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--btn-text);
+      border: 1px solid var(--btn-border);
       border-radius: 12px;
       padding: 8px 12px;
       font-family: inherit;
@@ -453,8 +462,8 @@
       border-radius: 12px;
       padding: 5px 4px;
       text-align: center;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--slot-bg);
+      border: 1px solid var(--slot-border);
     }
     .rank-cell.top1 {
       border-color: var(--accent);
@@ -500,8 +509,8 @@
       gap: 10px;
       padding: 7px 10px;
       border-radius: 14px;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--slot-bg);
+      border: 1px solid var(--slot-border);
     }
 
     .analog-clock {
@@ -602,8 +611,8 @@
       font-size: 11px;
       font-weight: 400;
       color: var(--raw-text);
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--slot-bg);
+      border: 1px solid var(--slot-border);
       border-radius: 11px;
       padding: 4px 8px;
     }
@@ -619,8 +628,8 @@
       flex: 1 1 auto;
       min-height: 82px;
       border-radius: 14px;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--chart-bg);
+      border: 1px solid var(--chart-border);
       overflow: hidden;
       padding: 6px 5px 4px;
     }
@@ -657,8 +666,8 @@
       border-radius: 9px;
       font-size: 10px;
       font-weight: 400;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--slot-bg);
+      border: 1px solid var(--slot-border);
       color: var(--raw-text);
     }
 
@@ -714,8 +723,8 @@
 
     .settings input[type="text"] {
       flex: 1;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--slot-bg);
+      border: 1px solid var(--slot-border);
       color: var(--raw-num);
       border-radius: 10px;
       padding: 6px 9px;
@@ -724,8 +733,8 @@
     }
 
     .spectrum-box {
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--picker-bg);
+      border: 1px solid var(--picker-border);
       border-radius: 12px;
       padding: 8px 9px;
       display: flex;
@@ -802,12 +811,13 @@
       gap: 6px;
     }
 
+    .target-btn,
     .choice-btn {
       display: flex;
       align-items: center;
       gap: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--picker-bg);
+      border: 1px solid var(--picker-border);
       color: var(--raw-text);
       border-radius: 11px;
       padding: 6px 8px;
@@ -817,6 +827,7 @@
       cursor: pointer;
       text-align: left;
     }
+    .target-btn.active,
     .choice-btn.active {
       border-color: var(--accent);
       background: var(--accent-soft);
@@ -838,8 +849,8 @@
       justify-content: space-between;
       padding: 8px 10px;
       border-radius: 12px;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: var(--picker-bg);
+      border: 1px solid var(--picker-border);
       color: var(--raw-text);
       font-family: inherit;
       font-size: 11px;
@@ -1035,22 +1046,30 @@
         </div>
 
         <div class="sec-lbl">
-          <span>✍️ สีข้อมูลดิบ (ความสว่างรองจากธีม · ปรับอัตโนมัติ)</span>
-          <button id="btnResetHue" class="btn-ghost" type="button" style="padding:2px 7px;font-size:10px;">โทนคู่ธีม</button>
+          <span>🌈 แถบสเปกตรัมปรับเฉพาะจุด</span>
+          <button id="btnResetTarget" class="btn-ghost" type="button" style="padding:2px 7px;font-size:10px;">รีเซ็ตจุดนี้</button>
         </div>
+        <div class="grid-2" style="margin-bottom:2px;">
+          <button class="target-btn active" data-target="text" type="button">✍️ ตัวอักษร</button>
+          <button class="target-btn" data-target="btn" type="button">🔘 ปุ่มต่างๆ</button>
+          <button class="target-btn" data-target="slot" type="button">📦 ช่องหลังรับข้อมูล</button>
+          <button class="target-btn" data-target="chart" type="button">📈 พื้นหลังกราฟ</button>
+          <button class="target-btn" data-target="picker" type="button" style="grid-column:span 2;">🎛️ ช่องพื้นหลังตัวเลือกต่างๆ</button>
+        </div>
+
         <div class="spectrum-box">
           <div class="spectrum-row">
             <span id="colorPreviewChip" class="color-preview-chip"></span>
-            <input id="hueSlider" class="hue-slider" type="range" min="-1" max="359" step="1" value="-1" aria-label="แถบไล่สีตัวอักษร" />
+            <input id="hueSlider" class="hue-slider" type="range" min="-1" max="359" step="1" value="-1" aria-label="แถบสเปกตรัมสี" />
             <span id="hueReadout" class="mono" style="font-size:10px;min-width:44px;text-align:right;color:var(--raw-sub);">AUTO</span>
           </div>
           <div class="grid-3">
-            <button class="choice-btn" data-hue="-1" type="button"><span class="swatch" style="background:linear-gradient(135deg,#7b899d,#cfd8e3);"></span>เข้ากับธีม</button>
-            <button class="choice-btn" data-hue="0" type="button"><span class="swatch" style="background:#e06c66;"></span>แดงหม่น</button>
-            <button class="choice-btn" data-hue="34" type="button"><span class="swatch" style="background:#dca04c;"></span>ส้มหม่น</button>
-            <button class="choice-btn" data-hue="145" type="button"><span class="swatch" style="background:#46b482;"></span>เขียวหม่น</button>
-            <button class="choice-btn" data-hue="198" type="button"><span class="swatch" style="background:#56a8d6;"></span>ฟ้าหม่น</button>
-            <button class="choice-btn" data-hue="275" type="button"><span class="swatch" style="background:#9d7fd4;"></span>ม่วงหม่น</button>
+            <button class="choice-btn" data-preset="-1" type="button"><span class="swatch" style="background:linear-gradient(135deg,#7b899d,#cfd8e3);"></span>คู่ธีม</button>
+            <button class="choice-btn" data-preset="0" type="button"><span class="swatch" style="background:#e06c66;"></span>แดง</button>
+            <button class="choice-btn" data-preset="34" type="button"><span class="swatch" style="background:#dca04c;"></span>ส้ม</button>
+            <button class="choice-btn" data-preset="145" type="button"><span class="swatch" style="background:#46b482;"></span>เขียว</button>
+            <button class="choice-btn" data-preset="198" type="button"><span class="swatch" style="background:#56a8d6;"></span>ฟ้า</button>
+            <button class="choice-btn" data-preset="275" type="button"><span class="swatch" style="background:#9d7fd4;"></span>ม่วง</button>
           </div>
         </div>
 
@@ -1163,12 +1182,27 @@
       } catch (e) {}
     }
 
+    function clampHue(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < -1 || n > 359) return -1;
+      return Math.round(n);
+    }
+
     const qs = new URLSearchParams(location.search);
     let devId = (qs.get("id") || qs.get("device") || readStore("DRV_WIDGET_ID", "DRV-01")).trim() || "DRV-01";
 
+    const legacyHue = clampHue(readStore("W_HUE", "-1"));
+
     let state = {
       theme: readStore("W_THEME", "gold"),
-      hue: Number(readStore("W_HUE", "-1")),
+      spectrumTarget: readStore("W_SPEC_TARGET", "text"),
+      hues: {
+        text: clampHue(readStore("W_HUE_TEXT", String(legacyHue))),
+        btn: clampHue(readStore("W_HUE_BTN", "-1")),
+        slot: clampHue(readStore("W_HUE_SLOT", "-1")),
+        chart: clampHue(readStore("W_HUE_CHART", "-1")),
+        picker: clampHue(readStore("W_HUE_PICKER", "-1"))
+      },
       art: readStore("W_ART", "waves"),
       frame: readStore("W_FRAME", "round"),
       font: readStore("W_FONT", "system"),
@@ -1176,7 +1210,6 @@
       sound: readStore("W_SOUND", "crystal"),
       eye: readStore("W_EYE", "0") === "1"
     };
-    if (!Number.isFinite(state.hue) || state.hue < -1 || state.hue > 359) state.hue = -1;
 
     let driversMap = {};
     let me = null;
@@ -1187,38 +1220,115 @@
 
     const $ = id => document.getElementById(id);
 
-    function applyAdaptiveFontColors() {
+    function applyMultiLayerSpectrum() {
       const isLight = LIGHT_THEMES.has(state.theme);
       const bodyEl = document.body;
 
-      if (state.hue < 0) {
+      /* 1. Text colors (subdued raw-data tone relative to theme) */
+      const hText = state.hues.text;
+      if (hText < 0) {
         if (isLight) {
           bodyEl.style.setProperty("--raw-num", "#243447");
           bodyEl.style.setProperty("--raw-text", "#3a4d63");
           bodyEl.style.setProperty("--raw-sub", "#64748b");
-          $("colorPreviewChip").style.background = "linear-gradient(135deg, #243447, #64748b)";
         } else {
           bodyEl.style.setProperty("--raw-num", "#cfd8e3");
           bodyEl.style.setProperty("--raw-text", "#b6c2d2");
           bodyEl.style.setProperty("--raw-sub", "#7b899d");
-          $("colorPreviewChip").style.background = "linear-gradient(135deg, #cfd8e3, #7b899d)";
         }
-        $("hueReadout").textContent = "AUTO";
-        return;
+      } else {
+        const h = ((hText % 360) + 360) % 360;
+        if (isLight) {
+          bodyEl.style.setProperty("--raw-num", `hsl(${h}, 48%, 31%)`);
+          bodyEl.style.setProperty("--raw-text", `hsl(${h}, 36%, 40%)`);
+          bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 24%, 53%)`);
+        } else {
+          bodyEl.style.setProperty("--raw-num", `hsl(${h}, 52%, 64%)`);
+          bodyEl.style.setProperty("--raw-text", `hsl(${h}, 38%, 73%)`);
+          bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 26%, 54%)`);
+        }
       }
 
-      const h = ((state.hue % 360) + 360) % 360;
-      if (isLight) {
-        bodyEl.style.setProperty("--raw-num", `hsl(${h}, 48%, 31%)`);
-        bodyEl.style.setProperty("--raw-text", `hsl(${h}, 36%, 40%)`);
-        bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 24%, 53%)`);
+      /* 2. Buttons background / border / text */
+      const hBtn = state.hues.btn;
+      if (hBtn < 0) {
+        bodyEl.style.removeProperty("--btn-bg");
+        bodyEl.style.removeProperty("--btn-border");
+        bodyEl.style.removeProperty("--btn-text");
       } else {
-        bodyEl.style.setProperty("--raw-num", `hsl(${h}, 52%, 64%)`);
-        bodyEl.style.setProperty("--raw-text", `hsl(${h}, 38%, 73%)`);
-        bodyEl.style.setProperty("--raw-sub", `hsl(${h}, 26%, 54%)`);
+        const h = ((hBtn % 360) + 360) % 360;
+        if (isLight) {
+          bodyEl.style.setProperty("--btn-bg", `hsla(${h}, 48%, 88%, 0.94)`);
+          bodyEl.style.setProperty("--btn-border", `hsla(${h}, 52%, 45%, 0.45)`);
+          bodyEl.style.setProperty("--btn-text", `hsl(${h}, 55%, 22%)`);
+        } else {
+          bodyEl.style.setProperty("--btn-bg", `hsla(${h}, 44%, 22%, 0.90)`);
+          bodyEl.style.setProperty("--btn-border", `hsla(${h}, 58%, 55%, 0.42)`);
+          bodyEl.style.setProperty("--btn-text", `hsl(${h}, 65%, 82%)`);
+        }
       }
-      $("colorPreviewChip").style.background = `hsl(${h}, 50%, ${isLight ? "38%" : "58%"})`;
-      $("hueReadout").textContent = `${h}°`;
+
+      /* 3. Data slot background / border */
+      const hSlot = state.hues.slot;
+      if (hSlot < 0) {
+        bodyEl.style.removeProperty("--slot-bg");
+        bodyEl.style.removeProperty("--slot-border");
+      } else {
+        const h = ((hSlot % 360) + 360) % 360;
+        if (isLight) {
+          bodyEl.style.setProperty("--slot-bg", `hsla(${h}, 38%, 91%, 0.92)`);
+          bodyEl.style.setProperty("--slot-border", `hsla(${h}, 42%, 48%, 0.34)`);
+        } else {
+          bodyEl.style.setProperty("--slot-bg", `hsla(${h}, 36%, 13%, 0.90)`);
+          bodyEl.style.setProperty("--slot-border", `hsla(${h}, 52%, 52%, 0.32)`);
+        }
+      }
+
+      /* 4. Chart background / border */
+      const hChart = state.hues.chart;
+      if (hChart < 0) {
+        bodyEl.style.removeProperty("--chart-bg");
+        bodyEl.style.removeProperty("--chart-border");
+      } else {
+        const h = ((hChart % 360) + 360) % 360;
+        if (isLight) {
+          bodyEl.style.setProperty("--chart-bg", `hsla(${h}, 42%, 90%, 0.95)`);
+          bodyEl.style.setProperty("--chart-border", `hsla(${h}, 48%, 46%, 0.36)`);
+        } else {
+          bodyEl.style.setProperty("--chart-bg", `hsla(${h}, 40%, 11%, 0.92)`);
+          bodyEl.style.setProperty("--chart-border", `hsla(${h}, 56%, 54%, 0.36)`);
+        }
+      }
+
+      /* 5. Picker / option containers background / border */
+      const hPicker = state.hues.picker;
+      if (hPicker < 0) {
+        bodyEl.style.removeProperty("--picker-bg");
+        bodyEl.style.removeProperty("--picker-border");
+      } else {
+        const h = ((hPicker % 360) + 360) % 360;
+        if (isLight) {
+          bodyEl.style.setProperty("--picker-bg", `hsla(${h}, 36%, 91%, 0.92)`);
+          bodyEl.style.setProperty("--picker-border", `hsla(${h}, 40%, 48%, 0.34)`);
+        } else {
+          bodyEl.style.setProperty("--picker-bg", `hsla(${h}, 34%, 14%, 0.90)`);
+          bodyEl.style.setProperty("--picker-border", `hsla(${h}, 48%, 52%, 0.32)`);
+        }
+      }
+
+      /* Sync slider & chip to currently selected target */
+      const curHue = state.hues[state.spectrumTarget] ?? -1;
+      $("hueSlider").value = String(curHue);
+      if (curHue < 0) {
+        $("colorPreviewChip").style.background = isLight
+          ? "linear-gradient(135deg, #243447, #64748b)"
+          : "linear-gradient(135deg, #cfd8e3, #7b899d)";
+        $("hueReadout").textContent = "AUTO";
+      } else {
+        const h = ((curHue % 360) + 360) % 360;
+        $("colorPreviewChip").style.background = `hsl(${h}, 55%, ${isLight ? "40%" : "58%"})`;
+        $("hueReadout").textContent = `${h}°`;
+      }
     }
 
     function syncViewportHeight() {
@@ -1386,17 +1496,15 @@
 
     function syncActiveButtons() {
       document.querySelectorAll("[data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === state.theme));
-      document.querySelectorAll("[data-hue]").forEach(b => {
-        const bHue = Number(b.dataset.hue);
-        b.classList.toggle("active", bHue === state.hue);
-      });
+      document.querySelectorAll("[data-target]").forEach(b => b.classList.toggle("active", b.dataset.target === state.spectrumTarget));
+      const curHue = state.hues[state.spectrumTarget] ?? -1;
+      document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("active", Number(b.dataset.preset) === curHue));
       document.querySelectorAll("[data-art]").forEach(b => b.classList.toggle("active", b.dataset.art === state.art));
       document.querySelectorAll("[data-frame]").forEach(b => b.classList.toggle("active", b.dataset.frame === state.frame));
       document.querySelectorAll("[data-font]").forEach(b => b.classList.toggle("active", b.dataset.font === state.font));
       document.querySelectorAll("[data-copy]").forEach(b => b.classList.toggle("active", b.dataset.copy === state.copy));
       document.querySelectorAll("[data-sound]").forEach(b => b.classList.toggle("active", b.dataset.sound === state.sound));
 
-      $("hueSlider").value = String(state.hue);
       $("btnEyeComfort").classList.toggle("active", state.eye);
       $("eyeStatusTxt").textContent = state.eye ? "เปิดอยู่" : "ปิดอยู่";
     }
@@ -1407,7 +1515,7 @@
       document.body.dataset.frame = state.frame;
       document.body.classList.toggle("eye-comfort", !!state.eye);
 
-      applyAdaptiveFontColors();
+      applyMultiLayerSpectrum();
       updateArtwork();
       updateEdgeDecorations();
       applyCopy();
@@ -1416,7 +1524,12 @@
 
       if (save) {
         writeStore("W_THEME", state.theme);
-        writeStore("W_HUE", String(state.hue));
+        writeStore("W_SPEC_TARGET", state.spectrumTarget);
+        writeStore("W_HUE_TEXT", String(state.hues.text));
+        writeStore("W_HUE_BTN", String(state.hues.btn));
+        writeStore("W_HUE_SLOT", String(state.hues.slot));
+        writeStore("W_HUE_CHART", String(state.hues.chart));
+        writeStore("W_HUE_PICKER", String(state.hues.picker));
         writeStore("W_ART", state.art);
         writeStore("W_FRAME", state.frame);
         writeStore("W_FONT", state.font);
@@ -1443,7 +1556,6 @@
       return h > 0 ? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`;
     }
 
-    /* Shift cutoff at 05:00 Asia/Bangkok (UTC+7) */
     function getCurrentShiftStartMs(nowMs) {
       const BKK_OFFSET = 7 * 60 * 60 * 1000;
       const DAY_MS = 24 * 60 * 60 * 1000;
@@ -1589,7 +1701,6 @@
 
     let lastRatioData = { sortedHours: [], totalJobs: 0, hourTotals: {} };
 
-    /* Fixed real-market / index colors (never change across themes) */
     const IDX_COLORS = {
       line: "#38bdf8",
       areaTop: "rgba(56, 189, 248, 0.24)",
@@ -1905,20 +2016,28 @@
       });
     });
 
+    document.querySelectorAll("[data-target]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.spectrumTarget = btn.dataset.target;
+        applyAllState(true);
+        playClick("tap");
+      });
+    });
+
     $("hueSlider").addEventListener("input", ev => {
-      state.hue = Number(ev.target.value);
+      state.hues[state.spectrumTarget] = clampHue(ev.target.value);
       applyAllState(true);
     });
 
-    $("btnResetHue").addEventListener("click", () => {
-      state.hue = -1;
+    $("btnResetTarget").addEventListener("click", () => {
+      state.hues[state.spectrumTarget] = -1;
       applyAllState(true);
       playClick("toggle");
     });
 
-    document.querySelectorAll("[data-hue]").forEach(btn => {
+    document.querySelectorAll("[data-preset]").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.hue = Number(btn.dataset.hue);
+        state.hues[state.spectrumTarget] = clampHue(btn.dataset.preset);
         applyAllState(true);
         playClick("toggle");
       });
