@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · 3D Depth & Button Text Spectrum</title>
+  <title>SUPREME WIDGET · Customizable Border Spectrum</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@300;400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -34,15 +34,16 @@
       --raw-grid: rgba(148, 163, 184, 0.16);
       --marker-stroke: #090d16;
 
+      --border-custom: var(--line);
       --btn-bg: var(--surface-2);
-      --btn-border: var(--line);
+      --btn-border: var(--border-custom);
       --btn-text: var(--raw-text);
       --slot-bg: var(--surface-2);
-      --slot-border: var(--line);
+      --slot-border: var(--border-custom);
       --chart-bg: var(--surface-2);
-      --chart-border: var(--line);
+      --chart-border: var(--border-custom);
       --picker-bg: var(--surface-2);
-      --picker-border: var(--line);
+      --picker-border: var(--border-custom);
 
       /* 3D depth defaults */
       --text-3d: none;
@@ -55,7 +56,7 @@
       --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-num: 'Chakra Petch', system-ui, monospace;
       --card-radius: 20px;
-      --card-border: 1.5px solid var(--line);
+      --card-border: 1.5px solid var(--border-custom);
       --card-shadow: var(--card-3d-shadow);
     }
 
@@ -197,11 +198,11 @@
     body[data-font="noto"] { --font-main: 'Noto Sans Thai', system-ui, sans-serif; }
 
     body[data-frame="double"] .supreme-card {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--border-custom);
       outline-offset: -4px;
     }
     body[data-frame="glow"] .supreme-card {
-      border-color: var(--accent);
+      border-color: var(--border-custom);
       box-shadow: 0 0 18px var(--accent-soft), var(--card-3d-shadow);
     }
     body[data-frame="soft"] .supreme-card {
@@ -335,7 +336,7 @@
 
     .hero {
       padding: 9px 12px;
-      border-color: var(--line);
+      border-color: var(--border-custom);
       flex-shrink: 0;
     }
     .hero.is-busy {
@@ -357,7 +358,7 @@
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid var(--accent);
+      border: 1px solid var(--border-custom);
       box-shadow: var(--btn-3d-shadow);
     }
 
@@ -393,7 +394,7 @@
 
     .suggest-card {
       padding: 9px 12px;
-      border-color: var(--line);
+      border-color: var(--border-custom);
       cursor: pointer;
       flex-shrink: 0;
     }
@@ -416,7 +417,7 @@
       font-weight: 400;
       background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid var(--line);
+      border: 1px solid var(--border-custom);
       box-shadow: var(--btn-3d-shadow);
     }
 
@@ -515,7 +516,7 @@
       display: none;
       margin-top: 7px;
       padding-top: 7px;
-      border-top: 1px dashed var(--line);
+      border-top: 1px dashed var(--border-custom);
     }
     .clock-panel.open { display: block; }
 
@@ -537,7 +538,7 @@
       height: 48px;
       border-radius: 50%;
       background: var(--surface);
-      border: 2px solid var(--accent);
+      border: 2px solid var(--border-custom);
       box-shadow: var(--btn-3d-shadow);
       flex-shrink: 0;
     }
@@ -819,7 +820,7 @@
       width: 24px;
       height: 24px;
       border-radius: 8px;
-      border: 1px solid var(--line);
+      border: 1px solid var(--border-custom);
       flex-shrink: 0;
     }
 
@@ -1079,11 +1080,12 @@
         </div>
         <div class="grid-2" style="margin-bottom:2px;">
           <button class="target-btn active" data-target="text" type="button">✍️ ตัวอักษร</button>
+          <button class="target-btn" data-target="border" type="button">🔲 ขอบการ์ด & ช่อง</button>
           <button class="target-btn" data-target="btn" type="button">🔘 พื้น/ขอบปุ่ม</button>
           <button class="target-btn" data-target="btnText" type="button">🔤 สีข้อความในปุ่ม</button>
           <button class="target-btn" data-target="slot" type="button">📦 ช่องหลังรับข้อมูล</button>
           <button class="target-btn" data-target="chart" type="button">📈 พื้นหลังกราฟ</button>
-          <button class="target-btn" data-target="picker" type="button">🎛️ พื้นหลังตัวเลือก</button>
+          <button class="target-btn" data-target="picker" type="button" style="grid-column:span 2;">🎛️ พื้นหลังตัวเลือก</button>
         </div>
 
         <div class="spectrum-box">
@@ -1243,6 +1245,7 @@
       spectrumTarget: readStore("W_SPEC_TARGET", "text"),
       hues: {
         text: clampHue(readStore("W_HUE_TEXT", String(legacyHue))),
+        border: clampHue(readStore("W_HUE_BORDER", "-1")),
         btn: clampHue(readStore("W_HUE_BTN", "-1")),
         btnText: clampHue(readStore("W_HUE_BTN_TEXT", "-1")),
         slot: clampHue(readStore("W_HUE_SLOT", "-1")),
@@ -1271,7 +1274,6 @@
     function apply3DStyles(isLight) {
       const bodyEl = document.body;
 
-      /* Text 3D depth */
       if (state.text3d === "float") {
         bodyEl.style.setProperty("--text-3d", isLight
           ? "0 2px 4px rgba(15, 23, 42, 0.22)"
@@ -1288,12 +1290,10 @@
         bodyEl.style.setProperty("--text-3d", "none");
       }
 
-      /* Button text 3D depth */
       bodyEl.style.setProperty("--btn-text-3d", state.text3d === "flat"
         ? "none"
         : (isLight ? "0 1px 0 rgba(255,255,255,0.65)" : "0 1px 2px rgba(0,0,0,0.65)"));
 
-      /* Box / slot / chart / button 3D depth across all containers */
       if (state.box3d === "raised") {
         bodyEl.style.setProperty("--card-3d-shadow", isLight
           ? "0 10px 22px rgba(15, 23, 42, 0.16), 0 3px 0 rgba(148, 163, 184, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.95)"
@@ -1378,11 +1378,22 @@
         }
       }
 
-      /* 2. Buttons background / border */
+      /* 2. Global border color across cards, slots, chart, buttons & pickers */
+      const hBorder = state.hues.border;
+      if (hBorder < 0) {
+        bodyEl.style.setProperty("--border-custom", "var(--line)");
+      } else {
+        const h = ((hBorder % 360) + 360) % 360;
+        bodyEl.style.setProperty("--border-custom", isLight
+          ? `hsla(${h}, 58%, 42%, 0.52)`
+          : `hsla(${h}, 68%, 56%, 0.56)`);
+      }
+
+      /* 3. Buttons background / border */
       const hBtn = state.hues.btn;
       if (hBtn < 0) {
         bodyEl.style.removeProperty("--btn-bg");
-        bodyEl.style.removeProperty("--btn-border");
+        bodyEl.style.setProperty("--btn-border", "var(--border-custom)");
       } else {
         const h = ((hBtn % 360) + 360) % 360;
         if (isLight) {
@@ -1394,7 +1405,7 @@
         }
       }
 
-      /* 3. Button text color */
+      /* 4. Button text color */
       const hBtnText = state.hues.btnText;
       if (hBtnText < 0) {
         bodyEl.style.removeProperty("--btn-text");
@@ -1407,11 +1418,11 @@
         }
       }
 
-      /* 4. Data slot background / border */
+      /* 5. Data slot background / border */
       const hSlot = state.hues.slot;
       if (hSlot < 0) {
         bodyEl.style.removeProperty("--slot-bg");
-        bodyEl.style.removeProperty("--slot-border");
+        bodyEl.style.setProperty("--slot-border", "var(--border-custom)");
       } else {
         const h = ((hSlot % 360) + 360) % 360;
         if (isLight) {
@@ -1423,11 +1434,11 @@
         }
       }
 
-      /* 5. Chart background / border */
+      /* 6. Chart background / border */
       const hChart = state.hues.chart;
       if (hChart < 0) {
         bodyEl.style.removeProperty("--chart-bg");
-        bodyEl.style.removeProperty("--chart-border");
+        bodyEl.style.setProperty("--chart-border", "var(--border-custom)");
       } else {
         const h = ((hChart % 360) + 360) % 360;
         if (isLight) {
@@ -1439,11 +1450,11 @@
         }
       }
 
-      /* 6. Picker / option containers background / border */
+      /* 7. Picker / option containers background / border */
       const hPicker = state.hues.picker;
       if (hPicker < 0) {
         bodyEl.style.removeProperty("--picker-bg");
-        bodyEl.style.removeProperty("--picker-border");
+        bodyEl.style.setProperty("--picker-border", "var(--border-custom)");
       } else {
         const h = ((hPicker % 360) + 360) % 360;
         if (isLight) {
@@ -1457,7 +1468,6 @@
 
       apply3DStyles(isLight);
 
-      /* Sync slider & chip to currently selected target */
       const curHue = state.hues[state.spectrumTarget] ?? -1;
       $("hueSlider").value = String(curHue);
       if (curHue < 0) {
@@ -1669,6 +1679,7 @@
         writeStore("W_THEME", state.theme);
         writeStore("W_SPEC_TARGET", state.spectrumTarget);
         writeStore("W_HUE_TEXT", String(state.hues.text));
+        writeStore("W_HUE_BORDER", String(state.hues.border));
         writeStore("W_HUE_BTN", String(state.hues.btn));
         writeStore("W_HUE_BTN_TEXT", String(state.hues.btnText));
         writeStore("W_HUE_SLOT", String(state.hues.slot));
