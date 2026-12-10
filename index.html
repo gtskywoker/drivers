@@ -1101,13 +1101,10 @@ const CANDIDATE_MIN_SCORE = 50;
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
 
-// กติกาแยก "จอดรอจริง" (Dwell) vs "แค่ขับผ่าน" (Pass-through)
 const DWELL_RADIUS_M = 28;
-const DWELL_MIN_MS = 90 * 1000;       // นิ่งในรัศมีอย่างน้อย 1.5 นาทีถือว่าตั้งใจจอดรอ
-const PASS_THROUGH_SPEED_MPS = 5.5;  // เร็วกว่า ~20 กม./ชม. ตอนได้งานถือว่าขับผ่าน/ไหลผ่าน
-const SPOT_CLUSTER_RADIUS_M = 95;
+const DWELL_MIN_MS = 90 * 1000;
+const PASS_THROUGH_SPEED_MPS = 5.5;
 
-// จุดจอดจริง/จุดรองานที่ปลอดภัยและมีบริบทจริง (หลีกเลี่ยงกลางถนน/ทางแยก)
 const SAFE_PARKING_SPOTS = [
   { id: "sp_thongsala_1", name: "จุดรองานหน้า 7-Eleven ท้องศาลา", zoneKey: "z0", kind: "ร้านสะดวกซื้อ/จุดจอดรอ", lat: 9.7118, lon: 99.9922, safeScore: 92 },
   { id: "sp_thongsala_2", name: "ร่มไม้ข้างทางตลาดท้องศาลา", zoneKey: "z0", kind: "ร่มเงา/จุดพักรอ", lat: 9.7102, lon: 99.9888, safeScore: 86 },
@@ -1147,6 +1144,20 @@ function escapeHtml(val) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+// ล้างรหัสเทมเพลตที่หลุดมาแบบ {lv=screen_shop[index:47]} หรือ {...} ให้สะอาดอ่านง่าย
+function sanitizeDisplayText_(raw, fallbackText = "") {
+  let s = String(raw === null || raw === undefined ? "" : raw);
+  if (!s.trim()) return fallbackText;
+  s = s.replace(/\{[^{}]*(?:screen_shop|index:|lv=)[^}]*\}/gi, "");
+  s = s.replace(/\{[^{}]{1,80}\}/g, "");
+  s = s.replace(/\bscreen_shop(?:\[[^\]]*\])?/gi, "");
+  s = s.replace(/\bindex\s*:\s*\d+\b/gi, "");
+  s = s.replace(/\blv\s*=\s*[^\s\]}]+/gi, "");
+  s = s.replace(/\(\s*\)/g, "").replace(/\[\s*\]/g, "");
+  s = s.replace(/\s{2,}/g, " ").trim();
+  return s || fallbackText;
 }
 
 function isValidGroupId(gid) {
@@ -1258,8 +1269,7 @@ let serverAiBusy = false;
 let serverAiFeedback = "";
 let currentBalanceNavTarget = null;
 
-// ตัวแปรติดตามการเคลื่อนที่/จอดรอของรถแต่ละคัน เพื่อแยก "จอดรอจริง" vs "ขับผ่าน"
-const driverMotionTrack = {}; // id -> { anchorLat, anchorLon, anchorTs, lastLat, lastLon, lastTs, lastSpeedMps, dwellMs, wasBusy }
+const driverMotionTrack = {};
 
 function updateDriverMotionTracking(id, d, nowMs) {
   if (!id || !d || typeof d.lat !== "number" || typeof d.lon !== "number") return;
@@ -1303,7 +1313,6 @@ function updateDriverMotionTracking(id, d, nowMs) {
     dwellMs = 0;
   }
 
-  // ตรวจจับจังหวะที่เพิ่งเปลี่ยนจากสถานะว่าง -> รับงาน (ได้งาน)
   if (!prev.wasBusy && isBusy) {
     recordObservedJobEvent(id, d, prev, dwellMs, speedMps, ts);
     dwellMs = 0;
@@ -1350,7 +1359,6 @@ function findNearestSafeSpot(lat, lon, maxDistM = 650) {
 function makeSpotKey(lat, lon) {
   const safeNear = findNearestSafeSpot(lat, lon, 160);
   if (safeNear) return safeNear.spot.id;
-  // ปัดพิกัดแบบจุดย่อย (~110 ม.) เฉพาะจุดที่จอดรอจริง
   return "pt_" + lat.toFixed(3) + "_" + lon.toFixed(3);
 }
 
@@ -1362,7 +1370,6 @@ function recordObservedJobEvent(driverId, d, prevTrack, dwellMs, speedMps, atTs)
   const zObj = nearestZone(lat, lon);
   const zoneKey = zObj ? zObj.k : "out";
 
-  // ตัดจุดหยุดเสี่ยง/แยกไฟแดงออกจากการเป็นจุดนั่งรองาน
   if (isTrafficLightOrJunction(lat, lon)) return;
 
   const isTrueDwell = (dwellMs >= DWELL_MIN_MS) && (speedMps <= PASS_THROUGH_SPEED_MPS);
@@ -1395,7 +1402,6 @@ function recordObservedJobEvent(driverId, d, prevTrack, dwellMs, speedMps, atTs)
 
   if (isTrueDwell) {
     gSpot.dwellWins = (Number(gSpot.dwellWins) || 0) + 1;
-    // ปรับศูนย์กลางจุดย่อยแบบถ่วงน้ำหนักเล็กน้อยเฉพาะจุดที่สร้างเอง
     if (!safeMatch && gSpot.dwellWins > 1) {
       gSpot.lat = (gSpot.lat * (gSpot.dwellWins - 1) + lat) / gSpot.dwellWins;
       gSpot.lon = (gSpot.lon * (gSpot.dwellWins - 1) + lon) / gSpot.dwellWins;
@@ -1408,7 +1414,6 @@ function recordObservedJobEvent(driverId, d, prevTrack, dwellMs, speedMps, atTs)
   gSpot.hours[hh] = (Number(gSpot.hours[hh]) || 0) + (isTrueDwell ? 1.5 : 0.4);
   brain.globalSpots[spotKey] = gSpot;
 
-  // เก็บประวัติ "จุดประจำตัวที่ได้งาน" ของคนขับแต่ละคน (เฉพาะกรณีจอดรอจริง)
   if (isTrueDwell && driverId) {
     const dProf = brain.driverSpots[driverId] || { spots: {}, hours: {} };
     dProf.spots = dProf.spots || {};
@@ -1479,16 +1484,16 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   }
 
   const distTxt = finalDistM !== null ? (" " + formatRoadDistText_(finalDistM)) : "";
-  const spotName = String(spot.name || "").trim();
+  const spotName = sanitizeDisplayText_(spot.name, "");
   const zLabel = spot.zoneKey ? zoneNameByKey(spot.zoneKey) : "";
+  const greetingText = sanitizeDisplayText_(convo.greeting, "");
   const titleText = spotName
     ? ("จุดรองาน: " + spotName + (zLabel ? " (" + zLabel + ")" : "") + distTxt)
-    : (convo.greeting || fallbackLabel);
+    : sanitizeDisplayText_(greetingText, fallbackLabel);
 
-  const rawMsg = String(convo.message || res.hint || res.replyText || "").trim();
+  const rawMsg = sanitizeDisplayText_(convo.message || res.hint || res.replyText || "", "");
   const cleanMsg = stripMapsUrlFromText_(rawMsg) + durMinText;
-  const rawQuestion = String(convo.question || "").trim();
-  const greetingText = String(convo.greeting || "").trim();
+  const rawQuestion = sanitizeDisplayText_(convo.question || "", "");
 
   const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
   const parsedFromLink = parseLatLonFromAnyUrl_(res.mapLink || "") || parseLatLonFromAnyUrl_(rawMsg);
@@ -1496,8 +1501,10 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const fallbackUrl = extractMapsUrlFromText_(rawMsg) || res.mapLink || null;
   const linkUrl = spotDirUrl || parsedDirUrl || fallbackUrl || null;
 
+  const cleanSpotId = sanitizeDisplayText_(spot.id || spot.spotId || spotName, "server_spot");
   if (hasCoords) {
     currentBalanceNavTarget = {
+      spotId: cleanSpotId,
       lat: spotLat,
       lon: spotLon,
       name: spotName || "จุดรองาน",
@@ -1505,6 +1512,7 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
     };
   } else if (linkUrl) {
     currentBalanceNavTarget = {
+      spotId: cleanSpotId,
       lat: null,
       lon: null,
       name: spotName || "จุดรองาน",
@@ -1513,19 +1521,26 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   }
 
   const rawActions = Array.isArray(convo.actions) ? convo.actions : (Array.isArray(res.actions) ? res.actions : []);
+  const cleanActions = rawActions
+    .map(act => ({
+      id: sanitizeDisplayText_((act && act.id) || "", "reply"),
+      label: sanitizeDisplayText_((act && act.label) || (act && act.id) || "ตอบกลับ", "ตอบกลับ")
+    }))
+    .filter(a => a.label);
+
   const showButtons = (convo.showButtons !== undefined)
     ? !!convo.showButtons
     : (res.showButtons !== undefined ? !!res.showButtons : true);
 
   serverAiData = {
     ok: true,
-    modeLabel: fallbackLabel,
+    modeLabel: sanitizeDisplayText_(fallbackLabel, "AI คู่หู"),
     greeting: greetingText,
     title: titleText,
     reason: cleanMsg,
     question: rawQuestion,
     showButtons: showButtons,
-    actions: rawActions,
+    actions: cleanActions,
     navUrl: (currentBalanceNavTarget && currentBalanceNavTarget.url) || linkUrl || "#"
   };
   return true;
@@ -1541,6 +1556,7 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
     const localRec = computeDriverAiRecommendation(Date.now(), modeOverride === "switch");
     if (localRec.ready && typeof localRec.lat === "number" && typeof localRec.lon === "number") {
       currentBalanceNavTarget = {
+        spotId: localRec.spotId,
         lat: localRec.lat,
         lon: localRec.lon,
         name: localRec.spotName || localRec.zoneName || "จุดรองาน",
@@ -1591,12 +1607,13 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
 
 window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
-  const idLower = String(actionId || actionLabel || "").toLowerCase();
+  const cleanId = sanitizeDisplayText_(actionId, "");
+  const cleanLabel = sanitizeDisplayText_(actionLabel, cleanId || "ตอบกลับ");
+  const idLower = (cleanId + " " + cleanLabel).toLowerCase();
   const isWin = /got_job|win|job|ได้งาน|มีงาน|เข้าแล้ว/i.test(idLower);
   const isSwitchOrMiss = /switch|เปลี่ยน|จุดอื่น|ไม่ได้งาน|no_job/i.test(idLower);
   playButtonSound(isWin ? "refresh" : "alert");
 
-  // เรียนรู้ลงสมองจุดจอดจริงทันทีตามผลตอบรับของคนขับ
   const brainKey = myId || "guest_gps";
   const nowMs = Date.now();
   const hh = bkkParts(nowMs).hh;
@@ -1628,7 +1645,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
 
   if (!String(GAS_EXEC_URL || "").trim()) {
-    serverAiFeedback = 'บันทึกผล "' + (actionLabel || actionId) + '" เพื่อนำไปคัดจุดรอบถัดไป';
+    serverAiFeedback = 'บันทึกผล "' + cleanLabel + '" เพื่อนำไปคัดจุดรอบถัดไป';
     if (isSwitchOrMiss) {
       window.triggerServerAiAsk(ev, "switch");
       return;
@@ -1642,7 +1659,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   }
 
   serverAiBusy = true;
-  serverAiFeedback = 'กำลังส่งคำตอบ "' + (actionLabel || actionId) + '" ให้ AI…';
+  serverAiFeedback = 'กำลังส่งคำตอบ "' + cleanLabel + '" ให้ AI…';
   renderMiniHudClock(Date.now());
 
   callGasAiApi_({
@@ -1650,7 +1667,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     id: driverId,
     lat: curLat !== null ? curLat.toFixed(6) : "",
     lon: curLon !== null ? curLon.toFixed(6) : "",
-    reply: actionId || actionLabel || ""
+    reply: cleanId || cleanLabel
   }).then(async res => {
     serverAiBusy = false;
     const applied = await applyGasAiResponse_(res, "🤖 AI คู่หู");
@@ -1806,7 +1823,7 @@ function buildRankStripHtml(scoresList, myScore, scopeShort) {
   const hit2 = me > 0 && r2 > 0 && me === r2 ? " is-me-hit" : "";
   const hit3 = me > 0 && r3 > 0 && me === r3 ? " is-me-hit" : "";
   const hitMin = me > 0 && minVal > 0 && me === minVal ? " is-me-hit" : "";
-  const safeScope = escapeHtml(scopeShort);
+  const safeScope = escapeHtml(sanitizeDisplayText_(scopeShort, "วันนี้"));
 
   return (
     `<div class="hud-rank-strip" title="อันดับ 1 · 2 · 3 และน้อยที่สุด (${safeScope})">` +
@@ -1956,7 +1973,6 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
   );
 }
 
-// คัดจุดที่จอดรองานได้จริง + เรียนรู้จากสถิติ "จอดรอจริง vs ขับผ่าน" + ช่วงเวลา + จำนวนคนว่าง + ระยะห่าง
 function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) {
   const meObj = (myId && store[myId]) ? store[myId] : null;
   const baseLat = (myPos && typeof myPos.lat === "number")
@@ -1994,7 +2010,6 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
   const myDriverHourSpots = (brain.driverSpots && brain.driverSpots[brainKey] && brain.driverSpots[brainKey].hours && brain.driverSpots[brainKey].hours[currentHh]) || {};
   const globalSpotsMap = brain.globalSpots || {};
 
-  // รวมแคนดิเดตจุดจอดจริง: จุดจอดปลอดภัยที่กำหนดไว้ + จุดย่อยที่คนเคยจอดรอจริงแล้วได้งาน
   const candidates = [];
   const seenIds = new Set();
 
@@ -2018,13 +2033,12 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     const gs = globalSpotsMap[sid];
     if (!gs || typeof gs.lat !== "number" || typeof gs.lon !== "number") continue;
     if (isTrafficLightOrJunction(gs.lat, gs.lon)) continue;
-    // ต้องมีประวัติจอดรอจริงอย่างน้อย 1 ครั้งขึ้นไป
     if ((Number(gs.dwellWins) || 0) < 1) continue;
     seenIds.add(sid);
     candidates.push({
       id: gs.id || sid,
-      name: gs.name || "จุดรองานที่ได้งานจริง",
-      kind: gs.kind || "จุดจอดรอจริง",
+      name: sanitizeDisplayText_(gs.name, "จุดรองานที่ได้งานจริง"),
+      kind: sanitizeDisplayText_(gs.kind, "จุดจอดรอจริง"),
       zoneKey: gs.zoneKey || (nearestZone(gs.lat, gs.lon)?.k || "z0"),
       lat: gs.lat,
       lon: gs.lon,
@@ -2033,7 +2047,6 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     });
   }
 
-  // นับคนว่างปัจจุบันในแต่ละโซน
   const zoneFreeCount = {};
   for (const z of ZONES) zoneFreeCount[z.k] = Number(z.f || 0);
 
@@ -2077,7 +2090,6 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     const learnedHour = Number(myHourBiasMap[zk]) || 0;
     const learnedZone = Number(myZoneBiasMap[zk]) || 0;
 
-    // คะแนนรวม: คุณภาพจุดจอด + ประวัติจอดรอจริง + จุดประจำตัวของคนขับ + ความต้องการตามเวลา - คนว่างล้น - ระยะทาง
     let score =
       (c.safeScore * 0.35) +
       (dwellWins * 11) +
@@ -2089,12 +2101,10 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
       learnedHour +
       learnedZone;
 
-    // หากจุดนี้เคยได้งานจากการ "ขับผ่าน" มากกว่า "จอดรอ" ให้ลดน้ำหนักการนั่งรอลง
     if (passWins > dwellWins * 2) {
       score -= 8;
     }
 
-    // หลีกเลี่ยงจุดที่คนว่างรออยู่เยอะเกินไป
     score -= fCount * 6.5;
     score -= distKm * 7.2;
 
@@ -2194,45 +2204,75 @@ function buildAiSpotWidgetHtml(nowMs) {
   let buttonsHtml = "";
   if (showButtons) {
     const dynBtns = actionsList.map(act => {
-      const aId = String((act && act.id) || "");
-      const aLbl = String((act && act.label) || aId || "ตอบกลับ");
+      const aId = sanitizeDisplayText_((act && act.id) || "", "reply");
+      const aLbl = sanitizeDisplayText_((act && act.label) || aId || "ตอบกลับ", "ตอบกลับ");
       let cls = "ai-act-btn primary-opt";
       if (/got_job|win|job|ได้งาน|มีงาน/i.test(aId + " " + aLbl)) cls = "ai-act-btn win";
       else if (/no_job|fail|ไม่ได้งาน|เงียบ|เปลี่ยน|switch/i.test(aId + " " + aLbl)) cls = "ai-act-btn miss";
-      return `<button type="button" class="${cls}"${disabledAttr} onclick="window.triggerServerAiReply(event, '${escapeHtml(aId)}', '${escapeHtml(aLbl)}')">${escapeHtml(aLbl)}</button>`;
+      return `<button type="button" class="${cls} js-ai-reply-btn"${disabledAttr} data-ai-id="${escapeHtml(aId)}" data-ai-label="${escapeHtml(aLbl)}">${escapeHtml(aLbl)}</button>`;
     }).join("");
 
     buttonsHtml =
-      `<div class="ai-action-bar" onclick="event.stopPropagation();">` +
-        `<button type="button" class="ai-act-btn"${disabledAttr} onclick="window.triggerServerAiAsk(event, '')">ชวนคุยใหม่</button>` +
+      `<div class="ai-action-bar js-ai-stop-prop">` +
+        `<button type="button" class="ai-act-btn js-ai-ask-btn"${disabledAttr} data-ai-mode="">ชวนคุยใหม่</button>` +
         dynBtns +
       `</div>`;
   } else {
     buttonsHtml =
-      `<div class="ai-action-bar" onclick="event.stopPropagation();">` +
-        `<button type="button" class="ai-act-btn"${disabledAttr} onclick="window.triggerServerAiAsk(event, '')">ถามจุดรองานรอบถัดไป</button>` +
+      `<div class="ai-action-bar js-ai-stop-prop">` +
+        `<button type="button" class="ai-act-btn js-ai-ask-btn"${disabledAttr} data-ai-mode="">ถามจุดรองานรอบถัดไป</button>` +
       `</div>`;
   }
+
+  const cleanMode = sanitizeDisplayText_(active.modeLabel || localRec.modeLabel, "AI คู่หู");
+  const cleanGreeting = sanitizeDisplayText_(active.greeting, "");
+  const cleanTitle = sanitizeDisplayText_(active.title, "กำลังหาจุดรองาน...");
+  const cleanReason = sanitizeDisplayText_(active.reason, "");
+  const cleanQuestion = sanitizeDisplayText_(active.question, "");
+  const cleanFeedback = sanitizeDisplayText_(serverAiFeedback, "");
 
   return (
     `<div class="ai-widget-card">` +
       `<div class="ai-widget-top">` +
-        `<span class="ai-mode-pill">${escapeHtml(active.modeLabel || localRec.modeLabel)}</span>` +
+        `<span class="ai-mode-pill">${escapeHtml(cleanMode)}</span>` +
         `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
       `</div>` +
-      (active.greeting ? `<div class="ai-greeting-line">${escapeHtml(active.greeting)}</div>` : "") +
+      (cleanGreeting ? `<div class="ai-greeting-line">${escapeHtml(cleanGreeting)}</div>` : "") +
       `<div class="ai-target-row">` +
         `<div class="ai-spot-main">` +
-          `<div class="ai-spot-title">${escapeHtml(active.title)}</div>` +
-          `<div class="ai-spot-reason">${escapeHtml(active.reason)}</div>` +
-          (active.question ? `<div class="ai-question-line">${escapeHtml(active.question)}</div>` : "") +
+          `<div class="ai-spot-title">${escapeHtml(cleanTitle)}</div>` +
+          `<div class="ai-spot-reason">${escapeHtml(cleanReason)}</div>` +
+          (cleanQuestion ? `<div class="ai-question-line">${escapeHtml(cleanQuestion)}</div>` : "") +
         `</div>` +
-        `<button type="button" class="${goBtnCls}" onclick="window.triggerOpenBalanceNav(event)">นำทางไป</button>` +
+        `<button type="button" class="${goBtnCls} js-ai-nav-btn">นำทางไป</button>` +
       `</div>` +
       buttonsHtml +
-      (serverAiFeedback ? `<div class="ai-fb-note">${escapeHtml(serverAiFeedback)}</div>` : "") +
+      (cleanFeedback ? `<div class="ai-fb-note">${escapeHtml(cleanFeedback)}</div>` : "") +
     `</div>`
   );
+}
+
+function bindAiWidgetEvents_(containerEl) {
+  if (!containerEl) return;
+  containerEl.querySelectorAll(".js-ai-stop-prop").forEach(el => {
+    el.addEventListener("click", ev => ev.stopPropagation());
+  });
+  containerEl.querySelectorAll(".js-ai-nav-btn").forEach(btn => {
+    btn.addEventListener("click", ev => window.triggerOpenBalanceNav(ev));
+  });
+  containerEl.querySelectorAll(".js-ai-ask-btn").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      const mode = btn.getAttribute("data-ai-mode") || "";
+      window.triggerServerAiAsk(ev, mode);
+    });
+  });
+  containerEl.querySelectorAll(".js-ai-reply-btn").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      const aId = btn.getAttribute("data-ai-id") || "";
+      const aLbl = btn.getAttribute("data-ai-label") || aId;
+      window.triggerServerAiReply(ev, aId, aLbl);
+    });
+  });
 }
 
 function renderMiniHudClock(nowMs = Date.now()) {
@@ -2279,6 +2319,7 @@ function renderMiniHudClock(nowMs = Date.now()) {
         aiWidgetHtml +
         rankStripHtml +
       `</div>`;
+    bindAiWidgetEvents_(hudEl);
   } else if (miniHudPage === 1) {
     const parts = bkkParts(nowMs);
     const slotBarHtml = buildSlotPossessionBarHtml(nowMs, parts.hh, null);
@@ -3144,7 +3185,7 @@ function renderAlertBanner() {
     "กลุ่มเฉพาะ";
   badgeEl.textContent = isGrp ? ("แจ้งเตือนกลุ่ม: " + String(grpName).slice(0, MAX_GROUP_NAME_LEN)) : "ประกาศถึงคนขับทุกคน";
 
-  const cleanText = String(activeAlert.text || "").trim().slice(0, MAX_ALERT_TEXT_LEN);
+  const cleanText = sanitizeDisplayText_(activeAlert.text, "").slice(0, MAX_ALERT_TEXT_LEN);
   const ts = normalizeTsMs(activeAlert.ts) || Date.now();
   textEl.textContent = cleanText;
   const timeInfo = formatBkkHm(ts);
@@ -4258,7 +4299,7 @@ function renderMine() {
       : "ยังไม่มี");
   } else {
     secMe += "<span style='color:#9a3412'>🔒 กำลังผูก ID เครื่องของคุณ</span><br>" +
-      "<span style='font-weight:400'>" + escapeHtml(pairHint || "รอพิกัด GPS ชัดเจนเพื่อจับคู่ ID ของคุณโดยไม่ปนคนอื่น…") + "</span>";
+      "<span style='font-weight:400'>" + escapeHtml(sanitizeDisplayText_(pairHint, "รอพิกัด GPS ชัดเจนเพื่อจับคู่ ID ของคุณโดยไม่ปนคนอื่น…")) + "</span>";
   }
 
   const tz = stats.hourTopZones || [];
@@ -4365,7 +4406,6 @@ function load() {
     const now = Date.now();
     const activeDay = bkkParts(now).day;
 
-    // อัปเดตการติดตามการจอดรอ vs ขับผ่านของรถทุกรายการที่ active
     for (const id in data) {
       const d = data[id];
       if (!d || typeof d !== "object" || Array.isArray(d)) continue;
@@ -4971,3 +5011,4 @@ startWatch();
 </script>
 </body>
 </html>
+
