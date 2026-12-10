@@ -232,7 +232,7 @@
     max-width:440px;
     padding:9px 12px;
     border-radius:18px;
-    background:rgba(255,255,255,.88);
+    background:rgba(255,255,255,.90);
     border:1px solid rgba(15,23,42,.18);
     backdrop-filter:blur(6px);
     -webkit-backdrop-filter:blur(6px);
@@ -248,7 +248,7 @@
   }
   #miniHudClock:active{
     transform:scale(.99);
-    background:rgba(255,255,255,.96);
+    background:rgba(255,255,255,.97);
   }
   .hud-page-stats{
     display:flex;
@@ -278,7 +278,7 @@
     font-size:10.5px;
     font-weight:800;
     color:#0f766e;
-    background:rgba(255,255,255,.9);
+    background:rgba(255,255,255,.92);
     border:1px solid rgba(15,118,110,.25);
     padding:2px 8px;
     border-radius:999px;
@@ -383,7 +383,7 @@
     font-size:10.5px;
     font-weight:700;
     color:#0f766e;
-    background:rgba(255,255,255,.82);
+    background:rgba(255,255,255,.85);
     border-radius:8px;
     padding:4px 7px;
     line-height:1.3;
@@ -1075,7 +1075,7 @@ const DAY_CUTOFF_HOUR = 5;
 const DRV_STORAGE_KEY = "drvId_v7";
 const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
 const MINIMIZED_KEY = "uiMinimized_v1";
-const AI_BRAIN_KEY = "koh_ai_brain_v2";
+const AI_BRAIN_KEY = "koh_ai_brain_v3";
 const PREV_JOB_TIME_KEY = "prevJobTimeByDriver_v1";
 const MAX_GROUPS_PER_OWNER = 15;
 const MAX_ALERT_TEXT_LEN = 140;
@@ -1101,22 +1101,36 @@ const CANDIDATE_MIN_SCORE = 50;
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
 
-const JUNCTION_REFS = {
-  naThapJunction: [9.7118, 100.0016],
-  naiSuanToMaDueaWan: [9.7235, 100.0005],
-  khlongMuangChaiCanal: [9.7368, 100.0018],
-  wokTumToHinKong: [9.7382, 99.9788],
-  hinKongToSriThanu: [9.7545, 99.9685],
-  banKhaiMain: [9.698, 100.0365],
-  thongNaiPanJunction: [9.766, 99.9822],
-  thanSadetMouth: [9.7495, 100.0668]
-};
+// กติกาแยก "จอดรอจริง" (Dwell) vs "แค่ขับผ่าน" (Pass-through)
+const DWELL_RADIUS_M = 28;
+const DWELL_MIN_MS = 90 * 1000;       // นิ่งในรัศมีอย่างน้อย 1.5 นาทีถือว่าตั้งใจจอดรอ
+const PASS_THROUGH_SPEED_MPS = 5.5;  // เร็วกว่า ~20 กม./ชม. ตอนได้งานถือว่าขับผ่าน/ไหลผ่าน
+const SPOT_CLUSTER_RADIUS_M = 95;
+
+// จุดจอดจริง/จุดรองานที่ปลอดภัยและมีบริบทจริง (หลีกเลี่ยงกลางถนน/ทางแยก)
+const SAFE_PARKING_SPOTS = [
+  { id: "sp_thongsala_1", name: "จุดรองานหน้า 7-Eleven ท้องศาลา", zoneKey: "z0", kind: "ร้านสะดวกซื้อ/จุดจอดรอ", lat: 9.7118, lon: 99.9922, safeScore: 92 },
+  { id: "sp_thongsala_2", name: "ร่มไม้ข้างทางตลาดท้องศาลา", zoneKey: "z0", kind: "ร่มเงา/จุดพักรอ", lat: 9.7102, lon: 99.9888, safeScore: 86 },
+  { id: "sp_hinkong_1", name: "จุดรอหน้ามินิมาร์ทหินกอง", zoneKey: "z1", kind: "จุดจอดรอริมทาง", lat: 9.7448, lon: 99.9742, safeScore: 88 },
+  { id: "sp_madueawan_1", name: "จุดรอปากซอยมะเดื่อหวาน", zoneKey: "z2", kind: "จุดรอในย่าน", lat: 9.7365, lon: 99.9968, safeScore: 87 },
+  { id: "sp_madueawan_2", name: "จุดร่มไม้ทางเข้ามะเดื่อหวาน", zoneKey: "z2", kind: "ร่มเงา/จุดพักรอ", lat: 9.7418, lon: 99.9925, safeScore: 85 },
+  { id: "sp_srithanu_1", name: "จุดรองานย่านศรีธนู", zoneKey: "z3", kind: "จุดจอดรอริมทาง", lat: 9.7585, lon: 99.9695, safeScore: 88 },
+  { id: "sp_srithanu_2", name: "จุดรอหน้าจุดแวะหาดยาว", zoneKey: "z3", kind: "จุดพักรอ", lat: 9.7720, lon: 99.9745, safeScore: 84 },
+  { id: "sp_chaloklam_1", name: "จุดรองานโฉลกหลำ", zoneKey: "z4", kind: "จุดจอดรอริมทาง", lat: 9.7765, lon: 99.9935, safeScore: 88 },
+  { id: "sp_bantai_1", name: "จุดรอริมทางบ้านใต้", zoneKey: "z5", kind: "จุดจอดรอริมทาง", lat: 9.7025, lon: 100.0155, safeScore: 89 },
+  { id: "sp_bantai_2", name: "จุดรอใกล้แยกบ้านใต้", zoneKey: "z5", kind: "จุดพักรอ", lat: 9.6995, lon: 100.0295, safeScore: 85 },
+  { id: "sp_naisuan_1", name: "จุดรองานบ้านในสวน", zoneKey: "z6", kind: "จุดจอดรอริมทาง", lat: 9.7195, lon: 99.9985, safeScore: 87 },
+  { id: "sp_haadrin_1", name: "จุดรองานย่านหาดริ้น", zoneKey: "z7", kind: "จุดจอดรอริมทาง", lat: 9.6785, lon: 100.0525, safeScore: 88 },
+  { id: "sp_thongnaipan_1", name: "จุดรองานท้องนายปาน", zoneKey: "z8", kind: "จุดจอดรอริมทาง", lat: 9.7635, lon: 100.0455, safeScore: 86 },
+  { id: "sp_woktum_1", name: "จุดรองานย่านวกตุ่ม", zoneKey: "z9", kind: "จุดจอดรอริมทาง", lat: 9.7265, lon: 99.9835, safeScore: 87 },
+  { id: "sp_samaekongka_1", name: "จุดรองานสมัยคงคา", zoneKey: "z10", kind: "จุดจอดรอริมทาง", lat: 9.7515, lon: 99.9855, safeScore: 86 }
+];
 
 const TRAFFIC_LIGHTS = [
-  { name: "แยกไฟแดง_1", kind: "แยกไฟแดง / จุดหยุด", lat: 9.719357, lon: 99.996242, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "แยกไฟแดง_2_สฎ6038", kind: "แยกไฟแดง / จุดหยุด", lat: 9.735176, lon: 99.992741, radiusM: 30, maxFreezeMs: 180000 },
-  { name: "จุดแยก_6038_Madurwan", kind: "จุดแยก / จุดหยุด", lat: 9.740487, lon: 100.002194, radiusM: 45, maxFreezeMs: 180000 },
-  { name: "จุดแยก_9.7437", kind: "จุดแยก / จุดหยุด", lat: 9.74373, lon: 99.987247, radiusM: 35, maxFreezeMs: 180000 },
+  { name: "แยกไฟแดง_1", kind: "แยกไฟแดง / จุดหยุด", lat: 9.719357, lon: 99.996242, radiusM: 40, maxFreezeMs: 180000 },
+  { name: "แยกไฟแดง_2_สฎ6038", kind: "แยกไฟแดง / จุดหยุด", lat: 9.735176, lon: 99.992741, radiusM: 40, maxFreezeMs: 180000 },
+  { name: "จุดแยก_6038_Madurwan", kind: "จุดแยก / จุดหยุด", lat: 9.740487, lon: 100.002194, radiusM: 50, maxFreezeMs: 180000 },
+  { name: "จุดแยก_9.7437", kind: "จุดแยก / จุดหยุด", lat: 9.74373, lon: 99.987247, radiusM: 45, maxFreezeMs: 180000 },
   { name: "ปั๊ม_1", kind: "ปั๊มน้ำมัน", lat: 9.711338, lon: 99.991595, radiusM: 25, maxFreezeMs: 600000 },
   { name: "ปั๊ม_2", kind: "ปั๊มน้ำมัน", lat: 9.728269, lon: 100.001316, radiusM: 25, maxFreezeMs: 600000 },
   { name: "ปั๊ม_3", kind: "ปั๊มน้ำมัน", lat: 9.703273, lon: 100.013863, radiusM: 25, maxFreezeMs: 600000 },
@@ -1242,7 +1256,179 @@ const AI_LOCK_HOLD_MS = 35 * 1000;
 let serverAiData = null;
 let serverAiBusy = false;
 let serverAiFeedback = "";
-let currentBalanceNavTarget = null; // เก็บพิกัดจุดสมดุลตัวใหม่สำหรับปุ่ม "นำทางไป"
+let currentBalanceNavTarget = null;
+
+// ตัวแปรติดตามการเคลื่อนที่/จอดรอของรถแต่ละคัน เพื่อแยก "จอดรอจริง" vs "ขับผ่าน"
+const driverMotionTrack = {}; // id -> { anchorLat, anchorLon, anchorTs, lastLat, lastLon, lastTs, lastSpeedMps, dwellMs, wasBusy }
+
+function updateDriverMotionTracking(id, d, nowMs) {
+  if (!id || !d || typeof d.lat !== "number" || typeof d.lon !== "number") return;
+  const ts = tsOf(d) || nowMs;
+  const prev = driverMotionTrack[id];
+  const isBusy = d.status === "busy";
+
+  if (!prev) {
+    driverMotionTrack[id] = {
+      anchorLat: d.lat,
+      anchorLon: d.lon,
+      anchorTs: ts,
+      lastLat: d.lat,
+      lastLon: d.lon,
+      lastTs: ts,
+      lastSpeedMps: 0,
+      dwellMs: 0,
+      wasBusy: isBusy
+    };
+    return;
+  }
+
+  const dtSec = Math.max(1, (ts - prev.lastTs) / 1000);
+  const stepM = distM(prev.lastLat, prev.lastLon, d.lat, d.lon);
+  const speedMps = (ts > prev.lastTs) ? (stepM / dtSec) : (prev.lastSpeedMps || 0);
+  const fromAnchorM = distM(prev.anchorLat, prev.anchorLon, d.lat, d.lon);
+
+  let dwellMs = prev.dwellMs || 0;
+  let anchorLat = prev.anchorLat;
+  let anchorLon = prev.anchorLon;
+  let anchorTs = prev.anchorTs;
+
+  if (fromAnchorM <= DWELL_RADIUS_M && speedMps <= PASS_THROUGH_SPEED_MPS) {
+    if (ts > prev.lastTs && (ts - prev.lastTs) <= 10 * 60 * 1000) {
+      dwellMs += (ts - prev.lastTs);
+    }
+  } else {
+    anchorLat = d.lat;
+    anchorLon = d.lon;
+    anchorTs = ts;
+    dwellMs = 0;
+  }
+
+  // ตรวจจับจังหวะที่เพิ่งเปลี่ยนจากสถานะว่าง -> รับงาน (ได้งาน)
+  if (!prev.wasBusy && isBusy) {
+    recordObservedJobEvent(id, d, prev, dwellMs, speedMps, ts);
+    dwellMs = 0;
+    anchorLat = d.lat;
+    anchorLon = d.lon;
+    anchorTs = ts;
+  }
+
+  driverMotionTrack[id] = {
+    anchorLat,
+    anchorLon,
+    anchorTs,
+    lastLat: d.lat,
+    lastLon: d.lon,
+    lastTs: ts,
+    lastSpeedMps: speedMps,
+    dwellMs,
+    wasBusy: isBusy
+  };
+}
+
+function isTrafficLightOrJunction(lat, lon) {
+  for (const tl of TRAFFIC_LIGHTS) {
+    if (distM(lat, lon, tl.lat, tl.lon) <= (tl.radiusM || 35)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function findNearestSafeSpot(lat, lon, maxDistM = 650) {
+  let best = null;
+  let bestD = Infinity;
+  for (const sp of SAFE_PARKING_SPOTS) {
+    const d = distM(lat, lon, sp.lat, sp.lon);
+    if (d <= maxDistM && d < bestD) {
+      bestD = d;
+      best = sp;
+    }
+  }
+  return best ? { spot: best, distM: bestD } : null;
+}
+
+function makeSpotKey(lat, lon) {
+  const safeNear = findNearestSafeSpot(lat, lon, 160);
+  if (safeNear) return safeNear.spot.id;
+  // ปัดพิกัดแบบจุดย่อย (~110 ม.) เฉพาะจุดที่จอดรอจริง
+  return "pt_" + lat.toFixed(3) + "_" + lon.toFixed(3);
+}
+
+function recordObservedJobEvent(driverId, d, prevTrack, dwellMs, speedMps, atTs) {
+  const p = bkkParts(atTs);
+  const hh = p.hh;
+  const lat = d.lat;
+  const lon = d.lon;
+  const zObj = nearestZone(lat, lon);
+  const zoneKey = zObj ? zObj.k : "out";
+
+  // ตัดจุดหยุดเสี่ยง/แยกไฟแดงออกจากการเป็นจุดนั่งรองาน
+  if (isTrafficLightOrJunction(lat, lon)) return;
+
+  const isTrueDwell = (dwellMs >= DWELL_MIN_MS) && (speedMps <= PASS_THROUGH_SPEED_MPS);
+  const isPassThrough = (!isTrueDwell) && (speedMps > PASS_THROUGH_SPEED_MPS);
+
+  const brain = loadAiBrain_();
+  brain.globalSpots = brain.globalSpots || {};
+  brain.driverSpots = brain.driverSpots || {};
+
+  const spotKey = makeSpotKey(lat, lon);
+  const safeMatch = findNearestSafeSpot(lat, lon, 180);
+  const spotName = safeMatch
+    ? safeMatch.spot.name
+    : ("จุดรองาน" + (zObj ? "ย่าน" + zObj.name : "") + " (" + lat.toFixed(4) + "," + lon.toFixed(4) + ")");
+  const spotKind = safeMatch
+    ? safeMatch.spot.kind
+    : (isTrueDwell ? "จุดจอดรอจริง" : "จุดผ่านย่านงานออก");
+
+  const gSpot = brain.globalSpots[spotKey] || {
+    id: spotKey,
+    name: spotName,
+    kind: spotKind,
+    zoneKey: zoneKey,
+    lat: safeMatch ? safeMatch.spot.lat : lat,
+    lon: safeMatch ? safeMatch.spot.lon : lon,
+    dwellWins: 0,
+    passThroughWins: 0,
+    hours: {}
+  };
+
+  if (isTrueDwell) {
+    gSpot.dwellWins = (Number(gSpot.dwellWins) || 0) + 1;
+    // ปรับศูนย์กลางจุดย่อยแบบถ่วงน้ำหนักเล็กน้อยเฉพาะจุดที่สร้างเอง
+    if (!safeMatch && gSpot.dwellWins > 1) {
+      gSpot.lat = (gSpot.lat * (gSpot.dwellWins - 1) + lat) / gSpot.dwellWins;
+      gSpot.lon = (gSpot.lon * (gSpot.dwellWins - 1) + lon) / gSpot.dwellWins;
+    }
+  } else if (isPassThrough) {
+    gSpot.passThroughWins = (Number(gSpot.passThroughWins) || 0) + 1;
+  }
+
+  gSpot.hours = gSpot.hours || {};
+  gSpot.hours[hh] = (Number(gSpot.hours[hh]) || 0) + (isTrueDwell ? 1.5 : 0.4);
+  brain.globalSpots[spotKey] = gSpot;
+
+  // เก็บประวัติ "จุดประจำตัวที่ได้งาน" ของคนขับแต่ละคน (เฉพาะกรณีจอดรอจริง)
+  if (isTrueDwell && driverId) {
+    const dProf = brain.driverSpots[driverId] || { spots: {}, hours: {} };
+    dProf.spots = dProf.spots || {};
+    dProf.spots[spotKey] = {
+      spotId: spotKey,
+      name: gSpot.name,
+      zoneKey: zoneKey,
+      lat: gSpot.lat,
+      lon: gSpot.lon,
+      count: (Number(dProf.spots[spotKey]?.count) || 0) + 1,
+      lastTs: atTs
+    };
+    dProf.hours = dProf.hours || {};
+    dProf.hours[hh] = dProf.hours[hh] || {};
+    dProf.hours[hh][spotKey] = (Number(dProf.hours[hh][spotKey]) || 0) + 1;
+    brain.driverSpots[driverId] = dProf;
+  }
+
+  saveAiBrain_(brain);
+}
 
 function callGasAiApi_(paramsObj) {
   const base = String(GAS_EXEC_URL || "").trim();
@@ -1296,7 +1482,7 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const spotName = String(spot.name || "").trim();
   const zLabel = spot.zoneKey ? zoneNameByKey(spot.zoneKey) : "";
   const titleText = spotName
-    ? ("จุดสมดุล: " + spotName + (zLabel ? " (" + zLabel + ")" : "") + distTxt)
+    ? ("จุดรองาน: " + spotName + (zLabel ? " (" + zLabel + ")" : "") + distTxt)
     : (convo.greeting || fallbackLabel);
 
   const rawMsg = String(convo.message || res.hint || res.replyText || "").trim();
@@ -1314,14 +1500,14 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
     currentBalanceNavTarget = {
       lat: spotLat,
       lon: spotLon,
-      name: spotName || "จุดสมดุล",
+      name: spotName || "จุดรองาน",
       url: spotDirUrl || linkUrl
     };
   } else if (linkUrl) {
     currentBalanceNavTarget = {
       lat: null,
       lon: null,
-      name: spotName || "จุดสมดุล",
+      name: spotName || "จุดรองาน",
       url: linkUrl
     };
   }
@@ -1352,22 +1538,22 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
   const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
 
   if (!String(GAS_EXEC_URL || "").trim()) {
-    const localRec = computeDriverAiRecommendation(Date.now());
+    const localRec = computeDriverAiRecommendation(Date.now(), modeOverride === "switch");
     if (localRec.ready && typeof localRec.lat === "number" && typeof localRec.lon === "number") {
       currentBalanceNavTarget = {
         lat: localRec.lat,
         lon: localRec.lon,
-        name: localRec.zoneName || "จุดสมดุล",
+        name: localRec.spotName || localRec.zoneName || "จุดรองาน",
         url: safeMapsDirUrl(localRec.lat, localRec.lon)
       };
     }
     serverAiData = {
       ok: true,
-      modeLabel: localRec.modeLabel || "🎯 จุดในเครื่อง",
+      modeLabel: localRec.modeLabel || "🎯 AI วิเคราะห์จุดรอ",
       greeting: "สวัสดีครับ",
       title: localRec.title,
-      reason: localRec.reason + " (โหมดในเครื่อง)",
-      question: "จุดนี้โอเคไหมครับ?",
+      reason: localRec.reason + " (เรียนรู้จากสถิติจอดรอจริง)",
+      question: "จุดนี้จอดรอสะดวกและตรงจังหวะไหมครับ?",
       showButtons: true,
       actions: [
         { id: "switch_spot", label: "ขอเปลี่ยนจุด" },
@@ -1376,13 +1562,13 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
       ],
       navUrl: localRec.navUrl
     };
-    serverAiFeedback = "อัปเดตจุดสมดุลในเครื่องแล้ว";
+    serverAiFeedback = "อัปเดตจุดรองานจากสถิติจริงแล้ว";
     renderMiniHudClock(Date.now());
     return;
   }
 
   serverAiBusy = true;
-  serverAiFeedback = "กำลังชวนคุยและคำนวณจุดสมดุลจาก AI…";
+  serverAiFeedback = "กำลังวิเคราะห์จุดจอดรอและชวนคุยกับ AI…";
   renderMiniHudClock(Date.now());
 
   callGasAiApi_({
@@ -1395,7 +1581,7 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
     serverAiBusy = false;
     const applied = await applyGasAiResponse_(res, "🤖 AI คู่หู");
     if (applied) {
-      serverAiFeedback = "อัปเดตจุดสมดุลและลิงก์นำทางใหม่แล้ว";
+      serverAiFeedback = "อัปเดตจุดรองานและลิงก์นำทางใหม่แล้ว";
     } else {
       serverAiFeedback = "AI ยังไม่ตอบ ลองกดใหม่อีกครั้ง";
     }
@@ -1407,14 +1593,43 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
   const idLower = String(actionId || actionLabel || "").toLowerCase();
   const isWin = /got_job|win|job|ได้งาน|มีงาน|เข้าแล้ว/i.test(idLower);
+  const isSwitchOrMiss = /switch|เปลี่ยน|จุดอื่น|ไม่ได้งาน|no_job/i.test(idLower);
   playButtonSound(isWin ? "refresh" : "alert");
+
+  // เรียนรู้ลงสมองจุดจอดจริงทันทีตามผลตอบรับของคนขับ
+  const brainKey = myId || "guest_gps";
+  const nowMs = Date.now();
+  const hh = bkkParts(nowMs).hh;
+  const brain = loadAiBrain_();
+  brain.globalSpots = brain.globalSpots || {};
+  brain.driverSpots = brain.driverSpots || {};
+  const activeSpotId = (currentBalanceNavTarget && currentBalanceNavTarget.spotId) ||
+    (lockedAiRec && lockedAiRec.spotId) || null;
+
+  if (activeSpotId) {
+    if (brain.globalSpots[activeSpotId]) {
+      const gs = brain.globalSpots[activeSpotId];
+      gs.hours = gs.hours || {};
+      if (isWin) {
+        gs.dwellWins = (Number(gs.dwellWins) || 0) + 2;
+        gs.hours[hh] = (Number(gs.hours[hh]) || 0) + 2.5;
+      } else if (isSwitchOrMiss) {
+        gs.hours[hh] = Math.max(-10, (Number(gs.hours[hh]) || 0) - 2);
+      }
+    }
+    if (isWin && brain.driverSpots[brainKey] && brain.driverSpots[brainKey].spots && brain.driverSpots[brainKey].spots[activeSpotId]) {
+      brain.driverSpots[brainKey].spots[activeSpotId].count =
+        (Number(brain.driverSpots[brainKey].spots[activeSpotId].count) || 0) + 1;
+    }
+    saveAiBrain_(brain);
+  }
 
   const driverId = myId || "guest_gps";
   const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
 
   if (!String(GAS_EXEC_URL || "").trim()) {
-    serverAiFeedback = 'บันทึกคำตอบ "' + (actionLabel || actionId) + '" แล้ว (โหมดในเครื่อง)';
-    if (/switch|เปลี่ยน|จุดอื่น|ไม่ได้งาน|no_job/i.test(idLower)) {
+    serverAiFeedback = 'บันทึกผล "' + (actionLabel || actionId) + '" เพื่อนำไปคัดจุดรอบถัดไป';
+    if (isSwitchOrMiss) {
       window.triggerServerAiAsk(ev, "switch");
       return;
     }
@@ -1440,7 +1655,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     serverAiBusy = false;
     const applied = await applyGasAiResponse_(res, "🤖 AI คู่หู");
     if (applied) {
-      serverAiFeedback = "AI เรียนรู้และอัปเดตจุดสมดุลใหม่แล้ว";
+      serverAiFeedback = "AI เรียนรู้และอัปเดตจุดรองานใหม่แล้ว";
     } else {
       serverAiFeedback = "ส่งคำตอบไม่สำเร็จ ลองใหม่อีกครั้ง";
     }
@@ -1457,7 +1672,7 @@ window.triggerOpenBalanceNav = function(ev) {
   } else if (currentBalanceNavTarget && typeof currentBalanceNavTarget.lat === "number" && typeof currentBalanceNavTarget.lon === "number") {
     targetUrl = safeMapsDirUrl(currentBalanceNavTarget.lat, currentBalanceNavTarget.lon);
   } else {
-    const localRec = computeDriverAiRecommendation(Date.now());
+    const localRec = computeDriverAiRecommendation(Date.now(), false);
     if (localRec.ready && localRec.navUrl && localRec.navUrl !== "#") {
       targetUrl = localRec.navUrl;
     }
@@ -1741,7 +1956,8 @@ function buildSlotPossessionBarHtml(nowMs, currentHh, filterZoneKey) {
   );
 }
 
-function computeDriverAiRecommendation(nowMs = Date.now()) {
+// คัดจุดที่จอดรองานได้จริง + เรียนรู้จากสถิติ "จอดรอจริง vs ขับผ่าน" + ช่วงเวลา + จำนวนคนว่าง + ระยะห่าง
+function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) {
   const meObj = (myId && store[myId]) ? store[myId] : null;
   const baseLat = (myPos && typeof myPos.lat === "number")
     ? myPos.lat
@@ -1755,7 +1971,7 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
       ready: false,
       modeLabel: "รอพิกัด",
       title: "กำลังรอพิกัดของคุณ...",
-      reason: "เปิด GPS / Traccar เพื่อให้ AI เลือกจุดรองาน",
+      reason: "เปิด GPS / Traccar เพื่อให้ AI เลือกจุดรองานที่จอดได้จริง",
       navUrl: "#"
     };
   }
@@ -1774,139 +1990,142 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
   const profile = brain[brainKey] || { hourBias: {}, zoneBias: {}, activeRec: null };
   const myHourBiasMap = (profile.hourBias && profile.hourBias[currentHh]) || {};
   const myZoneBiasMap = profile.zoneBias || {};
+  const myDriverSpots = (brain.driverSpots && brain.driverSpots[brainKey] && brain.driverSpots[brainKey].spots) || {};
+  const myDriverHourSpots = (brain.driverSpots && brain.driverSpots[brainKey] && brain.driverSpots[brainKey].hours && brain.driverSpots[brainKey].hours[currentHh]) || {};
+  const globalSpotsMap = brain.globalSpots || {};
 
-  const myJobs = (meObj && meObj.jobsDay === activeDay) ? (Number(meObj.jobs) || 0) : 0;
-  const sinceMs = normalizeTsMs(meObj && (meObj.statusSinceTs || meObj.ts));
-  const isFree = !meObj || meObj.status !== "busy";
-  const idleMs = (isFree && sinceMs) ? Math.max(0, nowMs - sinceMs) : 0;
-  const idleMin = Math.floor(idleMs / 60000);
+  // รวมแคนดิเดตจุดจอดจริง: จุดจอดปลอดภัยที่กำหนดไว้ + จุดย่อยที่คนเคยจอดรอจริงแล้วได้งาน
+  const candidates = [];
+  const seenIds = new Set();
 
-  let activeHoursCount = 0;
-  if (meObj && meObj.jobsDay === activeDay && meObj.hz && typeof meObj.hz === "object") {
-    for (const hk in meObj.hz) {
-      const slotMap = meObj.hz[hk];
-      if (!slotMap || typeof slotMap !== "object") continue;
-      const sumSlot = Object.values(slotMap).reduce((a, b) => a + (Number(b) || 0), 0);
-      if (sumSlot > 0) activeHoursCount++;
-    }
+  for (const sp of SAFE_PARKING_SPOTS) {
+    if (isTrafficLightOrJunction(sp.lat, sp.lon)) continue;
+    seenIds.add(sp.id);
+    candidates.push({
+      id: sp.id,
+      name: sp.name,
+      kind: sp.kind,
+      zoneKey: sp.zoneKey,
+      lat: sp.lat,
+      lon: sp.lon,
+      safeScore: sp.safeScore || 85,
+      isPersonalFavorite: false
+    });
   }
 
-  let mode = "cold_start";
-  let modeLabel = "🎯 เปิดจังหวะแรก";
-  if (idleMin >= 10 && isFree) {
-    mode = "stagnant_wait";
-    modeLabel = "⚡ ขยับเปลี่ยนจุด";
-  } else if (myJobs >= 3 || activeHoursCount >= 2) {
-    mode = "momentum";
-    modeLabel = "🔥 ต่อยอดจังหวะวิ่ง";
+  for (const sid in globalSpotsMap) {
+    if (seenIds.has(sid)) continue;
+    const gs = globalSpotsMap[sid];
+    if (!gs || typeof gs.lat !== "number" || typeof gs.lon !== "number") continue;
+    if (isTrafficLightOrJunction(gs.lat, gs.lon)) continue;
+    // ต้องมีประวัติจอดรอจริงอย่างน้อย 1 ครั้งขึ้นไป
+    if ((Number(gs.dwellWins) || 0) < 1) continue;
+    seenIds.add(sid);
+    candidates.push({
+      id: gs.id || sid,
+      name: gs.name || "จุดรองานที่ได้งานจริง",
+      kind: gs.kind || "จุดจอดรอจริง",
+      zoneKey: gs.zoneKey || (nearestZone(gs.lat, gs.lon)?.k || "z0"),
+      lat: gs.lat,
+      lon: gs.lon,
+      safeScore: 82,
+      isPersonalFavorite: !!(myDriverSpots[sid])
+    });
   }
+
+  // นับคนว่างปัจจุบันในแต่ละโซน
+  const zoneFreeCount = {};
+  for (const z of ZONES) zoneFreeCount[z.k] = Number(z.f || 0);
 
   const hourZoneDemand = {};
   const adjHourZoneDemand = {};
-  const dayZoneDemand = {};
-  let totalHourDemandAll = 0;
-
   for (const id in store) {
     const d = store[id];
-    if (!d || d.jobsDay !== activeDay) continue;
-    const jz = d.jz || {};
-    for (const zk in jz) {
-      dayZoneDemand[zk] = (dayZoneDemand[zk] || 0) + (Number(jz[zk]) || 0);
+    if (!d || d.jobsDay !== activeDay || !d.hz || typeof d.hz !== "object") continue;
+    const hMap = d.hz[currentHh] || {};
+    for (const zk in hMap) {
+      const c = Number(hMap[zk]) || 0;
+      if (c > 0) hourZoneDemand[zk] = (hourZoneDemand[zk] || 0) + c;
     }
-    if (d.hz && typeof d.hz === "object") {
-      const hMap = d.hz[currentHh] || {};
-      for (const zk in hMap) {
-        const c = Number(hMap[zk]) || 0;
-        if (c > 0) {
-          hourZoneDemand[zk] = (hourZoneDemand[zk] || 0) + c;
-          totalHourDemandAll += c;
-        }
-      }
-      const pMap = d.hz[prevHh] || {};
-      const nMap = d.hz[nextHh] || {};
-      const allAdjKeys = new Set([...Object.keys(pMap), ...Object.keys(nMap)]);
-      allAdjKeys.forEach(zk => {
-        const adjVal = 0.5 * ((Number(pMap[zk]) || 0) + (Number(nMap[zk]) || 0));
-        if (adjVal > 0) {
-          adjHourZoneDemand[zk] = (adjHourZoneDemand[zk] || 0) + adjVal;
-        }
-      });
-    }
+    const pMap = d.hz[prevHh] || {};
+    const nMap = d.hz[nextHh] || {};
+    const allAdj = new Set([...Object.keys(pMap), ...Object.keys(nMap)]);
+    allAdj.forEach(zk => {
+      const v = 0.5 * ((Number(pMap[zk]) || 0) + (Number(nMap[zk]) || 0));
+      if (v > 0) adjHourZoneDemand[zk] = (adjHourZoneDemand[zk] || 0) + v;
+    });
   }
 
-  const curZoneObj = nearestZone(baseLat, baseLon);
-  const curZoneKey = curZoneObj ? curZoneObj.k : null;
-  const quietIsland = totalHourDemandAll <= 2;
+  const prevSpotId = (currentBalanceNavTarget && currentBalanceNavTarget.spotId) ||
+    (lockedAiRec && lockedAiRec.spotId) || null;
 
   let best = null;
-  for (const z of ZONES) {
-    if (!z || typeof z.lat !== "number" || typeof z.lon !== "number") continue;
-    const distKm = distM(baseLat, baseLon, z.lat, z.lon) / 1000;
-    const hCount = hourZoneDemand[z.k] || 0;
-    const adjCount = adjHourZoneDemand[z.k] || 0;
-    const dCount = dayZoneDemand[z.k] || 0;
-    const myPersonalDayZone = (meObj && meObj.jobsDay === activeDay && meObj.jz) ? (Number(meObj.jz[z.k]) || 0) : 0;
-    const fCount = Number(z.f || 0);
-    const bCount = Number(z.b || 0);
-    const learnedHour = Number(myHourBiasMap[z.k]) || 0;
-    const learnedZone = Number(myZoneBiasMap[z.k]) || 0;
+  for (const c of candidates) {
+    const distKm = distM(baseLat, baseLon, c.lat, c.lon) / 1000;
+    const zk = c.zoneKey;
+    const hZone = hourZoneDemand[zk] || 0;
+    const adjZone = adjHourZoneDemand[zk] || 0;
+    const fCount = zoneFreeCount[zk] || 0;
 
-    const pressureBonus = (hCount + adjCount * 0.5) / Math.max(1, fCount + 0.5);
+    const gs = globalSpotsMap[c.id] || {};
+    const dwellWins = Number(gs.dwellWins) || 0;
+    const passWins = Number(gs.passThroughWins) || 0;
+    const spotHourBonus = Number((gs.hours && gs.hours[currentHh]) || 0);
 
+    const mySpotCount = Number((myDriverSpots[c.id] && myDriverSpots[c.id].count) || 0);
+    const mySpotHourCount = Number(myDriverHourSpots[c.id] || 0);
+    const learnedHour = Number(myHourBiasMap[zk]) || 0;
+    const learnedZone = Number(myZoneBiasMap[zk]) || 0;
+
+    // คะแนนรวม: คุณภาพจุดจอด + ประวัติจอดรอจริง + จุดประจำตัวของคนขับ + ความต้องการตามเวลา - คนว่างล้น - ระยะทาง
     let score =
-      (hCount * 22) +
-      (adjCount * 9) +
-      (dCount * 2.4) +
-      (Math.min(myPersonalDayZone, 10) * 2.5) +
-      (bCount * 4.5) +
-      (pressureBonus * 6) +
+      (c.safeScore * 0.35) +
+      (dwellWins * 11) +
+      (spotHourBonus * 9) +
+      (mySpotCount * 14) +
+      (mySpotHourCount * 12) +
+      (hZone * 16) +
+      (adjZone * 7) +
       learnedHour +
       learnedZone;
 
-    const freePenaltyPerDriver = quietIsland ? 3.5 : 6.5;
-    score -= fCount * freePenaltyPerDriver;
-
-    const mySeq = (meObj && meObj.zoneLatestSeq && meObj.zoneLatestSeq[z.k]) ||
-                  (meObj && meObj.zoneBestSeq && meObj.zoneBestSeq[z.k]);
-
-    if (mode === "momentum") {
-      if (mySeq && typeof mySeq.gapMs === "number") {
-        const gapMin = mySeq.gapMs / 60000;
-        score += Math.max(0, 28 - gapMin * 1.4);
-      }
-      score -= distKm * 6.5;
-    } else if (mode === "stagnant_wait") {
-      if (z.k !== curZoneKey) {
-        score += Math.min(30, idleMin * 1.4);
-      }
-      score -= distKm * 8.0;
-    } else {
-      score -= distKm * 5.8;
+    // หากจุดนี้เคยได้งานจากการ "ขับผ่าน" มากกว่า "จอดรอ" ให้ลดน้ำหนักการนั่งรอลง
+    if (passWins > dwellWins * 2) {
+      score -= 8;
     }
 
-    let reason = `ชั่วโมง ${currentHh}.00 เข้า ${hCount} งาน · ว่าง ${fCount} คน · ห่าง ~${distKm.toFixed(1)} กม.`;
-    if (learnedHour >= 6 || learnedZone >= 3) {
-      reason = `AI ปรับบวกจากสถิติที่ได้งานจริง · เข้า ${hCount} งาน (ว่าง ${fCount}) · ~${distKm.toFixed(1)} กม.`;
-    } else if (mode === "stagnant_wait" && z.k !== curZoneKey) {
-      reason = `ว่าง ${idleMin} นาที · โซนนี้เข้า ${hCount} งาน (ว่าง ${fCount}) · ห่าง ~${distKm.toFixed(1)} กม.`;
-    } else if (mode === "momentum" && mySeq && typeof mySeq.gapMs === "number") {
-      reason = `จังหวะต่อยอดดี (~${Math.round(mySeq.gapMs / 60000)} นาที) · ว่าง ${fCount} คน · ห่าง ~${distKm.toFixed(1)} กม.`;
+    // หลีกเลี่ยงจุดที่คนว่างรออยู่เยอะเกินไป
+    score -= fCount * 6.5;
+    score -= distKm * 7.2;
+
+    if (forceSwitch && prevSpotId && c.id === prevSpotId) {
+      score -= 45;
+    }
+
+    let reason = "";
+    if (mySpotCount > 0) {
+      reason = `จุดประจำที่ได้งาน ${mySpotCount} ครั้ง · ${c.kind} · ว่าง ${fCount} คน · ~${distKm.toFixed(1)} กม.`;
+    } else if (dwellWins > 0) {
+      reason = `จอดรอจริงแล้วได้งาน ${dwellWins} ครั้ง · โซน${zoneNameByKey(zk)} ช่วง ${currentHh}.00 (${hZone} งาน) · ~${distKm.toFixed(1)} กม.`;
+    } else {
+      reason = `${c.kind} · โซน${zoneNameByKey(zk)} ช่วง ${currentHh}.00 (${hZone} งาน · ว่าง ${fCount}) · ~${distKm.toFixed(1)} กม.`;
     }
 
     if (!best || score > best.score) {
-      const dirUrl = safeMapsDirUrl(z.lat, z.lon);
+      const dirUrl = safeMapsDirUrl(c.lat, c.lon);
       best = {
         ready: !!dirUrl,
-        mode,
-        modeLabel,
-        zoneKey: z.k,
-        zoneName: z.name,
-        lat: z.lat,
-        lon: z.lon,
+        spotId: c.id,
+        spotName: c.name,
+        modeLabel: mySpotCount > 0 ? "⭐ จุดประจำได้งานจริง" : (dwellWins > 0 ? "🧠 จุดจอดรอได้งานจริง" : "🎯 จุดจอดรอแนะนำ"),
+        zoneKey: zk,
+        zoneName: zoneNameByKey(zk),
+        lat: c.lat,
+        lon: c.lon,
         distKm,
         score,
         reason,
-        title: `ไปโซน${z.name} (~${distKm.toFixed(1)} กม.)`,
+        title: `${c.name} (~${distKm.toFixed(1)} กม.)`,
         navUrl: dirUrl || "#"
       };
     }
@@ -1916,38 +2135,22 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
     return {
       ready: false,
       modeLabel: "AI ชี้พิกัด",
-      title: "ยังไม่มีข้อมูลแนะนำ",
-      reason: "รอข้อมูลงานและโซนอัปเดต",
+      title: "ยังไม่มีจุดแนะนำ",
+      reason: "รอข้อมูลพิกัดและสถิติการรองาน",
       navUrl: "#"
     };
   }
 
-  if (myId) {
-    const prevRec = profile.activeRec;
-    const sameZoneSlot = prevRec && prevRec.zoneKey === best.zoneKey && prevRec.hh === currentHh && prevRec.day === activeDay;
-    profile.activeRec = {
-      day: activeDay,
-      hh: currentHh,
-      zoneKey: best.zoneKey,
-      atTs: sameZoneSlot ? prevRec.atTs : nowMs,
-      scored: sameZoneSlot ? !!prevRec.scored : false,
-      penalized: sameZoneSlot ? !!prevRec.penalized : false
-    };
-    brain[brainKey] = profile;
-    saveAiBrain_(brain);
-  }
-
-  if (lockedAiRec && lockedAiRec.ready && (nowMs - lockedAiRecTs) < AI_LOCK_HOLD_MS) {
-    const stillNearSameSpot = distM(baseLat, baseLon, lockedAiRec.lat, lockedAiRec.lon) > 80;
+  if (!forceSwitch && lockedAiRec && lockedAiRec.ready && (nowMs - lockedAiRecTs) < AI_LOCK_HOLD_MS) {
     const scoreMargin = best.score - (lockedAiRec.score || 0);
-    if (stillNearSameSpot && best.zoneKey !== lockedAiRec.zoneKey && scoreMargin < 14) {
+    if (best.spotId !== lockedAiRec.spotId && scoreMargin < 14) {
       const updatedDistKm = distM(baseLat, baseLon, lockedAiRec.lat, lockedAiRec.lon) / 1000;
       const lockedUrl = safeMapsDirUrl(lockedAiRec.lat, lockedAiRec.lon);
       return Object.assign({}, lockedAiRec, {
         ready: !!lockedUrl,
         navUrl: lockedUrl || "#",
         distKm: updatedDistKm,
-        title: `ไปโซน${lockedAiRec.zoneName} (~${updatedDistKm.toFixed(1)} กม.)`
+        title: `${lockedAiRec.spotName} (~${updatedDistKm.toFixed(1)} กม.)`
       });
     }
   }
@@ -1958,14 +2161,15 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
 }
 
 function buildAiSpotWidgetHtml(nowMs) {
-  const localRec = computeDriverAiRecommendation(nowMs);
+  const localRec = computeDriverAiRecommendation(nowMs, false);
   const active = (serverAiData && serverAiData.ok) ? serverAiData : localRec;
 
   if (!currentBalanceNavTarget && localRec.ready && typeof localRec.lat === "number" && typeof localRec.lon === "number") {
     currentBalanceNavTarget = {
+      spotId: localRec.spotId,
       lat: localRec.lat,
       lon: localRec.lon,
-      name: localRec.zoneName || "จุดสมดุล",
+      name: localRec.spotName || localRec.zoneName || "จุดรองาน",
       url: safeMapsDirUrl(localRec.lat, localRec.lon)
     };
   }
@@ -2142,7 +2346,7 @@ function applyUiMinimizedState(animate = false) {
 function fitMapAwayFromInfo(animate = false) {
   if (isUiMinimized) {
     map.fitBounds(ISLAND_BOUNDS, {
-      paddingTopLeft: [16, 215],
+      paddingTopLeft: [16, 225],
       paddingBottomRight: [16, 48],
       animate: animate
     });
@@ -4161,6 +4365,17 @@ function load() {
     const now = Date.now();
     const activeDay = bkkParts(now).day;
 
+    // อัปเดตการติดตามการจอดรอ vs ขับผ่านของรถทุกรายการที่ active
+    for (const id in data) {
+      const d = data[id];
+      if (!d || typeof d !== "object" || Array.isArray(d)) continue;
+      if (typeof d.lat !== "number" || typeof d.lon !== "number" || !onIsland(d.lat, d.lon)) continue;
+      if (d.status === "off" || d.status === "offline") continue;
+      const ts = tsOf(d);
+      if (!ts || now - ts > OFFLINE_MS) continue;
+      updateDriverMotionTracking(id, d, now);
+    }
+
     if (!myId || !data[myId]) autoConfirm(now);
 
     if (!liveOk(now)) {
@@ -4756,3 +4971,4 @@ startWatch();
 </script>
 </body>
 </html>
+
