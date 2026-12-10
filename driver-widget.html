@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · Restrained Raw Data Tone</title>
+  <title>SUPREME WIDGET · Normal Font & Letter Spacing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@300;400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -36,8 +36,6 @@
 
       --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --font-num: 'Chakra Petch', system-ui, monospace;
-      --font-tracking: 0px;
-      --font-lh: 1.32;
       --card-radius: 20px;
       --card-border: 1.5px solid var(--line);
       --card-shadow: 0 12px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -173,37 +171,13 @@
       --is-light-theme: 0;
     }
 
-    /* Familiar font families with balanced spacing */
-    body[data-font="system"] {
-      --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-tracking: 0px;
-      --font-lh: 1.32;
-    }
-    body[data-font="kanit"] {
-      --font-main: 'Kanit', system-ui, sans-serif;
-      --font-tracking: 0.1px;
-      --font-lh: 1.30;
-    }
-    body[data-font="ibm"] {
-      --font-main: 'IBM Plex Sans Thai', system-ui, sans-serif;
-      --font-tracking: 0px;
-      --font-lh: 1.34;
-    }
-    body[data-font="prompt"] {
-      --font-main: 'Prompt', system-ui, sans-serif;
-      --font-tracking: 0.1px;
-      --font-lh: 1.32;
-    }
-    body[data-font="sarabun"] {
-      --font-main: 'Sarabun', system-ui, sans-serif;
-      --font-tracking: 0px;
-      --font-lh: 1.35;
-    }
-    body[data-font="noto"] {
-      --font-main: 'Noto Sans Thai', system-ui, sans-serif;
-      --font-tracking: 0.15px;
-      --font-lh: 1.34;
-    }
+    /* Normal font families with natural metrics */
+    body[data-font="system"] { --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body[data-font="kanit"] { --font-main: 'Kanit', system-ui, sans-serif; }
+    body[data-font="ibm"] { --font-main: 'IBM Plex Sans Thai', system-ui, sans-serif; }
+    body[data-font="prompt"] { --font-main: 'Prompt', system-ui, sans-serif; }
+    body[data-font="sarabun"] { --font-main: 'Sarabun', system-ui, sans-serif; }
+    body[data-font="noto"] { --font-main: 'Noto Sans Thai', system-ui, sans-serif; }
 
     body[data-frame="double"] .supreme-card {
       outline: 2px solid var(--accent);
@@ -236,8 +210,8 @@
     body {
       font-family: var(--font-main);
       font-weight: 400;
-      letter-spacing: var(--font-tracking);
-      line-height: var(--font-lh);
+      letter-spacing: normal;
+      line-height: normal;
       color: var(--raw-text);
       background:
         radial-gradient(ellipse at 50% -15%, var(--accent-soft), transparent 62%),
@@ -265,7 +239,7 @@
       font-family: var(--font-num);
       font-variant-numeric: tabular-nums;
       font-weight: 400;
-      letter-spacing: 0.2px;
+      letter-spacing: normal;
     }
 
     .wrap {
@@ -278,7 +252,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 8px;
+      gap: 7px;
     }
 
     .supreme-card {
@@ -304,7 +278,7 @@
     }
 
     .topbar {
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 14px;
       flex-shrink: 0;
     }
@@ -331,7 +305,7 @@
       border: 1px solid var(--line);
       color: var(--raw-text);
       border-radius: 10px;
-      padding: 4px 10px;
+      padding: 4px 9px;
       font-family: inherit;
       font-size: 11px;
       font-weight: 400;
@@ -339,7 +313,7 @@
     }
 
     .hero {
-      padding: 10px 13px;
+      padding: 9px 12px;
       border-color: var(--line);
       flex-shrink: 0;
     }
@@ -351,13 +325,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
     }
 
     .supreme-badge {
       font-size: 9px;
       font-weight: 500;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       padding: 2px 8px;
       border-radius: 999px;
       background: var(--accent-soft);
@@ -376,27 +350,26 @@
     }
 
     .hero-main {
-      margin-top: 5px;
+      margin-top: 4px;
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .status-txt {
       font-size: clamp(24px, 6.2vw, 29px);
       font-weight: 600;
-      line-height: 1.12;
       color: var(--raw-up);
     }
     .hero.is-busy .status-txt { color: var(--raw-peak); }
 
     .since-box { text-align: right; }
-    .since-lbl { font-size: 10px; color: var(--raw-sub); font-weight: 400; line-height: 1.2; }
-    .since-val { font-size: clamp(17px, 4.4vw, 20px); font-weight: 500; line-height: 1.15; color: var(--raw-num); }
+    .since-lbl { font-size: 10px; color: var(--raw-sub); font-weight: 400; }
+    .since-val { font-size: clamp(17px, 4.4vw, 20px); font-weight: 500; color: var(--raw-num); }
 
     .suggest-card {
-      padding: 10px 13px;
+      padding: 9px 12px;
       border-color: var(--line);
       cursor: pointer;
       flex-shrink: 0;
@@ -406,8 +379,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 5px;
+      gap: 6px;
+      margin-bottom: 4px;
     }
 
     .sug-badge {
@@ -433,22 +406,20 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .sug-title {
       font-size: clamp(15px, 4vw, 17px);
       font-weight: 500;
-      line-height: 1.25;
       color: var(--raw-num);
     }
 
     .sug-meta {
-      margin-top: 3px;
+      margin-top: 2px;
       font-size: 11px;
       font-weight: 400;
       color: var(--raw-text);
-      line-height: 1.32;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -472,15 +443,15 @@
     .btn-nav:active { transform: scale(0.96); }
 
     .rank-grid {
-      margin-top: 8px;
+      margin-top: 7px;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      gap: 5px;
     }
 
     .rank-cell {
       border-radius: 12px;
-      padding: 6px 5px;
+      padding: 5px 4px;
       text-align: center;
       background: var(--surface-2);
       border: 1px solid var(--line);
@@ -495,12 +466,10 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.25;
     }
     .rank-num {
       font-size: 15px;
       font-weight: 500;
-      line-height: 1.2;
       margin-top: 1px;
       color: var(--raw-num);
     }
@@ -514,14 +483,12 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.25;
-      margin-top: 1px;
     }
 
     .clock-panel {
       display: none;
-      margin-top: 8px;
-      padding-top: 8px;
+      margin-top: 7px;
+      padding-top: 7px;
       border-top: 1px dashed var(--line);
     }
     .clock-panel.open { display: block; }
@@ -572,9 +539,7 @@
     .dig-clock {
       font-size: 19px;
       font-weight: 500;
-      letter-spacing: 0.5px;
       color: var(--raw-num);
-      line-height: 1.15;
     }
     .dig-sub {
       font-size: 10px;
@@ -584,7 +549,7 @@
     }
 
     .ratio-card {
-      padding: 10px 13px;
+      padding: 10px 12px;
       cursor: pointer;
       flex: 1 1 auto;
       display: flex;
@@ -598,21 +563,20 @@
       flex-direction: column;
       height: 100%;
       justify-content: space-between;
-      gap: 7px;
+      gap: 6px;
     }
 
     .ratio-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
     }
 
     .ratio-title {
       font-size: 13px;
       font-weight: 500;
       color: var(--raw-num);
-      line-height: 1.25;
     }
 
     .now-slot-pill {
@@ -634,14 +598,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       font-size: 11px;
       font-weight: 400;
       color: var(--raw-text);
       background: var(--surface-2);
       border: 1px solid var(--line);
       border-radius: 11px;
-      padding: 5px 9px;
+      padding: 4px 8px;
     }
     .stock-caption b { color: var(--raw-num); font-weight: 500; }
 
@@ -669,7 +633,7 @@
     }
 
     .stock-axis {
-      margin-top: 3px;
+      margin-top: 2px;
       display: flex;
       justify-content: space-between;
       font-size: 9px;
@@ -679,10 +643,10 @@
     }
 
     .legend-wrap {
-      margin-top: 5px;
+      margin-top: 4px;
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 4px;
     }
 
     .leg-chip {
@@ -706,26 +670,25 @@
     }
 
     .ratio-foot {
-      margin-top: 3px;
+      margin-top: 2px;
       display: flex;
       justify-content: flex-end;
       font-size: 9px;
       font-weight: 400;
       color: var(--raw-sub);
-      line-height: 1.2;
     }
 
     .bottom-row {
       display: grid;
       grid-template-columns: 0.9fr 1.1fr;
-      gap: 8px;
+      gap: 7px;
       flex-shrink: 0;
     }
-    .mini-card { padding: 9px 12px; }
-    .mini-lbl { font-size: 10px; color: var(--raw-sub); font-weight: 400; line-height: 1.2; }
-    .mini-val { font-size: 20px; font-weight: 500; color: var(--raw-up); line-height: 1.15; margin-top: 2px; }
-    .mini-feed { font-size: 14px; font-weight: 500; color: var(--raw-num); margin-top: 2px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mini-sub { font-size: 10px; color: var(--raw-sub); font-weight: 400; margin-top: 2px; line-height: 1.2; }
+    .mini-card { padding: 8px 11px; }
+    .mini-lbl { font-size: 10px; color: var(--raw-sub); font-weight: 400; }
+    .mini-val { font-size: 20px; font-weight: 500; color: var(--raw-up); margin-top: 2px; }
+    .mini-feed { font-size: 14px; font-weight: 500; color: var(--raw-num); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-sub { font-size: 10px; color: var(--raw-sub); font-weight: 400; margin-top: 1px; }
 
     .settings {
       display: none;
@@ -742,7 +705,7 @@
       font-size: 11px;
       font-weight: 400;
       color: var(--raw-text);
-      margin-top: 3px;
+      margin-top: 2px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -890,12 +853,12 @@
     }
 
     @media (max-height: 680px) {
-      .wrap { gap: 5px; min-height: 480px; }
-      .hero { padding: 7px 11px; }
-      .suggest-card { padding: 7px 11px; }
-      .ratio-card { padding: 7px 11px; min-height: 120px; }
+      .wrap { gap: 4px; min-height: 480px; }
+      .hero { padding: 7px 10px; }
+      .suggest-card { padding: 7px 10px; }
+      .ratio-card { padding: 7px 10px; min-height: 120px; }
       .stock-chart-box { min-height: 60px; }
-      .mini-card { padding: 7px 10px; }
+      .mini-card { padding: 6px 10px; }
       .mini-val { font-size: 18px; }
       .rank-num { font-size: 14px; }
     }
@@ -1099,7 +1062,7 @@
           <button class="choice-btn" data-frame="soft" type="button">ขอบโค้งนุ่ม</button>
         </div>
 
-        <div class="sec-lbl">🔤 รูปแบบตัวอักษร (คุ้นเคยและสมส่วน)</div>
+        <div class="sec-lbl">🔤 รูปแบบตัวอักษร</div>
         <div class="grid-3">
           <button class="choice-btn active" data-font="system" type="button">System UI</button>
           <button class="choice-btn" data-font="kanit" type="button">Kanit</button>
