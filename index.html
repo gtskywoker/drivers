@@ -232,7 +232,7 @@
     max-width:440px;
     padding:9px 12px;
     border-radius:18px;
-    background:rgba(255,255,255,.78);
+    background:rgba(255,255,255,.84);
     border:1px solid rgba(15,23,42,.18);
     backdrop-filter:blur(6px);
     -webkit-backdrop-filter:blur(6px);
@@ -248,7 +248,7 @@
   }
   #miniHudClock:active{
     transform:scale(.99);
-    background:rgba(255,255,255,.92);
+    background:rgba(255,255,255,.94);
   }
   .hud-page-stats{
     display:flex;
@@ -259,10 +259,10 @@
   .ai-widget-card{
     display:flex;
     flex-direction:column;
-    gap:5px;
+    gap:6px;
     padding:8px 10px;
     border-radius:12px;
-    background:linear-gradient(135deg, rgba(15,118,110,.12), rgba(37,99,235,.10));
+    background:linear-gradient(135deg, rgba(15,118,110,.13), rgba(37,99,235,.10));
     border:1px solid rgba(15,118,110,.28);
   }
   .ai-widget-top{
@@ -278,7 +278,7 @@
     font-size:10.5px;
     font-weight:800;
     color:#0f766e;
-    background:rgba(255,255,255,.85);
+    background:rgba(255,255,255,.88);
     border:1px solid rgba(15,118,110,.25);
     padding:2px 8px;
     border-radius:999px;
@@ -334,6 +334,46 @@
     background:#94a3b8;
     box-shadow:none;
     pointer-events:none;
+  }
+  .ai-action-bar{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    flex-wrap:wrap;
+  }
+  .ai-act-btn{
+    border:1px solid rgba(15,23,42,.16);
+    border-radius:8px;
+    padding:4px 8px;
+    font:700 10.5px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    background:rgba(255,255,255,.9);
+    color:#0f172a;
+  }
+  .ai-act-btn:active{transform:scale(.97)}
+  .ai-act-btn.ask{
+    background:#e0f2fe;
+    border-color:#7dd3fc;
+    color:#0369a1;
+  }
+  .ai-act-btn.win{
+    background:#dcfce7;
+    border-color:#86efac;
+    color:#166534;
+  }
+  .ai-act-btn.miss{
+    background:#fef2f2;
+    border-color:#fecaca;
+    color:#991b1b;
+  }
+  .ai-fb-note{
+    font-size:10.5px;
+    font-weight:700;
+    color:#0f766e;
+    background:rgba(255,255,255,.78);
+    border-radius:8px;
+    padding:4px 7px;
+    line-height:1.3;
   }
 
   .hud-rank-strip{
@@ -1011,9 +1051,10 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-// ====== แก้ 2 บรรทัดนี้ ======
+// ====== แก้ URL ของคุณ ======
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
 const SECRET = "";
+const GAS_EXEC_URL = ""; // ใส่ลิงก์ Web App (.../exec) ของ Google Apps Script ที่นี่
 // =============================
 const OFFLINE_MS = 15 * 60 * 1000;
 const PAIR_FRESH_MS = 6 * 60 * 1000;
@@ -1047,7 +1088,6 @@ const CANDIDATE_MIN_SCORE = 50;
 const LIVE_MS = 8 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
 
-// ====== ข้อมูลจุดอ้างอิงทางแยกและจุดไฟแดง/แยก/ปั๊มครบถ้วน ======
 const JUNCTION_REFS = {
   naThapJunction: [9.7118, 100.0016],
   naiSuanToMaDueaWan: [9.7235, 100.0005],
@@ -1117,6 +1157,114 @@ let miniHudClockTimer = null;
 let lockedAiRec = null;
 let lockedAiRecTs = 0;
 const AI_LOCK_HOLD_MS = 35 * 1000;
+
+let serverAiData = null;
+let serverAiBusy = false;
+let serverAiFeedback = "";
+
+function callGasAiApi_(paramsObj) {
+  const base = String(GAS_EXEC_URL || "").trim();
+  if (!base) return Promise.resolve(null);
+  const q = new URLSearchParams();
+  for (const k in paramsObj) {
+    if (paramsObj[k] !== undefined && paramsObj[k] !== null && String(paramsObj[k]) !== "") {
+      q.set(k, String(paramsObj[k]));
+    }
+  }
+  const sep = base.indexOf("?") >= 0 ? "&" : "?";
+  return fetch(base + sep + q.toString(), { method: "GET" })
+    .then(r => r.ok ? r.json() : null)
+    .catch(() => null);
+}
+
+window.triggerServerAiAsk = function(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  playButtonSound("alert");
+  const driverId = myId || "guest_gps";
+  if (!String(GAS_EXEC_URL || "").trim()) {
+    const localRec = computeDriverAiRecommendation(Date.now());
+    serverAiData = {
+      ok: true,
+      title: localRec.title,
+      reason: localRec.reason + " (โหมดในเครื่อง)",
+      navUrl: localRec.navUrl,
+      replyText: "ยังไม่ได้ใส่ GAS_EXEC_URL จึงใช้คำแนะนำในเครื่อง"
+    };
+    serverAiFeedback = serverAiData.replyText;
+    renderMiniHudClock(Date.now());
+    return;
+  }
+  serverAiBusy = true;
+  serverAiFeedback = "กำลังถาม AI บนเซิร์ฟเวอร์…";
+  renderMiniHudClock(Date.now());
+
+  callGasAiApi_({
+    action: "ai",
+    id: driverId,
+    msg: "ขอจุดรองานที่เหมาะตอนนี้"
+  }).then(res => {
+    serverAiBusy = false;
+    if (res && res.ok) {
+      const spot = res.spot || {};
+      const distTxt = (typeof spot.distM === "number") ? (" (~" + (spot.distM / 1000).toFixed(1) + " กม.)") : "";
+      const linkUrl = res.mapLink || (spot.lat && spot.lon ? safeMapsDirUrl(spot.lat, spot.lon) : null);
+      serverAiData = {
+        ok: true,
+        modeLabel: "🤖 AI คู่หู",
+        title: (spot.name ? ("ไป " + spot.name + distTxt) : "จุดแนะนำจาก AI"),
+        reason: res.replyText || ("โซน " + (spot.zoneKey || "") + " · คะแนนความแม่น " + (res.kpiSilent || 50)),
+        navUrl: linkUrl || "#"
+      };
+      serverAiFeedback = "อัปเดตจุดจาก AI แล้ว";
+    } else {
+      serverAiFeedback = "AI เซิร์ฟเวอร์ยังไม่ตอบ ใช้จุดในเครื่องแทน";
+    }
+    renderMiniHudClock(Date.now());
+  });
+};
+
+window.triggerServerAiLearn = function(ev, gotJob) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  playButtonSound(gotJob ? "refresh" : "alert");
+  const driverId = myId || "guest_gps";
+  const rec = serverAiData && serverAiData.ok ? serverAiData : computeDriverAiRecommendation(Date.now());
+
+  if (rec && rec.zoneKey) {
+    const brain = loadAiBrain_();
+    const parts = bkkParts(Date.now());
+    const prof = brain[driverId] || { day: parts.day, lastJobs: 0, activeRec: null, hourBias: {}, zoneBias: {} };
+    prof.hourBias[parts.hh] = prof.hourBias[parts.hh] || {};
+    prof.zoneBias[rec.zoneKey] = Number(prof.zoneBias[rec.zoneKey]) || 0;
+    const delta = gotJob ? 8 : -5;
+    prof.hourBias[parts.hh][rec.zoneKey] = Math.max(-22, Math.min(28, (Number(prof.hourBias[parts.hh][rec.zoneKey]) || 0) + delta));
+    prof.zoneBias[rec.zoneKey] = Math.max(-14, Math.min(18, prof.zoneBias[rec.zoneKey] + (gotJob ? 3 : -2)));
+    brain[driverId] = prof;
+    saveAiBrain_(brain);
+  }
+
+  if (!String(GAS_EXEC_URL || "").trim()) {
+    serverAiFeedback = gotJob ? "บันทึกว่าได้งานแล้ว (โหมดในเครื่อง)" : "บันทึกว่าไม่ได้งาน จุดนี้จะถูกลดน้ำหนัก";
+    renderMiniHudClock(Date.now());
+    return;
+  }
+
+  serverAiBusy = true;
+  serverAiFeedback = gotJob ? "กำลังส่งผลว่าได้งานให้ AI…" : "กำลังส่งผลว่าไม่ได้งานให้ AI…";
+  renderMiniHudClock(Date.now());
+
+  callGasAiApi_({
+    action: "ailearn",
+    id: driverId,
+    gotJob: gotJob ? "true" : "false",
+    reason: gotJob ? "ได้งานจากจุดที่แนะนำ" : "ไม่ได้งานจากจุดนี้"
+  }).then(res => {
+    serverAiBusy = false;
+    serverAiFeedback = (res && res.ok && res.replyText)
+      ? res.replyText
+      : (gotJob ? "บันทึกผลได้งานแล้ว" : "บันทึกผลไม่ได้งานแล้ว");
+    renderMiniHudClock(Date.now());
+  });
+};
 
 function loadAiBrain_() {
   try {
@@ -1610,23 +1758,34 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
 }
 
 function buildAiSpotWidgetHtml(nowMs) {
-  const rec = computeDriverAiRecommendation(nowMs);
-  const safeHref = rec.ready ? safeMapsDirUrl(rec.lat, rec.lon) : null;
+  const localRec = computeDriverAiRecommendation(nowMs);
+  const active = (serverAiData && serverAiData.ok) ? serverAiData : localRec;
+  const safeHref = (active.navUrl && active.navUrl !== "#")
+    ? active.navUrl
+    : (localRec.ready ? safeMapsDirUrl(localRec.lat, localRec.lon) : null);
   const btnCls = safeHref ? "ai-go-btn" : "ai-go-btn is-disabled";
   const hrefAttr = safeHref ? escapeHtml(safeHref) : "#";
+  const disabledAttr = serverAiBusy ? " disabled" : "";
+
   return (
     `<div class="ai-widget-card">` +
       `<div class="ai-widget-top">` +
-        `<span class="ai-mode-pill">${escapeHtml(rec.modeLabel)}</span>` +
+        `<span class="ai-mode-pill">${escapeHtml(active.modeLabel || localRec.modeLabel)}</span>` +
         `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
       `</div>` +
       `<div class="ai-target-row">` +
         `<div class="ai-spot-main">` +
-          `<div class="ai-spot-title">${escapeHtml(rec.title)}</div>` +
-          `<div class="ai-spot-reason">${escapeHtml(rec.reason)}</div>` +
+          `<div class="ai-spot-title">${escapeHtml(active.title)}</div>` +
+          `<div class="ai-spot-reason">${escapeHtml(active.reason)}</div>` +
         `</div>` +
         `<a class="${btnCls}" href="${hrefAttr}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); playButtonSound('refresh');">นำทางไป</a>` +
       `</div>` +
+      `<div class="ai-action-bar" onclick="event.stopPropagation();">` +
+        `<button type="button" class="ai-act-btn ask"${disabledAttr} onclick="window.triggerServerAiAsk(event)">ถาม AI</button>` +
+        `<button type="button" class="ai-act-btn win"${disabledAttr} onclick="window.triggerServerAiLearn(event, true)">ได้งาน</button>` +
+        `<button type="button" class="ai-act-btn miss"${disabledAttr} onclick="window.triggerServerAiLearn(event, false)">ไม่ได้งาน</button>` +
+      `</div>` +
+      (serverAiFeedback ? `<div class="ai-fb-note">${escapeHtml(serverAiFeedback)}</div>` : "") +
     `</div>`
   );
 }
@@ -1742,7 +1901,7 @@ function applyUiMinimizedState(animate = false) {
 function fitMapAwayFromInfo(animate = false) {
   if (isUiMinimized) {
     map.fitBounds(ISLAND_BOUNDS, {
-      paddingTopLeft: [16, 175],
+      paddingTopLeft: [16, 215],
       paddingBottomRight: [16, 48],
       animate: animate
     });
@@ -1764,7 +1923,6 @@ const zonePolyLayer = L.layerGroup().addTo(map);
 const alertMarkerLayer = L.layerGroup().addTo(map);
 const layer = L.layerGroup().addTo(map);
 
-// ====== จุดพิกัดอ้างอิงสำหรับช่วยกำหนดโซน (ย้ายมาจาก TRAFFIC_LIGHTS) ======
 const ZONE_REFERENCE_POINTS = [
   { name: "จุดเพิ่ม_มะเดื่อหวาน_1", zoneKey: "z2", lat: 9.7419, lon: 99.9886, radiusM: 120 },
   { name: "จุดเพิ่ม_มะเดื่อหวาน_2", zoneKey: "z2", lat: 9.7432, lon: 99.9942, radiusM: 120 },
@@ -1780,7 +1938,6 @@ const ZONE_REFERENCE_POINTS = [
   { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_2", zoneKey: "z3", lat: 9.7492, lon: 99.9785, radiusM: 120 }
 ];
 
-// ====== พิกัดโซนที่แก้ไขรอยต่อและขอบเขตให้ถูกต้อง ======
 const RAW_ZONES = [
   {
     k: "z3",
@@ -2457,6 +2614,8 @@ function clearAllSiteData() {
   candidateHistory = {};
   lockedAiRec = null;
   lockedAiRecTs = 0;
+  serverAiData = null;
+  serverAiFeedback = "";
   resetSoloStreak();
   try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
   try { localStorage.clear(); } catch (e) {}
@@ -4355,4 +4514,3 @@ startWatch();
 </script>
 </body>
 </html>
-
