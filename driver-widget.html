@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · Multi-Layer Spectrum</title>
+  <title>SUPREME WIDGET · 3D Depth & Button Text Spectrum</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@300;400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -44,11 +44,19 @@
       --picker-bg: var(--surface-2);
       --picker-border: var(--line);
 
+      /* 3D depth defaults */
+      --text-3d: none;
+      --btn-text-3d: none;
+      --card-3d-shadow: 0 12px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --slot-3d-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      --chart-3d-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+      --btn-3d-shadow: 0 3px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
       --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-num: 'Chakra Petch', system-ui, monospace;
       --card-radius: 20px;
       --card-border: 1.5px solid var(--line);
-      --card-shadow: 0 12px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --card-shadow: var(--card-3d-shadow);
     }
 
     body[data-theme="onyx"] {
@@ -194,7 +202,7 @@
     }
     body[data-frame="glow"] .supreme-card {
       border-color: var(--accent);
-      box-shadow: 0 0 18px var(--accent-soft), 0 12px 24px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 0 18px var(--accent-soft), var(--card-3d-shadow);
     }
     body[data-frame="soft"] .supreme-card {
       border-radius: 26px;
@@ -222,6 +230,7 @@
       letter-spacing: normal;
       line-height: normal;
       color: var(--raw-text);
+      text-shadow: var(--text-3d);
       background:
         radial-gradient(ellipse at 50% -15%, var(--accent-soft), transparent 62%),
         radial-gradient(circle at 90% 85%, rgba(125, 211, 252, 0.06), transparent 50%),
@@ -313,6 +322,8 @@
       background: var(--btn-bg);
       border: 1px solid var(--btn-border);
       color: var(--btn-text);
+      text-shadow: var(--btn-text-3d);
+      box-shadow: var(--btn-3d-shadow);
       border-radius: 10px;
       padding: 4px 9px;
       font-family: inherit;
@@ -320,6 +331,7 @@
       font-weight: 400;
       cursor: pointer;
     }
+    .btn-ghost:active { transform: translateY(1px); }
 
     .hero {
       padding: 9px 12px;
@@ -346,6 +358,7 @@
       background: var(--accent-soft);
       color: var(--accent);
       border: 1px solid var(--accent);
+      box-shadow: var(--btn-3d-shadow);
     }
 
     .tag-zone {
@@ -355,6 +368,7 @@
       font-weight: 400;
       background: var(--slot-bg);
       border: 1px solid var(--slot-border);
+      box-shadow: var(--slot-3d-shadow);
       color: var(--raw-text);
     }
 
@@ -403,6 +417,7 @@
       background: var(--accent-soft);
       color: var(--accent);
       border: 1px solid var(--line);
+      box-shadow: var(--btn-3d-shadow);
     }
 
     .sug-tap-hint {
@@ -438,6 +453,7 @@
     .btn-nav {
       background: linear-gradient(135deg, var(--nav-btn-a), var(--nav-btn-b));
       color: var(--btn-text);
+      text-shadow: var(--btn-text-3d);
       border: 1px solid var(--btn-border);
       border-radius: 12px;
       padding: 8px 12px;
@@ -446,7 +462,7 @@
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+      box-shadow: var(--btn-3d-shadow);
       flex-shrink: 0;
     }
     .btn-nav:active { transform: scale(0.96); }
@@ -464,6 +480,7 @@
       text-align: center;
       background: var(--slot-bg);
       border: 1px solid var(--slot-border);
+      box-shadow: var(--slot-3d-shadow);
     }
     .rank-cell.top1 {
       border-color: var(--accent);
@@ -511,6 +528,7 @@
       border-radius: 14px;
       background: var(--slot-bg);
       border: 1px solid var(--slot-border);
+      box-shadow: var(--slot-3d-shadow);
     }
 
     .analog-clock {
@@ -520,6 +538,7 @@
       border-radius: 50%;
       background: var(--surface);
       border: 2px solid var(--accent);
+      box-shadow: var(--btn-3d-shadow);
       flex-shrink: 0;
     }
     .analog-clock::after {
@@ -613,6 +632,7 @@
       color: var(--raw-text);
       background: var(--slot-bg);
       border: 1px solid var(--slot-border);
+      box-shadow: var(--slot-3d-shadow);
       border-radius: 11px;
       padding: 4px 8px;
     }
@@ -630,6 +650,7 @@
       border-radius: 14px;
       background: var(--chart-bg);
       border: 1px solid var(--chart-border);
+      box-shadow: var(--chart-3d-shadow);
       overflow: hidden;
       padding: 6px 5px 4px;
     }
@@ -668,6 +689,7 @@
       font-weight: 400;
       background: var(--slot-bg);
       border: 1px solid var(--slot-border);
+      box-shadow: var(--slot-3d-shadow);
       color: var(--raw-text);
     }
 
@@ -725,6 +747,7 @@
       flex: 1;
       background: var(--slot-bg);
       border: 1px solid var(--slot-border);
+      box-shadow: var(--slot-3d-shadow);
       color: var(--raw-num);
       border-radius: 10px;
       padding: 6px 9px;
@@ -735,6 +758,7 @@
     .spectrum-box {
       background: var(--picker-bg);
       border: 1px solid var(--picker-border);
+      box-shadow: var(--slot-3d-shadow);
       border-radius: 12px;
       padding: 8px 9px;
       display: flex;
@@ -818,7 +842,9 @@
       gap: 6px;
       background: var(--picker-bg);
       border: 1px solid var(--picker-border);
-      color: var(--raw-text);
+      box-shadow: var(--btn-3d-shadow);
+      color: var(--btn-text);
+      text-shadow: var(--btn-text-3d);
       border-radius: 11px;
       padding: 6px 8px;
       font-family: inherit;
@@ -851,7 +877,9 @@
       border-radius: 12px;
       background: var(--picker-bg);
       border: 1px solid var(--picker-border);
-      color: var(--raw-text);
+      box-shadow: var(--btn-3d-shadow);
+      color: var(--btn-text);
+      text-shadow: var(--btn-text-3d);
       font-family: inherit;
       font-size: 11px;
       font-weight: 400;
@@ -1051,10 +1079,11 @@
         </div>
         <div class="grid-2" style="margin-bottom:2px;">
           <button class="target-btn active" data-target="text" type="button">✍️ ตัวอักษร</button>
-          <button class="target-btn" data-target="btn" type="button">🔘 ปุ่มต่างๆ</button>
+          <button class="target-btn" data-target="btn" type="button">🔘 พื้น/ขอบปุ่ม</button>
+          <button class="target-btn" data-target="btnText" type="button">🔤 สีข้อความในปุ่ม</button>
           <button class="target-btn" data-target="slot" type="button">📦 ช่องหลังรับข้อมูล</button>
           <button class="target-btn" data-target="chart" type="button">📈 พื้นหลังกราฟ</button>
-          <button class="target-btn" data-target="picker" type="button" style="grid-column:span 2;">🎛️ ช่องพื้นหลังตัวเลือกต่างๆ</button>
+          <button class="target-btn" data-target="picker" type="button">🎛️ พื้นหลังตัวเลือก</button>
         </div>
 
         <div class="spectrum-box">
@@ -1071,6 +1100,22 @@
             <button class="choice-btn" data-preset="198" type="button"><span class="swatch" style="background:#56a8d6;"></span>ฟ้า</button>
             <button class="choice-btn" data-preset="275" type="button"><span class="swatch" style="background:#9d7fd4;"></span>ม่วง</button>
           </div>
+        </div>
+
+        <div class="sec-lbl">✨ มิติตัวอักษร (3D Text Depth)</div>
+        <div class="grid-2">
+          <button class="choice-btn active" data-text3d="flat" type="button">แบนเรียบปกติ</button>
+          <button class="choice-btn" data-text3d="float" type="button">ลอยเด่นมีเงา (Float)</button>
+          <button class="choice-btn" data-text3d="emboss" type="button">นูนคม 3 มิติ (Emboss)</button>
+          <button class="choice-btn" data-text3d="inset" type="button">จมลงในผิว (Inset)</button>
+        </div>
+
+        <div class="sec-lbl">🧱 มิติช่องต่าง & กรอบทั้งหมด (3D Box Depth)</div>
+        <div class="grid-2">
+          <button class="choice-btn active" data-box3d="flat" type="button">เรียบมาตรฐาน</button>
+          <button class="choice-btn" data-box3d="raised" type="button">นูนลอยขึ้น (Raised)</button>
+          <button class="choice-btn" data-box3d="sunken" type="button">จมลึกลงไป (Sunken)</button>
+          <button class="choice-btn" data-box3d="elevated" type="button">มิติซ้อนลึก (Elevated)</button>
         </div>
 
         <div class="sec-lbl">🧊 รูปแบบขอบการ์ด</div>
@@ -1199,10 +1244,13 @@
       hues: {
         text: clampHue(readStore("W_HUE_TEXT", String(legacyHue))),
         btn: clampHue(readStore("W_HUE_BTN", "-1")),
+        btnText: clampHue(readStore("W_HUE_BTN_TEXT", "-1")),
         slot: clampHue(readStore("W_HUE_SLOT", "-1")),
         chart: clampHue(readStore("W_HUE_CHART", "-1")),
         picker: clampHue(readStore("W_HUE_PICKER", "-1"))
       },
+      text3d: readStore("W_TEXT_3D", "flat"),
+      box3d: readStore("W_BOX_3D", "flat"),
       art: readStore("W_ART", "waves"),
       frame: readStore("W_FRAME", "round"),
       font: readStore("W_FONT", "system"),
@@ -1220,11 +1268,92 @@
 
     const $ = id => document.getElementById(id);
 
+    function apply3DStyles(isLight) {
+      const bodyEl = document.body;
+
+      /* Text 3D depth */
+      if (state.text3d === "float") {
+        bodyEl.style.setProperty("--text-3d", isLight
+          ? "0 2px 4px rgba(15, 23, 42, 0.22)"
+          : "0 2px 6px rgba(0, 0, 0, 0.72)");
+      } else if (state.text3d === "emboss") {
+        bodyEl.style.setProperty("--text-3d", isLight
+          ? "0 1px 0 rgba(255, 255, 255, 0.90), 0 -1px 1px rgba(15, 23, 42, 0.16)"
+          : "0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 3px rgba(0, 0, 0, 0.85)");
+      } else if (state.text3d === "inset") {
+        bodyEl.style.setProperty("--text-3d", isLight
+          ? "0 -1px 0 rgba(255, 255, 255, 0.85), 0 1px 1px rgba(15, 23, 42, 0.24)"
+          : "0 -1px 0 rgba(0, 0, 0, 0.90), 0 1px 1px rgba(255, 255, 255, 0.12)");
+      } else {
+        bodyEl.style.setProperty("--text-3d", "none");
+      }
+
+      /* Button text 3D depth */
+      bodyEl.style.setProperty("--btn-text-3d", state.text3d === "flat"
+        ? "none"
+        : (isLight ? "0 1px 0 rgba(255,255,255,0.65)" : "0 1px 2px rgba(0,0,0,0.65)"));
+
+      /* Box / slot / chart / button 3D depth across all containers */
+      if (state.box3d === "raised") {
+        bodyEl.style.setProperty("--card-3d-shadow", isLight
+          ? "0 10px 22px rgba(15, 23, 42, 0.16), 0 3px 0 rgba(148, 163, 184, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.95)"
+          : "0 14px 28px rgba(0, 0, 0, 0.56), 0 3px 0 rgba(0, 0, 0, 0.65), inset 0 1.5px 0 rgba(255, 255, 255, 0.16)");
+        bodyEl.style.setProperty("--slot-3d-shadow", isLight
+          ? "0 3px 6px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85)"
+          : "0 4px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12)");
+        bodyEl.style.setProperty("--chart-3d-shadow", isLight
+          ? "0 4px 10px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9)"
+          : "0 5px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12)");
+        bodyEl.style.setProperty("--btn-3d-shadow", isLight
+          ? "0 3px 0 rgba(100, 116, 139, 0.35), 0 5px 10px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85)"
+          : "0 3px 0 rgba(0, 0, 0, 0.65), 0 6px 12px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18)");
+      } else if (state.box3d === "sunken") {
+        bodyEl.style.setProperty("--card-3d-shadow", isLight
+          ? "inset 0 2px 6px rgba(15, 23, 42, 0.14), 0 1px 0 rgba(255, 255, 255, 0.8)"
+          : "inset 0 3px 10px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.08)");
+        bodyEl.style.setProperty("--slot-3d-shadow", isLight
+          ? "inset 0 2px 5px rgba(15, 23, 42, 0.18), 0 1px 0 rgba(255, 255, 255, 0.85)"
+          : "inset 0 2px 7px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.07)");
+        bodyEl.style.setProperty("--chart-3d-shadow", isLight
+          ? "inset 0 3px 7px rgba(15, 23, 42, 0.20), 0 1px 0 rgba(255, 255, 255, 0.85)"
+          : "inset 0 3px 9px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.07)");
+        bodyEl.style.setProperty("--btn-3d-shadow", isLight
+          ? "inset 0 2px 4px rgba(15, 23, 42, 0.18)"
+          : "inset 0 2px 5px rgba(0, 0, 0, 0.65)");
+      } else if (state.box3d === "elevated") {
+        bodyEl.style.setProperty("--card-3d-shadow", isLight
+          ? "0 16px 32px rgba(15, 23, 42, 0.18), 0 4px 0 rgba(100, 116, 139, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.95)"
+          : "0 18px 36px rgba(0, 0, 0, 0.65), 0 4px 0 rgba(0, 0, 0, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.18)");
+        bodyEl.style.setProperty("--slot-3d-shadow", isLight
+          ? "0 5px 12px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9)"
+          : "0 6px 14px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14)");
+        bodyEl.style.setProperty("--chart-3d-shadow", isLight
+          ? "0 6px 14px rgba(15, 23, 42, 0.14), inset 0 2px 4px rgba(15, 23, 42, 0.08)"
+          : "0 7px 16px rgba(0, 0, 0, 0.58), inset 0 2px 6px rgba(0, 0, 0, 0.45)");
+        bodyEl.style.setProperty("--btn-3d-shadow", isLight
+          ? "0 4px 0 rgba(100, 116, 139, 0.35), 0 8px 16px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9)"
+          : "0 4px 0 rgba(0, 0, 0, 0.72), 0 8px 18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2)");
+      } else {
+        bodyEl.style.setProperty("--card-3d-shadow", isLight
+          ? "0 8px 20px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.85)"
+          : "0 12px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08)");
+        bodyEl.style.setProperty("--slot-3d-shadow", isLight
+          ? "inset 0 1px 2px rgba(15, 23, 42, 0.08)"
+          : "inset 0 1px 2px rgba(0, 0, 0, 0.35)");
+        bodyEl.style.setProperty("--chart-3d-shadow", isLight
+          ? "inset 0 2px 4px rgba(15, 23, 42, 0.10)"
+          : "inset 0 2px 5px rgba(0, 0, 0, 0.45)");
+        bodyEl.style.setProperty("--btn-3d-shadow", isLight
+          ? "0 2px 6px rgba(15, 23, 42, 0.08)"
+          : "0 3px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12)");
+      }
+    }
+
     function applyMultiLayerSpectrum() {
       const isLight = LIGHT_THEMES.has(state.theme);
       const bodyEl = document.body;
 
-      /* 1. Text colors (subdued raw-data tone relative to theme) */
+      /* 1. Text colors */
       const hText = state.hues.text;
       if (hText < 0) {
         if (isLight) {
@@ -1249,26 +1378,36 @@
         }
       }
 
-      /* 2. Buttons background / border / text */
+      /* 2. Buttons background / border */
       const hBtn = state.hues.btn;
       if (hBtn < 0) {
         bodyEl.style.removeProperty("--btn-bg");
         bodyEl.style.removeProperty("--btn-border");
-        bodyEl.style.removeProperty("--btn-text");
       } else {
         const h = ((hBtn % 360) + 360) % 360;
         if (isLight) {
           bodyEl.style.setProperty("--btn-bg", `hsla(${h}, 48%, 88%, 0.94)`);
           bodyEl.style.setProperty("--btn-border", `hsla(${h}, 52%, 45%, 0.45)`);
-          bodyEl.style.setProperty("--btn-text", `hsl(${h}, 55%, 22%)`);
         } else {
           bodyEl.style.setProperty("--btn-bg", `hsla(${h}, 44%, 22%, 0.90)`);
           bodyEl.style.setProperty("--btn-border", `hsla(${h}, 58%, 55%, 0.42)`);
-          bodyEl.style.setProperty("--btn-text", `hsl(${h}, 65%, 82%)`);
         }
       }
 
-      /* 3. Data slot background / border */
+      /* 3. Button text color */
+      const hBtnText = state.hues.btnText;
+      if (hBtnText < 0) {
+        bodyEl.style.removeProperty("--btn-text");
+      } else {
+        const h = ((hBtnText % 360) + 360) % 360;
+        if (isLight) {
+          bodyEl.style.setProperty("--btn-text", `hsl(${h}, 58%, 22%)`);
+        } else {
+          bodyEl.style.setProperty("--btn-text", `hsl(${h}, 68%, 78%)`);
+        }
+      }
+
+      /* 4. Data slot background / border */
       const hSlot = state.hues.slot;
       if (hSlot < 0) {
         bodyEl.style.removeProperty("--slot-bg");
@@ -1284,7 +1423,7 @@
         }
       }
 
-      /* 4. Chart background / border */
+      /* 5. Chart background / border */
       const hChart = state.hues.chart;
       if (hChart < 0) {
         bodyEl.style.removeProperty("--chart-bg");
@@ -1300,7 +1439,7 @@
         }
       }
 
-      /* 5. Picker / option containers background / border */
+      /* 6. Picker / option containers background / border */
       const hPicker = state.hues.picker;
       if (hPicker < 0) {
         bodyEl.style.removeProperty("--picker-bg");
@@ -1315,6 +1454,8 @@
           bodyEl.style.setProperty("--picker-border", `hsla(${h}, 48%, 52%, 0.32)`);
         }
       }
+
+      apply3DStyles(isLight);
 
       /* Sync slider & chip to currently selected target */
       const curHue = state.hues[state.spectrumTarget] ?? -1;
@@ -1499,6 +1640,8 @@
       document.querySelectorAll("[data-target]").forEach(b => b.classList.toggle("active", b.dataset.target === state.spectrumTarget));
       const curHue = state.hues[state.spectrumTarget] ?? -1;
       document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("active", Number(b.dataset.preset) === curHue));
+      document.querySelectorAll("[data-text3d]").forEach(b => b.classList.toggle("active", b.dataset.text3d === state.text3d));
+      document.querySelectorAll("[data-box3d]").forEach(b => b.classList.toggle("active", b.dataset.box3d === state.box3d));
       document.querySelectorAll("[data-art]").forEach(b => b.classList.toggle("active", b.dataset.art === state.art));
       document.querySelectorAll("[data-frame]").forEach(b => b.classList.toggle("active", b.dataset.frame === state.frame));
       document.querySelectorAll("[data-font]").forEach(b => b.classList.toggle("active", b.dataset.font === state.font));
@@ -1527,9 +1670,12 @@
         writeStore("W_SPEC_TARGET", state.spectrumTarget);
         writeStore("W_HUE_TEXT", String(state.hues.text));
         writeStore("W_HUE_BTN", String(state.hues.btn));
+        writeStore("W_HUE_BTN_TEXT", String(state.hues.btnText));
         writeStore("W_HUE_SLOT", String(state.hues.slot));
         writeStore("W_HUE_CHART", String(state.hues.chart));
         writeStore("W_HUE_PICKER", String(state.hues.picker));
+        writeStore("W_TEXT_3D", state.text3d);
+        writeStore("W_BOX_3D", state.box3d);
         writeStore("W_ART", state.art);
         writeStore("W_FRAME", state.frame);
         writeStore("W_FONT", state.font);
@@ -2038,6 +2184,22 @@
     document.querySelectorAll("[data-preset]").forEach(btn => {
       btn.addEventListener("click", () => {
         state.hues[state.spectrumTarget] = clampHue(btn.dataset.preset);
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-text3d]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.text3d = btn.dataset.text3d;
+        applyAllState(true);
+        playClick("toggle");
+      });
+    });
+
+    document.querySelectorAll("[data-box3d]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.box3d = btn.dataset.box3d;
         applyAllState(true);
         playClick("toggle");
       });
