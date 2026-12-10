@@ -1184,6 +1184,32 @@ function stripMapsUrlFromText_(txt) {
     .trim();
 }
 
+function fetchRoadRouteInfo_(fromLat, fromLon, toLat, toLon) {
+  const url =
+    "https://router.project-osrm.org/route/v1/driving/" +
+    fromLon.toFixed(6) + "," + fromLat.toFixed(6) + ";" +
+    toLon.toFixed(6) + "," + toLat.toFixed(6) +
+    "?overview=false";
+  return fetch(url)
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => {
+      if (j && j.routes && j.routes[0] && typeof j.routes[0].distance === "number") {
+        return {
+          distM: Math.round(j.routes[0].distance),
+          durSec: Math.round(j.routes[0].duration || 0)
+        };
+      }
+      return null;
+    })
+    .catch(() => null);
+}
+
+function formatRoadDistText_(meters) {
+  if (!Number.isFinite(meters) || meters <= 0) return "";
+  if (meters < 1000) return "(~" + Math.round(meters) + " ม.)";
+  return "(~" + (meters / 1000).toFixed(1) + " กม.)";
+}
+
 const ISLAND_BOUNDS = [[9.665, 99.955], [9.805, 100.075]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false});
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -1223,6 +1249,14 @@ window.triggerServerAiAsk = function(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
   playButtonSound("alert");
   const driverId = myId || "guest_gps";
+  const meObj = (myId && store[myId]) ? store[myId] : null;
+  const curLat = (myPos && typeof myPos.lat === "number")
+    ? myPos.lat
+    : (meObj && typeof meObj.lat === "number" ? meObj.lat : null);
+  const curLon = (myPos && typeof myPos.lon === "number")
+    ? myPos.lon
+    : (meObj && typeof meObj.lon === "number" ? meObj.lon : null);
+
   if (!String(GAS_EXEC_URL || "").trim()) {
     const localRec = computeDriverAiRecommendation(Date.now());
     serverAiData = {
@@ -1237,24 +1271,41 @@ window.triggerServerAiAsk = function(ev) {
     return;
   }
   serverAiBusy = true;
-  serverAiFeedback = "กำลังถาม AI บนเซิร์ฟเวอร์…";
+  serverAiFeedback = "กำลังถาม AI และคำนวณระยะถนนจริง…";
   renderMiniHudClock(Date.now());
 
   callGasAiApi_({
     action: "ai",
     id: driverId,
+    lat: curLat !== null ? curLat.toFixed(6) : "",
+    lon: curLon !== null ? curLon.toFixed(6) : "",
     msg: "ขอจุดรองานที่เหมาะตอนนี้"
-  }).then(res => {
+  }).then(async res => {
     serverAiBusy = false;
     if (res && res.ok) {
       const spot = res.spot || {};
       const rawReply = String(res.replyText || "");
-      const cleanReason = stripMapsUrlFromText_(rawReply);
-      const distTxt = (typeof spot.distM === "number") ? (" (~" + (spot.distM / 1000).toFixed(1) + " กม.)") : "";
+      let cleanReason = stripMapsUrlFromText_(rawReply);
 
-      const spotDirUrl = (spot.lat !== undefined && spot.lon !== undefined)
-        ? safeMapsDirUrl(spot.lat, spot.lon)
-        : null;
+      const spotLat = Number(spot.lat);
+      const spotLon = Number(spot.lon);
+      const hasCoords = Number.isFinite(spotLat) && Number.isFinite(spotLon);
+
+      let finalDistM = typeof spot.distM === "number" ? spot.distM : null;
+      let durMinText = "";
+
+      if (hasCoords && curLat !== null && curLon !== null) {
+        const road = await fetchRoadRouteInfo_(curLat, curLon, spotLat, spotLon);
+        if (road && road.distM > 0) {
+          finalDistM = road.distM;
+          const mins = Math.max(1, Math.round(road.durSec / 60));
+          durMinText = " · ขับรถ ~" + mins + " นาที";
+          cleanReason = cleanReason.replace(/\(\s*~?\s*[\d.]+\s*(?:ม\.|กม\.)\s*\)/g, formatRoadDistText_(finalDistM));
+        }
+      }
+
+      const distTxt = finalDistM !== null ? (" " + formatRoadDistText_(finalDistM)) : "";
+      const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
       const parsedFromLink = parseLatLonFromAnyUrl_(res.mapLink || "") || parseLatLonFromAnyUrl_(rawReply);
       const parsedDirUrl = parsedFromLink ? safeMapsDirUrl(parsedFromLink.lat, parsedFromLink.lon) : null;
       const fallbackUrl = extractMapsUrlFromText_(rawReply) || res.mapLink || null;
@@ -1264,10 +1315,10 @@ window.triggerServerAiAsk = function(ev) {
         ok: true,
         modeLabel: "🤖 AI คู่หู",
         title: (spot.name ? ("ไป " + spot.name + distTxt) : "จุดแนะนำจาก AI"),
-        reason: cleanReason || ("โซน " + (spot.zoneKey || "") + " · คะแนนความแม่น " + (res.kpiSilent || 50)),
+        reason: (cleanReason || ("โซน " + (spot.zoneKey || "") + " · คะแนนความแม่น " + (res.kpiSilent || 50))) + durMinText,
         navUrl: linkUrl
       };
-      serverAiFeedback = "อัปเดตจุดและปุ่มนำทางแล้ว";
+      serverAiFeedback = "อัปเดตจุดและระยะถนนจริงแล้ว";
     } else {
       serverAiFeedback = "AI เซิร์ฟเวอร์ยังไม่ตอบ ใช้จุดในเครื่องแทน";
     }
