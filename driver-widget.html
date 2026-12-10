@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SUPREME WIDGET · Normal Font & Letter Spacing</title>
+  <title>SUPREME WIDGET · Shift-Synced Data</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@300;400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -1443,6 +1443,36 @@
       return h > 0 ? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`;
     }
 
+    /* Shift cutoff at 05:00 Asia/Bangkok (UTC+7) */
+    function getCurrentShiftStartMs(nowMs) {
+      const BKK_OFFSET = 7 * 60 * 60 * 1000;
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      const SHIFT_HOUR_MS = 5 * 60 * 60 * 1000;
+      const bkkShifted = nowMs + BKK_OFFSET;
+      const dayStartBkk = Math.floor(bkkShifted / DAY_MS) * DAY_MS;
+      let cutoffBkk = dayStartBkk + SHIFT_HOUR_MS;
+      if (bkkShifted < cutoffBkk) {
+        cutoffBkk -= DAY_MS;
+      }
+      return cutoffBkk - BKK_OFFSET;
+    }
+
+    function isHourInCurrentShift(hourStr, nowMs) {
+      const h = Number(hourStr);
+      if (!Number.isFinite(h) || h < 0 || h > 23) return false;
+      const bkkHour = Number(
+        new Date(nowMs).toLocaleTimeString("en-GB", {
+          timeZone: "Asia/Bangkok",
+          hour: "2-digit",
+          hour12: false
+        })
+      ) || 0;
+      if (bkkHour >= 5) {
+        return h >= 5 && h <= bkkHour;
+      }
+      return h >= 5 || h <= bkkHour;
+    }
+
     function updateClocks(nowMs) {
       const d = new Date(nowMs);
       const bkkStr = d.toLocaleTimeString("th-TH", {
@@ -1475,14 +1505,19 @@
       const hourTotals = {};
       let grandTotalJobs = 0;
       let latestHit = null;
+      const shiftStartMs = getCurrentShiftStartMs(nowMs);
 
       for (const id in allObj) {
         const drv = allObj[id];
         if (!drv || typeof drv !== "object") continue;
 
-        let drvHourlySum = 0;
+        const drvTs = Number(drv.ts || 0);
+        const isFreshInShift = drvTs >= shiftStartMs && (nowMs - drvTs) < 10 * 60 * 1000;
+
+        let drvShiftJobs = 0;
         if (drv.hz && typeof drv.hz === "object") {
           for (const hk in drv.hz) {
+            if (!isHourInCurrentShift(hk, nowMs)) continue;
             const zMap = drv.hz[hk];
             if (!zMap || typeof zMap !== "object") continue;
             let hSum = 0;
@@ -1496,59 +1531,60 @@
             if (hSum > 0) {
               const normH = String(hk).padStart(2, "0");
               hourTotals[normH] = (hourTotals[normH] || 0) + hSum;
-              drvHourlySum += hSum;
+              drvShiftJobs += hSum;
             }
           }
         }
 
-        if (drvHourlySum > 0) {
-          grandTotalJobs += drvHourlySum;
-        } else if (drv.jz && typeof drv.jz === "object") {
-          let jzSum = 0;
-          for (const zk in drv.jz) {
-            const c = Number(drv.jz[zk] || 0);
-            if (c > 0 && zoneJobs[zk] !== undefined) {
-              zoneJobs[zk] += c;
-              jzSum += c;
+        if (drvShiftJobs === 0 && isFreshInShift) {
+          if (drv.jz && typeof drv.jz === "object") {
+            for (const zk in drv.jz) {
+              const c = Number(drv.jz[zk] || 0);
+              if (c > 0 && zoneJobs[zk] !== undefined) {
+                zoneJobs[zk] += c;
+                drvShiftJobs += c;
+              }
             }
+          } else if (typeof drv.jobs === "number" && drv.jobs > 0) {
+            drvShiftJobs = Number(drv.jobs);
           }
-          grandTotalJobs += jzSum;
-        } else if (typeof drv.jobs === "number" && drv.jobs > 0) {
-          grandTotalJobs += Number(drv.jobs);
         }
 
-        const isOnline = (nowMs - Number(drv.ts || 0)) < 10 * 60 * 1000;
-        if (isOnline && drv.status !== "busy" && drv.activeZoneKey && zoneFree[drv.activeZoneKey] !== undefined) {
+        grandTotalJobs += drvShiftJobs;
+
+        if (isFreshInShift && drv.status !== "busy" && drv.activeZoneKey && zoneFree[drv.activeZoneKey] !== undefined) {
           zoneFree[drv.activeZoneKey]++;
         }
 
-        if (typeof drv.lastJobTs === "number" && drv.lastJobTs > 0 && drv.lastJobTs <= nowMs + 60000) {
+        const hitTs = Number(drv.lastJobTs || 0);
+        if (hitTs >= shiftStartMs && hitTs <= nowMs + 60000) {
           let hitZ = drv.activeZoneKey || null;
           if (drv.zoneLatestSeq && typeof drv.zoneLatestSeq === "object") {
             let bestTs = -1;
             for (const sk in drv.zoneLatestSeq) {
               const sq = drv.zoneLatestSeq[sk];
-              if (sq && Number(sq.atTs || 0) >= bestTs) {
-                bestTs = Number(sq.atTs || 0);
+              const sqTs = Number((sq && sq.atTs) || 0);
+              if (sq && sqTs >= shiftStartMs && sqTs >= bestTs) {
+                bestTs = sqTs;
                 hitZ = sq.toZone || sk;
               }
             }
           }
-          if (hitZ && (!latestHit || drv.lastJobTs > latestHit.ts)) {
-            latestHit = { zoneKey: hitZ, ts: drv.lastJobTs };
+          if (hitZ && (!latestHit || hitTs > latestHit.ts)) {
+            latestHit = { zoneKey: hitZ, ts: hitTs };
           }
         }
       }
 
       const ranked = Object.keys(ZONES)
         .map(k => ({ k, name: ZONES[k].name, jobs: zoneJobs[k], free: zoneFree[k], lat: ZONES[k].lat, lon: ZONES[k].lon }))
-        .sort((a, b) => b.jobs - a.jobs);
+        .sort((a, b) => b.jobs - a.jobs || b.free - a.free);
 
       const sortedHours = Object.keys(hourTotals)
         .map(h => ({ label: `${h}.00`, count: hourTotals[h] }))
         .sort((a, b) => b.count - a.count);
 
-      return { ranked, latestHit, sortedHours, grandTotalJobs, hourTotals };
+      return { ranked, latestHit, sortedHours, grandTotalJobs, hourTotals, shiftStartMs };
     }
 
     let lastRatioData = { sortedHours: [], totalJobs: 0, hourTotals: {} };
@@ -1707,7 +1743,7 @@
         $("devInput").value = devId;
       }
 
-      const { ranked, latestHit, sortedHours, grandTotalJobs, hourTotals } = computeStats(driversMap, now);
+      const { ranked, latestHit, sortedHours, grandTotalJobs, hourTotals, shiftStartMs } = computeStats(driversMap, now);
 
       const r1 = ranked[0] || { name: "-", jobs: 0 };
       const r2 = ranked[1] || { name: "-", jobs: 0 };
@@ -1724,10 +1760,25 @@
       $("rLowZone").textContent = rLow.name;
 
       const hero = $("hero");
+      const meFresh = !!(me && Number(me.ts || 0) >= shiftStartMs && (now - Number(me.ts || 0)) < 10 * 60 * 1000);
       const busy = !!(me && me.status === "busy");
       hero.classList.toggle("is-busy", busy);
 
       let freeMins = 0;
+      let myShiftJobs = 0;
+      if (me && me.hz && typeof me.hz === "object") {
+        for (const hk in me.hz) {
+          if (!isHourInCurrentShift(hk, now)) continue;
+          const zMap = me.hz[hk];
+          if (zMap && typeof zMap === "object") {
+            for (const zk in zMap) myShiftJobs += Number(zMap[zk] || 0);
+          }
+        }
+      }
+      if (myShiftJobs === 0 && meFresh && typeof (me && me.jobs) === "number") {
+        myShiftJobs = Number(me.jobs || 0);
+      }
+
       if (!me) {
         $("statusTxt").textContent = "รอข้อมูล";
         $("curZonePill").textContent = "รอพิกัด";
@@ -1735,22 +1786,25 @@
         $("sinceVal").textContent = "00:00";
         $("myJobs").textContent = "0";
       } else {
-        $("statusTxt").textContent = busy ? "รับงานอยู่" : "ว่าง";
+        $("statusTxt").textContent = busy ? "รับงานอยู่" : (meFresh ? "ว่าง" : "ออฟไลน์/รออัปเดต");
         const zInfo = ZONES[me.activeZoneKey];
         $("curZonePill").textContent = zInfo ? zInfo.name : "นอกโซน";
-        const since = Number(me.statusSinceTs || me.ts || now);
-        const elapsed = Math.max(0, now - since);
+
+        const rawSince = Number(me.statusSinceTs || me.ts || now);
+        const clampedSince = Math.max(rawSince, shiftStartMs);
+        const elapsed = Math.min(Math.max(0, now - clampedSince), 4 * 60 * 60 * 1000);
+
         $("sinceLbl").textContent = busy ? "รับงานมาแล้ว" : "ว่างมาแล้ว";
         $("sinceVal").textContent = fmtMMSS(elapsed);
-        if (!busy) freeMins = Math.floor(elapsed / 60000);
-        $("myJobs").textContent = String(Number(me.jobs || 0));
+        if (!busy && meFresh) freeMins = Math.floor(elapsed / 60000);
+        $("myJobs").textContent = String(myShiftJobs);
       }
-      $("myJobsMin").textContent = busy ? "กำลังวิ่งส่งงาน" : `ว่าง ${freeMins} นาที`;
+      $("myJobsMin").textContent = busy ? "กำลังวิ่งส่งงาน" : (meFresh ? `ว่าง ${freeMins} นาที` : "อัปเดตล่าสุดเกิน 10 นาที");
 
       const baseLat = (me && typeof me.lat === "number") ? me.lat : 9.7185;
       const baseLon = (me && typeof me.lon === "number") ? me.lon : 99.9845;
       const candidates = ranked.filter(z => z.k !== (me && me.activeZoneKey));
-      const pick = candidates.find(z => z.free <= 2 && z.jobs > 0) || candidates[0] || r1;
+      const pick = candidates.find(z => z.free <= 2 && z.jobs > 0) || candidates.find(z => z.free > 0) || candidates[0] || r1;
 
       if (pick) {
         const dKm = distKm(baseLat, baseLon, pick.lat, pick.lon).toFixed(1);
@@ -1766,7 +1820,7 @@
         $("hitAgo").textContent = `${fmtMMSS(now - latestHit.ts)} ที่แล้ว`;
       } else {
         $("hitZone").textContent = "-";
-        $("hitAgo").textContent = "ยังไม่มีข้อมูล";
+        $("hitAgo").textContent = "ยังไม่มีงานรอบนี้";
       }
 
       applyCopy();
