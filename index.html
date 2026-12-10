@@ -1142,6 +1142,26 @@ function safeMapsDirUrl(lat, lon) {
   }
 }
 
+function extractMapsUrlFromText_(txt) {
+  const m = String(txt || "").match(/https?:\/\/(?:www\.)?(?:google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s)]+/i);
+  if (!m) return null;
+  try {
+    const u = new URL(m[0]);
+    return u.protocol === "https:" ? u.toString() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function stripMapsUrlFromText_(txt) {
+  return String(txt || "")
+    .replace(/ต่อ\s*ลิงก์แผนที่\s*:?\s*https?:\/\/[^\s)]+/gi, "")
+    .replace(/ลิงก์แผนที่\s*:?\s*https?:\/\/[^\s)]+/gi, "")
+    .replace(/https?:\/\/(?:www\.)?(?:google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[^\s)]+/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 const ISLAND_BOUNDS = [[9.665, 99.955], [9.805, 100.075]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false});
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -1185,12 +1205,12 @@ window.triggerServerAiAsk = function(ev) {
     const localRec = computeDriverAiRecommendation(Date.now());
     serverAiData = {
       ok: true,
+      modeLabel: localRec.modeLabel || "🎯 จุดในเครื่อง",
       title: localRec.title,
       reason: localRec.reason + " (โหมดในเครื่อง)",
-      navUrl: localRec.navUrl,
-      replyText: "ยังไม่ได้ใส่ GAS_EXEC_URL จึงใช้คำแนะนำในเครื่อง"
+      navUrl: localRec.navUrl
     };
-    serverAiFeedback = serverAiData.replyText;
+    serverAiFeedback = "ใช้คำแนะนำในเครื่อง";
     renderMiniHudClock(Date.now());
     return;
   }
@@ -1206,16 +1226,21 @@ window.triggerServerAiAsk = function(ev) {
     serverAiBusy = false;
     if (res && res.ok) {
       const spot = res.spot || {};
+      const rawReply = String(res.replyText || "");
+      const extractedUrl = extractMapsUrlFromText_(rawReply);
+      const cleanReason = stripMapsUrlFromText_(rawReply);
       const distTxt = (typeof spot.distM === "number") ? (" (~" + (spot.distM / 1000).toFixed(1) + " กม.)") : "";
-      const linkUrl = res.mapLink || (spot.lat && spot.lon ? safeMapsDirUrl(spot.lat, spot.lon) : null);
+      const spotUrl = (spot.lat && spot.lon) ? safeMapsDirUrl(spot.lat, spot.lon) : null;
+      const linkUrl = extractedUrl || res.mapLink || spotUrl || "#";
+
       serverAiData = {
         ok: true,
         modeLabel: "🤖 AI คู่หู",
         title: (spot.name ? ("ไป " + spot.name + distTxt) : "จุดแนะนำจาก AI"),
-        reason: res.replyText || ("โซน " + (spot.zoneKey || "") + " · คะแนนความแม่น " + (res.kpiSilent || 50)),
-        navUrl: linkUrl || "#"
+        reason: cleanReason || ("โซน " + (spot.zoneKey || "") + " · คะแนนความแม่น " + (res.kpiSilent || 50)),
+        navUrl: linkUrl
       };
-      serverAiFeedback = "อัปเดตจุดจาก AI แล้ว";
+      serverAiFeedback = "อัปเดตจุดและปุ่มนำทางแล้ว";
     } else {
       serverAiFeedback = "AI เซิร์ฟเวอร์ยังไม่ตอบ ใช้จุดในเครื่องแทน";
     }
@@ -1260,7 +1285,7 @@ window.triggerServerAiLearn = function(ev, gotJob) {
   }).then(res => {
     serverAiBusy = false;
     serverAiFeedback = (res && res.ok && res.replyText)
-      ? res.replyText
+      ? stripMapsUrlFromText_(res.replyText)
       : (gotJob ? "บันทึกผลได้งานแล้ว" : "บันทึกผลไม่ได้งานแล้ว");
     renderMiniHudClock(Date.now());
   });
