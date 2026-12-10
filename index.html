@@ -232,7 +232,7 @@
     max-width:440px;
     padding:9px 12px;
     border-radius:18px;
-    background:rgba(255,255,255,.84);
+    background:rgba(255,255,255,.88);
     border:1px solid rgba(15,23,42,.18);
     backdrop-filter:blur(6px);
     -webkit-backdrop-filter:blur(6px);
@@ -248,7 +248,7 @@
   }
   #miniHudClock:active{
     transform:scale(.99);
-    background:rgba(255,255,255,.94);
+    background:rgba(255,255,255,.96);
   }
   .hud-page-stats{
     display:flex;
@@ -262,7 +262,7 @@
     gap:6px;
     padding:8px 10px;
     border-radius:12px;
-    background:linear-gradient(135deg, rgba(15,118,110,.13), rgba(37,99,235,.10));
+    background:linear-gradient(135deg, rgba(15,118,110,.14), rgba(37,99,235,.10));
     border:1px solid rgba(15,118,110,.28);
   }
   .ai-widget-top{
@@ -278,7 +278,7 @@
     font-size:10.5px;
     font-weight:800;
     color:#0f766e;
-    background:rgba(255,255,255,.88);
+    background:rgba(255,255,255,.9);
     border:1px solid rgba(15,118,110,.25);
     padding:2px 8px;
     border-radius:999px;
@@ -288,9 +288,15 @@
     font-weight:700;
     color:#475569;
   }
+  .ai-greeting-line{
+    font-size:11.5px;
+    font-weight:800;
+    color:#0f766e;
+    line-height:1.3;
+  }
   .ai-target-row{
     display:flex;
-    align-items:center;
+    align-items:flex-start;
     justify-content:space-between;
     gap:8px;
   }
@@ -299,16 +305,22 @@
     flex:1;
   }
   .ai-spot-title{
-    font-size:14px;
+    font-size:13.5px;
     font-weight:900;
     color:#0f172a;
-    line-height:1.25;
+    line-height:1.3;
   }
   .ai-spot-reason{
     font-size:11px;
     font-weight:600;
     color:#334155;
     margin-top:2px;
+    line-height:1.35;
+  }
+  .ai-question-line{
+    font-size:11px;
+    font-weight:700;
+    color:#1e3a8a;
     line-height:1.3;
   }
   .ai-go-btn{
@@ -319,12 +331,12 @@
     border-radius:10px;
     background:#0f766e;
     color:#ffffff;
-    text-decoration:none;
-    font-size:12px;
-    font-weight:800;
+    border:0;
+    font:800 12px system-ui,"Noto Sans Thai",sans-serif;
     white-space:nowrap;
     box-shadow:0 2px 6px rgba(15,118,110,.28);
     flex-shrink:0;
+    cursor:pointer;
   }
   .ai-go-btn:active{
     transform:scale(.97);
@@ -333,7 +345,8 @@
   .ai-go-btn.is-disabled{
     background:#94a3b8;
     box-shadow:none;
-    pointer-events:none;
+    opacity:.75;
+    cursor:not-allowed;
   }
   .ai-action-bar{
     display:flex;
@@ -344,14 +357,14 @@
   .ai-act-btn{
     border:1px solid rgba(15,23,42,.16);
     border-radius:8px;
-    padding:4px 8px;
-    font:700 10.5px system-ui,"Noto Sans Thai",sans-serif;
+    padding:4px 9px;
+    font:700 11px system-ui,"Noto Sans Thai",sans-serif;
     cursor:pointer;
-    background:rgba(255,255,255,.9);
+    background:rgba(255,255,255,.92);
     color:#0f172a;
   }
   .ai-act-btn:active{transform:scale(.97)}
-  .ai-act-btn.ask{
+  .ai-act-btn.primary-opt{
     background:#e0f2fe;
     border-color:#7dd3fc;
     color:#0369a1;
@@ -370,7 +383,7 @@
     font-size:10.5px;
     font-weight:700;
     color:#0f766e;
-    background:rgba(255,255,255,.78);
+    background:rgba(255,255,255,.82);
     border-radius:8px;
     padding:4px 7px;
     line-height:1.3;
@@ -1229,6 +1242,7 @@ const AI_LOCK_HOLD_MS = 35 * 1000;
 let serverAiData = null;
 let serverAiBusy = false;
 let serverAiFeedback = "";
+let currentBalanceNavTarget = null; // เก็บพิกัดจุดสมดุลตัวใหม่สำหรับปุ่ม "นำทางไป"
 
 function callGasAiApi_(paramsObj) {
   const base = String(GAS_EXEC_URL || "").trim();
@@ -1245,10 +1259,7 @@ function callGasAiApi_(paramsObj) {
     .catch(() => null);
 }
 
-window.triggerServerAiAsk = function(ev) {
-  if (ev && ev.stopPropagation) ev.stopPropagation();
-  playButtonSound("alert");
-  const driverId = myId || "guest_gps";
+function getCurrentDriverCoords_() {
   const meObj = (myId && store[myId]) ? store[myId] : null;
   const curLat = (myPos && typeof myPos.lat === "number")
     ? myPos.lat
@@ -1256,117 +1267,203 @@ window.triggerServerAiAsk = function(ev) {
   const curLon = (myPos && typeof myPos.lon === "number")
     ? myPos.lon
     : (meObj && typeof meObj.lon === "number" ? meObj.lon : null);
+  return { lat: curLat, lon: curLon };
+}
+
+async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
+  if (!res || !res.ok) return false;
+  const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
+  const spot = res.balanceSpot || res.spot || {};
+  const convo = res.conversation || {};
+
+  const spotLat = Number(spot.lat);
+  const spotLon = Number(spot.lon);
+  const hasCoords = Number.isFinite(spotLat) && Number.isFinite(spotLon);
+
+  let finalDistM = typeof spot.distM === "number" ? spot.distM : null;
+  let durMinText = "";
+
+  if (hasCoords && curLat !== null && curLon !== null) {
+    const road = await fetchRoadRouteInfo_(curLat, curLon, spotLat, spotLon);
+    if (road && road.distM > 0) {
+      finalDistM = road.distM;
+      const mins = Math.max(1, Math.round(road.durSec / 60));
+      durMinText = " · ขับรถ ~" + mins + " นาที";
+    }
+  }
+
+  const distTxt = finalDistM !== null ? (" " + formatRoadDistText_(finalDistM)) : "";
+  const spotName = String(spot.name || "").trim();
+  const zLabel = spot.zoneKey ? zoneNameByKey(spot.zoneKey) : "";
+  const titleText = spotName
+    ? ("จุดสมดุล: " + spotName + (zLabel ? " (" + zLabel + ")" : "") + distTxt)
+    : (convo.greeting || fallbackLabel);
+
+  const rawMsg = String(convo.message || res.hint || res.replyText || "").trim();
+  const cleanMsg = stripMapsUrlFromText_(rawMsg) + durMinText;
+  const rawQuestion = String(convo.question || "").trim();
+  const greetingText = String(convo.greeting || "").trim();
+
+  const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
+  const parsedFromLink = parseLatLonFromAnyUrl_(res.mapLink || "") || parseLatLonFromAnyUrl_(rawMsg);
+  const parsedDirUrl = parsedFromLink ? safeMapsDirUrl(parsedFromLink.lat, parsedFromLink.lon) : null;
+  const fallbackUrl = extractMapsUrlFromText_(rawMsg) || res.mapLink || null;
+  const linkUrl = spotDirUrl || parsedDirUrl || fallbackUrl || null;
+
+  if (hasCoords) {
+    currentBalanceNavTarget = {
+      lat: spotLat,
+      lon: spotLon,
+      name: spotName || "จุดสมดุล",
+      url: spotDirUrl || linkUrl
+    };
+  } else if (linkUrl) {
+    currentBalanceNavTarget = {
+      lat: null,
+      lon: null,
+      name: spotName || "จุดสมดุล",
+      url: linkUrl
+    };
+  }
+
+  const rawActions = Array.isArray(convo.actions) ? convo.actions : (Array.isArray(res.actions) ? res.actions : []);
+  const showButtons = (convo.showButtons !== undefined)
+    ? !!convo.showButtons
+    : (res.showButtons !== undefined ? !!res.showButtons : true);
+
+  serverAiData = {
+    ok: true,
+    modeLabel: fallbackLabel,
+    greeting: greetingText,
+    title: titleText,
+    reason: cleanMsg,
+    question: rawQuestion,
+    showButtons: showButtons,
+    actions: rawActions,
+    navUrl: (currentBalanceNavTarget && currentBalanceNavTarget.url) || linkUrl || "#"
+  };
+  return true;
+}
+
+window.triggerServerAiAsk = function(ev, modeOverride = "") {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  playButtonSound("alert");
+  const driverId = myId || "guest_gps";
+  const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
 
   if (!String(GAS_EXEC_URL || "").trim()) {
     const localRec = computeDriverAiRecommendation(Date.now());
+    if (localRec.ready && typeof localRec.lat === "number" && typeof localRec.lon === "number") {
+      currentBalanceNavTarget = {
+        lat: localRec.lat,
+        lon: localRec.lon,
+        name: localRec.zoneName || "จุดสมดุล",
+        url: safeMapsDirUrl(localRec.lat, localRec.lon)
+      };
+    }
     serverAiData = {
       ok: true,
       modeLabel: localRec.modeLabel || "🎯 จุดในเครื่อง",
+      greeting: "สวัสดีครับ",
       title: localRec.title,
       reason: localRec.reason + " (โหมดในเครื่อง)",
+      question: "จุดนี้โอเคไหมครับ?",
+      showButtons: true,
+      actions: [
+        { id: "switch_spot", label: "ขอเปลี่ยนจุด" },
+        { id: "got_job", label: "ได้งานแล้ว" },
+        { id: "no_job", label: "ไม่ได้งาน" }
+      ],
       navUrl: localRec.navUrl
     };
-    serverAiFeedback = "ใช้คำแนะนำในเครื่อง";
+    serverAiFeedback = "อัปเดตจุดสมดุลในเครื่องแล้ว";
     renderMiniHudClock(Date.now());
     return;
   }
+
   serverAiBusy = true;
-  serverAiFeedback = "กำลังถาม AI และคำนวณระยะถนนจริง…";
+  serverAiFeedback = "กำลังชวนคุยและคำนวณจุดสมดุลจาก AI…";
   renderMiniHudClock(Date.now());
 
   callGasAiApi_({
-    action: "ai",
+    action: "aispot",
     id: driverId,
     lat: curLat !== null ? curLat.toFixed(6) : "",
     lon: curLon !== null ? curLon.toFixed(6) : "",
-    msg: "ขอจุดรองานที่เหมาะตอนนี้"
+    mode: modeOverride || ""
   }).then(async res => {
     serverAiBusy = false;
-    if (res && res.ok) {
-      const spot = res.spot || {};
-      const rawReply = String(res.replyText || "");
-      let cleanReason = stripMapsUrlFromText_(rawReply);
-
-      const spotLat = Number(spot.lat);
-      const spotLon = Number(spot.lon);
-      const hasCoords = Number.isFinite(spotLat) && Number.isFinite(spotLon);
-
-      let finalDistM = typeof spot.distM === "number" ? spot.distM : null;
-      let durMinText = "";
-
-      if (hasCoords && curLat !== null && curLon !== null) {
-        const road = await fetchRoadRouteInfo_(curLat, curLon, spotLat, spotLon);
-        if (road && road.distM > 0) {
-          finalDistM = road.distM;
-          const mins = Math.max(1, Math.round(road.durSec / 60));
-          durMinText = " · ขับรถ ~" + mins + " นาที";
-          cleanReason = cleanReason.replace(/\(\s*~?\s*[\d.]+\s*(?:ม\.|กม\.)\s*\)/g, formatRoadDistText_(finalDistM));
-        }
-      }
-
-      const distTxt = finalDistM !== null ? (" " + formatRoadDistText_(finalDistM)) : "";
-      const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
-      const parsedFromLink = parseLatLonFromAnyUrl_(res.mapLink || "") || parseLatLonFromAnyUrl_(rawReply);
-      const parsedDirUrl = parsedFromLink ? safeMapsDirUrl(parsedFromLink.lat, parsedFromLink.lon) : null;
-      const fallbackUrl = extractMapsUrlFromText_(rawReply) || res.mapLink || null;
-      const linkUrl = spotDirUrl || parsedDirUrl || fallbackUrl || "#";
-
-      serverAiData = {
-        ok: true,
-        modeLabel: "🤖 AI คู่หู",
-        title: (spot.name ? ("ไป " + spot.name + distTxt) : "จุดแนะนำจาก AI"),
-        reason: (cleanReason || ("โซน " + (spot.zoneKey || "") + " · คะแนนความแม่น " + (res.kpiSilent || 50))) + durMinText,
-        navUrl: linkUrl
-      };
-      serverAiFeedback = "อัปเดตจุดและระยะถนนจริงแล้ว";
+    const applied = await applyGasAiResponse_(res, "🤖 AI คู่หู");
+    if (applied) {
+      serverAiFeedback = "อัปเดตจุดสมดุลและลิงก์นำทางใหม่แล้ว";
     } else {
-      serverAiFeedback = "AI เซิร์ฟเวอร์ยังไม่ตอบ ใช้จุดในเครื่องแทน";
+      serverAiFeedback = "AI ยังไม่ตอบ ลองกดใหม่อีกครั้ง";
     }
     renderMiniHudClock(Date.now());
   });
 };
 
-window.triggerServerAiLearn = function(ev, gotJob) {
+window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
-  playButtonSound(gotJob ? "refresh" : "alert");
-  const driverId = myId || "guest_gps";
-  const rec = serverAiData && serverAiData.ok ? serverAiData : computeDriverAiRecommendation(Date.now());
+  const idLower = String(actionId || actionLabel || "").toLowerCase();
+  const isWin = /got_job|win|job|ได้งาน|มีงาน|เข้าแล้ว/i.test(idLower);
+  playButtonSound(isWin ? "refresh" : "alert");
 
-  if (rec && rec.zoneKey) {
-    const brain = loadAiBrain_();
-    const parts = bkkParts(Date.now());
-    const prof = brain[driverId] || { day: parts.day, lastJobs: 0, activeRec: null, hourBias: {}, zoneBias: {} };
-    prof.hourBias[parts.hh] = prof.hourBias[parts.hh] || {};
-    prof.zoneBias[rec.zoneKey] = Number(prof.zoneBias[rec.zoneKey]) || 0;
-    const delta = gotJob ? 8 : -5;
-    prof.hourBias[parts.hh][rec.zoneKey] = Math.max(-22, Math.min(28, (Number(prof.hourBias[parts.hh][rec.zoneKey]) || 0) + delta));
-    prof.zoneBias[rec.zoneKey] = Math.max(-14, Math.min(18, prof.zoneBias[rec.zoneKey] + (gotJob ? 3 : -2)));
-    brain[driverId] = prof;
-    saveAiBrain_(brain);
-  }
+  const driverId = myId || "guest_gps";
+  const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
 
   if (!String(GAS_EXEC_URL || "").trim()) {
-    serverAiFeedback = gotJob ? "บันทึกว่าได้งานแล้ว (โหมดในเครื่อง)" : "บันทึกว่าไม่ได้งาน จุดนี้จะถูกลดน้ำหนัก";
+    serverAiFeedback = 'บันทึกคำตอบ "' + (actionLabel || actionId) + '" แล้ว (โหมดในเครื่อง)';
+    if (/switch|เปลี่ยน|จุดอื่น|ไม่ได้งาน|no_job/i.test(idLower)) {
+      window.triggerServerAiAsk(ev, "switch");
+      return;
+    }
+    if (isWin && serverAiData) {
+      serverAiData.showButtons = false;
+      serverAiData.actions = [];
+    }
     renderMiniHudClock(Date.now());
     return;
   }
 
   serverAiBusy = true;
-  serverAiFeedback = gotJob ? "กำลังส่งผลว่าได้งานให้ AI…" : "กำลังส่งผลว่าไม่ได้งานให้ AI…";
+  serverAiFeedback = 'กำลังส่งคำตอบ "' + (actionLabel || actionId) + '" ให้ AI…';
   renderMiniHudClock(Date.now());
 
   callGasAiApi_({
-    action: "ailearn",
+    action: "aifeedback",
     id: driverId,
-    gotJob: gotJob ? "true" : "false",
-    reason: gotJob ? "ได้งานจากจุดที่แนะนำ" : "ไม่ได้งานจากจุดนี้"
-  }).then(res => {
+    lat: curLat !== null ? curLat.toFixed(6) : "",
+    lon: curLon !== null ? curLon.toFixed(6) : "",
+    reply: actionId || actionLabel || ""
+  }).then(async res => {
     serverAiBusy = false;
-    serverAiFeedback = (res && res.ok && res.replyText)
-      ? stripMapsUrlFromText_(res.replyText)
-      : (gotJob ? "บันทึกผลได้งานแล้ว" : "บันทึกผลไม่ได้งานแล้ว");
+    const applied = await applyGasAiResponse_(res, "🤖 AI คู่หู");
+    if (applied) {
+      serverAiFeedback = "AI เรียนรู้และอัปเดตจุดสมดุลใหม่แล้ว";
+    } else {
+      serverAiFeedback = "ส่งคำตอบไม่สำเร็จ ลองใหม่อีกครั้ง";
+    }
     renderMiniHudClock(Date.now());
   });
+};
+
+window.triggerOpenBalanceNav = function(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  playButtonSound("refresh");
+  let targetUrl = null;
+  if (currentBalanceNavTarget && currentBalanceNavTarget.url) {
+    targetUrl = currentBalanceNavTarget.url;
+  } else if (currentBalanceNavTarget && typeof currentBalanceNavTarget.lat === "number" && typeof currentBalanceNavTarget.lon === "number") {
+    targetUrl = safeMapsDirUrl(currentBalanceNavTarget.lat, currentBalanceNavTarget.lon);
+  } else {
+    const localRec = computeDriverAiRecommendation(Date.now());
+    if (localRec.ready && localRec.navUrl && localRec.navUrl !== "#") {
+      targetUrl = localRec.navUrl;
+    }
+  }
+  if (!targetUrl || targetUrl === "#") return;
+  window.open(targetUrl, "_blank", "noopener,noreferrer");
 };
 
 function loadAiBrain_() {
@@ -1863,12 +1960,55 @@ function computeDriverAiRecommendation(nowMs = Date.now()) {
 function buildAiSpotWidgetHtml(nowMs) {
   const localRec = computeDriverAiRecommendation(nowMs);
   const active = (serverAiData && serverAiData.ok) ? serverAiData : localRec;
-  const safeHref = (active.navUrl && active.navUrl !== "#")
-    ? active.navUrl
-    : (localRec.ready ? safeMapsDirUrl(localRec.lat, localRec.lon) : null);
-  const btnCls = safeHref ? "ai-go-btn" : "ai-go-btn is-disabled";
-  const hrefAttr = safeHref ? escapeHtml(safeHref) : "#";
+
+  if (!currentBalanceNavTarget && localRec.ready && typeof localRec.lat === "number" && typeof localRec.lon === "number") {
+    currentBalanceNavTarget = {
+      lat: localRec.lat,
+      lon: localRec.lon,
+      name: localRec.zoneName || "จุดสมดุล",
+      url: safeMapsDirUrl(localRec.lat, localRec.lon)
+    };
+  }
+
+  const hasNavTarget = !!(
+    (currentBalanceNavTarget && (currentBalanceNavTarget.url || (typeof currentBalanceNavTarget.lat === "number" && typeof currentBalanceNavTarget.lon === "number"))) ||
+    (active.navUrl && active.navUrl !== "#") ||
+    localRec.ready
+  );
+  const goBtnCls = hasNavTarget ? "ai-go-btn" : "ai-go-btn is-disabled";
   const disabledAttr = serverAiBusy ? " disabled" : "";
+
+  const showButtons = (active.showButtons !== undefined) ? !!active.showButtons : true;
+  const actionsList = Array.isArray(active.actions) && active.actions.length
+    ? active.actions
+    : [
+        { id: "switch_spot", label: "ขอเปลี่ยนจุด" },
+        { id: "got_job", label: "ได้งานแล้ว" },
+        { id: "no_job", label: "ไม่ได้งาน" }
+      ];
+
+  let buttonsHtml = "";
+  if (showButtons) {
+    const dynBtns = actionsList.map(act => {
+      const aId = String((act && act.id) || "");
+      const aLbl = String((act && act.label) || aId || "ตอบกลับ");
+      let cls = "ai-act-btn primary-opt";
+      if (/got_job|win|job|ได้งาน|มีงาน/i.test(aId + " " + aLbl)) cls = "ai-act-btn win";
+      else if (/no_job|fail|ไม่ได้งาน|เงียบ|เปลี่ยน|switch/i.test(aId + " " + aLbl)) cls = "ai-act-btn miss";
+      return `<button type="button" class="${cls}"${disabledAttr} onclick="window.triggerServerAiReply(event, '${escapeHtml(aId)}', '${escapeHtml(aLbl)}')">${escapeHtml(aLbl)}</button>`;
+    }).join("");
+
+    buttonsHtml =
+      `<div class="ai-action-bar" onclick="event.stopPropagation();">` +
+        `<button type="button" class="ai-act-btn"${disabledAttr} onclick="window.triggerServerAiAsk(event, '')">ชวนคุยใหม่</button>` +
+        dynBtns +
+      `</div>`;
+  } else {
+    buttonsHtml =
+      `<div class="ai-action-bar" onclick="event.stopPropagation();">` +
+        `<button type="button" class="ai-act-btn"${disabledAttr} onclick="window.triggerServerAiAsk(event, '')">ถามจุดรองานรอบถัดไป</button>` +
+      `</div>`;
+  }
 
   return (
     `<div class="ai-widget-card">` +
@@ -1876,18 +2016,16 @@ function buildAiSpotWidgetHtml(nowMs) {
         `<span class="ai-mode-pill">${escapeHtml(active.modeLabel || localRec.modeLabel)}</span>` +
         `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
       `</div>` +
+      (active.greeting ? `<div class="ai-greeting-line">${escapeHtml(active.greeting)}</div>` : "") +
       `<div class="ai-target-row">` +
         `<div class="ai-spot-main">` +
           `<div class="ai-spot-title">${escapeHtml(active.title)}</div>` +
           `<div class="ai-spot-reason">${escapeHtml(active.reason)}</div>` +
+          (active.question ? `<div class="ai-question-line">${escapeHtml(active.question)}</div>` : "") +
         `</div>` +
-        `<a class="${btnCls}" href="${hrefAttr}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); playButtonSound('refresh');">นำทางไป</a>` +
+        `<button type="button" class="${goBtnCls}" onclick="window.triggerOpenBalanceNav(event)">นำทางไป</button>` +
       `</div>` +
-      `<div class="ai-action-bar" onclick="event.stopPropagation();">` +
-        `<button type="button" class="ai-act-btn ask"${disabledAttr} onclick="window.triggerServerAiAsk(event)">ถาม AI</button>` +
-        `<button type="button" class="ai-act-btn win"${disabledAttr} onclick="window.triggerServerAiLearn(event, true)">ได้งาน</button>` +
-        `<button type="button" class="ai-act-btn miss"${disabledAttr} onclick="window.triggerServerAiLearn(event, false)">ไม่ได้งาน</button>` +
-      `</div>` +
+      buttonsHtml +
       (serverAiFeedback ? `<div class="ai-fb-note">${escapeHtml(serverAiFeedback)}</div>` : "") +
     `</div>`
   );
@@ -2719,6 +2857,7 @@ function clearAllSiteData() {
   lockedAiRecTs = 0;
   serverAiData = null;
   serverAiFeedback = "";
+  currentBalanceNavTarget = null;
   resetSoloStreak();
   try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
   try { localStorage.clear(); } catch (e) {}
