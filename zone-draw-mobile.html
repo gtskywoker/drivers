@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>วาดกรอบโซนบนมือถือ</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
+  #map{position:absolute;inset:0}
+  #bar{
+    position:absolute;z-index:1000;top:8px;left:8px;right:8px;
+    background:#fff;border:1px solid #cbd5e1;border-radius:12px;
+    padding:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  select,button{
+    border:1px solid #94a3b8;border-radius:8px;padding:6px 10px;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;background:#f8fafc;color:#0f172a;
+  }
+  .primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+  .ok{background:#15803d;border-color:#15803d;color:#fff}
+  .warn{background:#dc2626;border-color:#dc2626;color:#fff}
+  #out{
+    background:#f1f5f9;border-radius:8px;padding:6px 8px;
+    font-size:12px;line-height:1.4;max-height:90px;overflow:auto;
+  }
+  code{user-select:all;word-break:break-all}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="bar">
+  <div class="row">
+    <select id="zoneSel"></select>
+    <button id="startDraw" class="primary" type="button">เริ่มวาดใหม่</button>
+    <button id="undoPt" type="button">ลบจุดล่าสุด</button>
+    <button id="doneDraw" class="ok" type="button">ปิดกรอบ</button>
+  </div>
+  <div class="row">
+    <button id="copyBtn" class="ok" type="button">ก๊อปพิกัดทีเดียว</button>
+    <button id="resetBtn" class="warn" type="button">คืนค่าเดิม</button>
+    <span id="status" style="font-size:12px;font-weight:700;color:#1d4ed8">พร้อม</span>
+  </div>
+  <div id="out">กด "เริ่มวาดใหม่" แล้วแตะจุดตามแนวเขตบนแผนที่ทีละจุด -> กด "ปิดกรอบ" -> กด "ก๊อปพิกัดทีเดียว"</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const ZONES = [
+  { k: "z9", name: "วกตุ่ม", color: "#db2777", pts: [[9.7160, 99.9720], [9.7382, 99.9720], [9.7382, 99.9810], [9.7235, 99.9916], [9.7159, 99.9945]] },
+  { k: "z2", name: "มะเดื่อหวาน", color: "#d97706", pts: [[9.7295, 99.9916], [9.7465, 99.9916], [9.7495, 100.0325], [9.7295, 100.0325]] },
+  { k: "z10", name: "สมัยคงคา", color: "#0891b2", pts: [[9.7382, 99.9810], [9.7660, 99.9822], [9.7660, 99.9916], [9.7465, 99.9916], [9.7382, 99.9872]] },
+  { k: "z0", name: "ท้องศาลา", color: "#dc2626", pts: [[9.7060, 99.9785], [9.7160, 99.9785], [9.7159, 99.9945], [9.7118, 100.0016], [9.7060, 100.0016]] },
+  { k: "z1", name: "หินกอง", color: "#4f46e5", pts: [[9.7382, 99.9610], [9.7505, 99.9610], [9.7505, 99.9810], [9.7382, 99.9810]] },
+  { k: "z6", name: "บ้านในสวน", color: "#16a34a", pts: [[9.7118, 99.9945], [9.7295, 99.9945], [9.7295, 100.0150], [9.7118, 100.0150]] },
+  { k: "z5", name: "บ้านใต้", color: "#0d9488", pts: [[9.6980, 100.0018], [9.7118, 100.0016], [9.7118, 100.0365], [9.6980, 100.0365]] },
+  { k: "z3", name: "ศรีธนู/หาดยาว", color: "#2563eb", pts: [[9.7505, 99.9575], [9.7780, 99.9575], [9.7780, 99.9822], [9.7660, 99.9822], [9.7505, 99.9810]] },
+  { k: "z4", name: "โฉลกหลำ/หาดขอม", color: "#7c3aed", pts: [[9.7660, 99.9822], [9.7990, 99.9822], [9.7990, 100.0325], [9.7660, 100.0325]] },
+  { k: "z7", name: "หาดริ้น", color: "#ea580c", pts: [[9.6670, 100.0018], [9.6980, 100.0018], [9.6980, 100.0730], [9.6670, 100.0730]] },
+  { k: "z8", name: "ท้องนายปาน/ฝั่งตะวันออก", color: "#65a30d", pts: [[9.7495, 100.0325], [9.7660, 100.0325], [9.7830, 100.0325], [9.7830, 100.0595], [9.7685, 100.0635], [9.7495, 100.0668]] }
+];
+const ORIG = JSON.parse(JSON.stringify(ZONES));
+
+let cur = 0;
+let drawing = false;
+let tempPts = [];
+
+const map = L.map("map").setView([9.732, 99.992], 13);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+
+const sel = document.getElementById("zoneSel");
+ZONES.forEach((z, i) => {
+  const op = document.createElement("option");
+  op.value = i;
+  op.textContent = `${z.k} ${z.name}`;
+  sel.appendChild(op);
+});
+
+function fmt(pts) {
+  if (!pts || !pts.length) return "[]";
+  const closed = [...pts, pts[0]];
+  return "[" + closed.map(p => `[${p[0].toFixed(6)}, ${p[1].toFixed(6)}]`).join(", ") + "]";
+}
+
+function redraw() {
+  layer.clearLayers();
+  ZONES.forEach((z, i) => {
+    if (i === cur && drawing) return;
+    if (z.pts.length >= 3) {
+      L.polygon(z.pts, {
+        color: i === cur ? "#000" : z.color,
+        weight: i === cur ? 3 : 1.5,
+        fillColor: z.color,
+        fillOpacity: i === cur ? 0.25 : 0.08
+      }).addTo(layer);
+    }
+  });
+  if (drawing && tempPts.length) {
+    if (tempPts.length >= 2) L.polyline(tempPts, { color: "#dc2626", weight: 3 }).addTo(layer);
+    if (tempPts.length >= 3) L.polygon(tempPts, { color: "#dc2626", fillColor: "#facc15", fillOpacity: 0.2 }).addTo(layer);
+    tempPts.forEach(p => L.circleMarker(p, { radius: 6, color: "#000", fillColor: "#facc15", fillOpacity: 1 }).addTo(layer));
+  }
+  const activePts = drawing ? tempPts : ZONES[cur].pts;
+  document.getElementById("out").innerHTML = `<b>${ZONES[cur].name}</b> (${activePts.length} จุด)<br><code>${fmt(activePts)}</code>`;
+}
+
+map.on("click", e => {
+  if (!drawing) return;
+  tempPts.push([Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))]);
+  document.getElementById("status").textContent = `จิ้มแล้ว ${tempPts.length} จุด`;
+  redraw();
+});
+
+sel.onchange = () => { cur = Number(sel.value); drawing = false; tempPts = []; document.getElementById("status").textContent = "พร้อม"; redraw(); };
+document.getElementById("startDraw").onclick = () => { drawing = true; tempPts = []; document.getElementById("status").textContent = "แตะจุดบนแผนที่..."; redraw(); };
+document.getElementById("undoPt").onclick = () => {
+  if (drawing) tempPts.pop();
+  else if (ZONES[cur].pts.length > 3) ZONES[cur].pts.pop();
+  redraw();
+};
+document.getElementById("doneDraw").onclick = () => {
+  if (tempPts.length < 3) { document.getElementById("status").textContent = "ต้องมีอย่างน้อย 3 จุด"; return; }
+  ZONES[cur].pts = [...tempPts];
+  drawing = false;
+  tempPts = [];
+  document.getElementById("status").textContent = "ปิดกรอบแล้ว";
+  redraw();
+};
+document.getElementById("resetBtn").onclick = () => {
+  ZONES[cur].pts = JSON.parse(JSON.stringify(ORIG[cur].pts));
+  drawing = false; tempPts = [];
+  document.getElementById("status").textContent = "คืนค่าแล้ว";
+  redraw();
+};
+document.getElementById("copyBtn").onclick = async () => {
+  const txt = fmt(drawing ? tempPts : ZONES[cur].pts);
+  try { await navigator.clipboard.writeText(txt); document.getElementById("status").textContent = "ก๊อปแล้ว!"; }
+  catch { document.getElementById("status").textContent = "กดค้างที่โค้ดด้านล่างเพื่อก๊อป"; }
+};
+
+redraw();
+</script>
+</body>
+</html>
