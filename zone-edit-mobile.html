@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แก้กรอบโซนเดิมบนมือถือ (แนะชื่อโซน)</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
+  #map{position:absolute;inset:0}
+  #bar{
+    position:absolute;z-index:1000;top:8px;left:8px;right:8px;
+    background:#fff;border:1px solid #cbd5e1;border-radius:12px;
+    padding:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .zone-pills{
+    display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .zpill{
+    flex:0 0 auto;border:1px solid #94a3b8;border-radius:999px;
+    padding:4px 9px;font:700 11.5px system-ui,"Noto Sans Thai",sans-serif;
+    background:#f8fafc;color:#0f172a;cursor:pointer;
+  }
+  .zpill.active{background:#0f172a;border-color:#0f172a;color:#fff}
+  button{
+    border:1px solid #94a3b8;border-radius:8px;padding:6px 9px;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;background:#f8fafc;color:#0f172a;
+    cursor:pointer;
+  }
+  .active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+  .ok{background:#15803d;border-color:#15803d;color:#fff}
+  .warn{background:#dc2626;border-color:#dc2626;color:#fff}
+  .suggest-btn{background:#f59e0b;border-color:#d97706;color:#0f172a}
+  #guideBox{
+    display:none;background:#fef3c7;border:1px solid #f59e0b;color:#0f172a;
+    border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.4;
+  }
+  #out{
+    background:#f1f5f9;border-radius:8px;padding:6px 8px;
+    font-size:11.5px;line-height:1.35;max-height:64px;overflow:auto;
+  }
+  code{user-select:all;word-break:break-all}
+  .zlabel{
+    background:#0f172acc;color:#fff;border-radius:6px;padding:2px 6px;
+    font:700 10.5px system-ui,"Noto Sans Thai",sans-serif;white-space:nowrap;
+    transform:translate(-50%,-50%);display:inline-block;pointer-events:none;
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="bar">
+  <div id="zonePills" class="zone-pills"></div>
+
+  <div class="row">
+    <button id="mMove" class="active" type="button">แตะย้ายมุม</button>
+    <button id="mSuggest" type="button">จิ้มแนะชื่อโซน</button>
+    <button id="mInsert" type="button">แทรกจุด</button>
+    <button id="mDelete" class="warn" type="button">ลบจุด</button>
+  </div>
+
+  <div class="row">
+    <button id="copyBtn" class="ok" type="button">ก๊อปพิกัดทีเดียว</button>
+    <button id="toggleOrig" class="active" type="button">รอยเดิม</button>
+    <button id="resetBtn" type="button">คืนค่า</button>
+    <span id="status" style="font-size:12px;font-weight:700;color:#1d4ed8">พร้อม</span>
+  </div>
+
+  <div id="guideBox"></div>
+  <div id="out"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const ZONES = [
+  { k: "z9", name: "วกตุ่ม", color: "#db2777", lp: [9.7265, 99.9835], pts: [[9.7160, 99.9720], [9.7382, 99.9720], [9.7382, 99.9810], [9.7235, 99.9916], [9.7159, 99.9945]] },
+  { k: "z2", name: "มะเดื่อหวาน", color: "#d97706", lp: [9.7365, 100.0055], pts: [[9.7295, 99.9916], [9.7465, 99.9916], [9.7495, 100.0325], [9.7295, 100.0325]] },
+  { k: "z10", name: "สมัยคงคา", color: "#0891b2", lp: [9.7525, 99.9860], pts: [[9.7382, 99.9810], [9.7660, 99.9822], [9.7660, 99.9916], [9.7465, 99.9916], [9.7382, 99.9872]] },
+  { k: "z0", name: "ท้องศาลา", color: "#dc2626", lp: [9.7115, 99.9895], pts: [[9.7060, 99.9785], [9.7160, 99.9785], [9.7159, 99.9945], [9.7118, 100.0016], [9.7060, 100.0016]] },
+  { k: "z1", name: "หินกอง", color: "#4f46e5", lp: [9.7445, 99.9725], pts: [[9.7382, 99.9610], [9.7505, 99.9610], [9.7505, 99.9810], [9.7382, 99.9810]] },
+  { k: "z6", name: "บ้านในสวน", color: "#16a34a", lp: [9.7205, 100.0025], pts: [[9.7118, 99.9945], [9.7295, 99.9945], [9.7295, 100.0150], [9.7118, 100.0150]] },
+  { k: "z5", name: "บ้านใต้", color: "#0d9488", lp: [9.7050, 100.0175], pts: [[9.6980, 100.0018], [9.7118, 100.0016], [9.7118, 100.0365], [9.6980, 100.0365]] },
+  { k: "z3", name: "ศรีธนู/หาดยาว", color: "#2563eb", lp: [9.7660, 99.9765], pts: [[9.7505, 99.9575], [9.7780, 99.9575], [9.7780, 99.9822], [9.7660, 99.9822], [9.7505, 99.9810]] },
+  { k: "z4", name: "โฉลกหลำ/หาดขอม", color: "#7c3aed", lp: [9.7785, 99.9985], pts: [[9.7660, 99.9822], [9.7990, 99.9822], [9.7990, 100.0325], [9.7660, 100.0325]] },
+  { k: "z7", name: "หาดริ้น", color: "#ea580c", lp: [9.6772, 100.0480], pts: [[9.6670, 100.0018], [9.6980, 100.0018], [9.6980, 100.0730], [9.6670, 100.0730]] },
+  { k: "z8", name: "ท้องนายปาน/ฝั่งตะวันออก", color: "#65a30d", lp: [9.7660, 100.0485], pts: [[9.7495, 100.0325], [9.7660, 100.0325], [9.7830, 100.0325], [9.7830, 100.0595], [9.7685, 100.0635], [9.7495, 100.0668]] }
+];
+const ORIG = JSON.parse(JSON.stringify(ZONES));
+
+let cur = 0;
+let mode = "move"; // "move" | "suggest" | "insert" | "delete"
+let pickedIdx = null;
+let showOrig = true;
+let tapGuide = null;
+
+const map = L.map("map").setView([9.732, 99.992], 13);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+
+const pillsWrap = document.getElementById("zonePills");
+const pillButtons = ZONES.map((z, i) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "zpill" + (i === cur ? " active" : "");
+  btn.textContent = `${z.k} ${z.name}`;
+  btn.onclick = () => selectZone(i);
+  pillsWrap.appendChild(btn);
+  return btn;
+});
+
+function selectZone(i) {
+  cur = i;
+  pickedIdx = null;
+  tapGuide = null;
+  mode = "move";
+  syncButtons();
+  document.getElementById("status").textContent = `กำลังแก้ ${ZONES[cur].k} ${ZONES[cur].name}`;
+  redraw();
+}
+
+function syncButtons() {
+  pillButtons.forEach((b, idx) => b.classList.toggle("active", idx === cur));
+  document.getElementById("mMove").classList.toggle("active", mode === "move");
+  document.getElementById("mSuggest").classList.toggle("active", mode === "suggest");
+  document.getElementById("mInsert").classList.toggle("active", mode === "insert");
+  document.getElementById("mDelete").classList.toggle("active", mode === "delete");
+}
+
+function fmt(pts) {
+  if (!pts || !pts.length) return "[]";
+  const closed = [...pts, pts[0]];
+  return "[" + closed.map(p => `[${p[0].toFixed(6)}, ${p[1].toFixed(6)}]`).join(", ") + "]";
+}
+
+function distMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function pointInPolygon(lat, lon, ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][1], yi = ring[i][0];
+    const xj = ring[j][1], yj = ring[j][0];
+    const intersect = ((yi > lat) !== (yj > lat)) &&
+      (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function zoneCenter(z) {
+  if (Array.isArray(z.lp) && z.lp.length === 2) return z.lp;
+  const lat = z.pts.reduce((s, p) => s + p[0], 0) / z.pts.length;
+  const lon = z.pts.reduce((s, p) => s + p[1], 0) / z.pts.length;
+  return [lat, lon];
+}
+
+function recommendZone(lat, lon) {
+  const matched = ZONES.map((z, idx) => ({ z, idx })).filter(x => pointInPolygon(lat, lon, x.z.pts));
+  if (matched.length) {
+    return { inside: true, matched, best: matched[0], meters: 0 };
+  }
+  let best = null, bestM = Infinity;
+  ZONES.forEach((z, idx) => {
+    const c = zoneCenter(z);
+    const m = distMeters(lat, lon, c[0], c[1]);
+    if (m < bestM) { bestM = m; best = { z, idx }; }
+  });
+  return { inside: false, matched: [], best, meters: bestM };
+}
+
+function nearestVertexOfZone(lat, lon, pts) {
+  let bestIdx = -1, bestM = Infinity;
+  pts.forEach((p, i) => {
+    const m = distMeters(lat, lon, p[0], p[1]);
+    if (m < bestM) { bestM = m; bestIdx = i; }
+  });
+  return { idx: bestIdx, meters: bestM };
+}
+
+function nearestVertexPx(latlng, pts, maxPx = 38) {
+  const tap = map.latLngToContainerPoint(latlng);
+  let best = -1, bestD = Infinity;
+  pts.forEach((p, i) => {
+    const d = tap.distanceTo(map.latLngToContainerPoint(L.latLng(p[0], p[1])));
+    if (d <= maxPx && d < bestD) { bestD = d; best = i; }
+  });
+  return best;
+}
+
+function nearestEdgeInsert(latlng, pts, maxPx = 48) {
+  const tap = map.latLngToContainerPoint(latlng);
+  let best = -1, bestD = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const a = map.latLngToContainerPoint(L.latLng(pts[i][0], pts[i][1]));
+    const b = map.latLngToContainerPoint(L.latLng(pts[(i + 1) % pts.length][0], pts[(i + 1) % pts.length][1]));
+    const d = L.LineUtil.pointToSegmentDistance(tap, a, b);
+    if (d <= maxPx && d < bestD) { bestD = d; best = i + 1; }
+  }
+  return best;
+}
+
+function redraw() {
+  layer.clearLayers();
+
+  ZONES.forEach((z, i) => {
+    if (i === cur) return;
+    if (z.pts.length >= 3) {
+      const poly = L.polygon(z.pts, {
+        color: z.color, weight: 1.6, fillColor: z.color, fillOpacity: 0.08, interactive: true
+      }).addTo(layer);
+      poly.on("click", (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        if (mode === "suggest") {
+          handleTapAt(ev.latlng);
+        } else {
+          selectZone(i);
+        }
+      });
+    }
+    if (z.lp) {
+      L.marker(z.lp, {
+        interactive: false,
+        icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="zlabel">${z.k} ${z.name}</div>` })
+      }).addTo(layer);
+    }
+  });
+
+  const origPts = ORIG[cur]?.pts || [];
+  if (showOrig && origPts.length >= 3) {
+    L.polygon(origPts, {
+      color: "#475569", weight: 2, dashArray: "6 5", fill: false, interactive: false
+    }).addTo(layer);
+    origPts.forEach((p) => {
+      L.circleMarker(p, {
+        radius: 6, color: "#475569", weight: 1.8, fillColor: "#ffffff", fillOpacity: 0.85, interactive: false
+      }).addTo(layer);
+    });
+  }
+
+  const z = ZONES[cur];
+  if (z.pts.length >= 3) {
+    L.polygon(z.pts, { color: "#000", weight: 3, fillColor: z.color, fillOpacity: 0.24, interactive: false }).addTo(layer);
+  }
+  z.pts.forEach((p, i) => {
+    const isSel = (mode === "move" && pickedIdx === i);
+    L.circleMarker(p, {
+      radius: isSel ? 11 : 9,
+      color: "#000",
+      weight: isSel ? 3 : 2,
+      fillColor: mode === "delete" ? "#ef4444" : (isSel ? "#22c55e" : "#facc15"),
+      fillOpacity: 1,
+      interactive: false
+    }).addTo(layer);
+  });
+
+  const guideEl = document.getElementById("guideBox");
+  if (tapGuide) {
+    L.circleMarker([tapGuide.lat, tapGuide.lon], {
+      radius: 9, color: "#0f172a", weight: 2.5, fillColor: "#38bdf8", fillOpacity: 1, interactive: false
+    }).addTo(layer);
+
+    const { lat, lon, rec } = tapGuide;
+    const bestLabel = `${rec.best.z.k} ${rec.best.z.name}`;
+    const nearV = nearestVertexOfZone(lat, lon, rec.best.z.pts);
+    const vInfo = nearV.idx >= 0 ? `มุมที่ ${nearV.idx + 1} (~${nearV.meters} ม.)` : "-";
+
+    guideEl.style.display = "block";
+    guideEl.innerHTML =
+      `จุด <b>${lat}, ${lon}</b> · ` +
+      (rec.inside
+        ? `อยู่ใน: <b>${rec.matched.map(x => `${x.z.k} ${x.z.name}`).join(", ")}</b>`
+        : `ยังไม่ได้วาด → <b>ควรใช้โซน: ${bestLabel}</b> (ห่าง ~${rec.meters} ม.)`) +
+      `<br>มุมใกล้สุด: <b>${vInfo}</b> ` +
+      `<button id="switchRecBtn" class="suggest-btn" type="button" style="padding:3px 8px;font-size:11px">ไปแก้ ${bestLabel}</button> ` +
+      `<button id="pullRecBtn" class="ok" type="button" style="padding:3px 8px;font-size:11px">ดึงมุมมาลงจุดนี้</button>`;
+
+    document.getElementById("switchRecBtn").onclick = () => selectZone(tapGuide.rec.idx);
+    document.getElementById("pullRecBtn").onclick = () => {
+      const targetZoneIdx = tapGuide.rec.idx;
+      const targetZone = ZONES[targetZoneIdx];
+      const nv = nearestVertexOfZone(tapGuide.lat, tapGuide.lon, targetZone.pts);
+      if (nv.idx >= 0) {
+        targetZone.pts[nv.idx] = [tapGuide.lat, tapGuide.lon];
+        cur = targetZoneIdx;
+        pickedIdx = null;
+        tapGuide = null;
+        mode = "move";
+        syncButtons();
+        document.getElementById("status").textContent = `ดึงมุมที่ ${nv.idx + 1} ของ ${targetZone.k} ${targetZone.name} มาลงแล้ว`;
+        redraw();
+      }
+    };
+  } else {
+    guideEl.style.display = "none";
+    guideEl.innerHTML = "";
+  }
+
+  document.getElementById("out").innerHTML = `<b>${z.name} (${z.k})</b> · ${z.pts.length} มุม<br><code>${fmt(z.pts)}</code>`;
+}
+
+function handleTapAt(latlng) {
+  const lat = Number(latlng.lat.toFixed(6));
+  const lon = Number(latlng.lng.toFixed(6));
+  const z = ZONES[cur];
+
+  if (mode === "suggest") {
+    const rec = recommendZone(lat, lon);
+    tapGuide = { lat, lon, rec };
+    document.getElementById("status").textContent = `ควรใช้: ${rec.best.z.k} ${rec.best.z.name}`;
+    redraw();
+    return;
+  }
+
+  if (mode === "insert") {
+    const ins = nearestEdgeInsert(latlng, z.pts, 48);
+    if (ins >= 0) {
+      z.pts.splice(ins, 0, [lat, lon]);
+      pickedIdx = ins;
+      tapGuide = null;
+      mode = "move";
+      syncButtons();
+      document.getElementById("status").textContent = `แทรกมุมที่ ${ins + 1} แล้ว`;
+      redraw();
+    } else {
+      document.getElementById("status").textContent = "แตะให้ใกล้เส้นขอบอีกนิด";
+    }
+    return;
+  }
+
+  if (mode === "delete") {
+    const del = nearestVertexPx(latlng, z.pts, 38);
+    if (del < 0) return;
+    if (z.pts.length <= 3) {
+      document.getElementById("status").textContent = "ต้องเหลืออย่างน้อย 3 มุม";
+      return;
+    }
+    z.pts.splice(del, 1);
+    pickedIdx = null;
+    tapGuide = null;
+    document.getElementById("status").textContent = `ลบมุมที่ ${del + 1} แล้ว`;
+    redraw();
+    return;
+  }
+
+  // โหมดแตะย้ายมุม
+  const near = nearestVertexPx(latlng, z.pts, 34);
+  if (pickedIdx !== null) {
+    if (near === pickedIdx) {
+      pickedIdx = null;
+      document.getElementById("status").textContent = "ยกเลิกเลือกมุมแล้ว";
+      redraw();
+      return;
+    }
+    const idx = pickedIdx;
+    z.pts[idx] = [lat, lon];
+    pickedIdx = null;
+    tapGuide = null;
+    document.getElementById("status").textContent = `ย้ายมุมที่ ${idx + 1} แล้ว — แตะจุดอื่นหรือโซนอื่นได้เลย`;
+    redraw();
+    return;
+  }
+
+  if (near >= 0) {
+    pickedIdx = near;
+    tapGuide = null;
+    document.getElementById("status").textContent = `เลือกมุมที่ ${near + 1} (สีเขียว) — แตะจุดใหม่`;
+    redraw();
+  }
+}
+
+map.on("click", (e) => handleTapAt(e.latlng));
+
+function setMode(m) {
+  mode = m;
+  pickedIdx = null;
+  if (m !== "suggest") tapGuide = null;
+  syncButtons();
+  document.getElementById("status").textContent =
+    m === "move" ? "แตะจุดสีเหลืองเพื่อเลือกมุม" :
+    m === "suggest" ? "จิ้มจุดบนแผนที่เพื่อดูว่าควรใช้โซนใด" :
+    m === "insert" ? "แตะบนเส้นขอบเพื่อแทรกจุด" : "แตะจุดสีแดงเพื่อลบ";
+  redraw();
+}
+
+document.getElementById("mMove").onclick = () => setMode("move");
+document.getElementById("mSuggest").onclick = () => setMode("suggest");
+document.getElementById("mInsert").onclick = () => setMode("insert");
+document.getElementById("mDelete").onclick = () => setMode("delete");
+
+document.getElementById("toggleOrig").onclick = function () {
+  showOrig = !showOrig;
+  this.classList.toggle("active", showOrig);
+  redraw();
+};
+
+document.getElementById("resetBtn").onclick = () => {
+  ZONES[cur].pts = JSON.parse(JSON.stringify(ORIG[cur].pts));
+  pickedIdx = null;
+  tapGuide = null;
+  document.getElementById("status").textContent = "คืนค่าแล้ว";
+  redraw();
+};
+
+document.getElementById("copyBtn").onclick = async () => {
+  const txt = fmt(ZONES[cur].pts);
+  try { await navigator.clipboard.writeText(txt); document.getElementById("status").textContent = "ก๊อปพิกัดแล้ว!"; }
+  catch { document.getElementById("status").textContent = "กดค้างที่โค้ดด้านล่างเพื่อก๊อป"; }
+};
+
+redraw();
+</script>
+</body>
+</html>
