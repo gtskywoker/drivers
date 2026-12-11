@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>ตัวแก้กรอบโซน (โหมดมือถือ)</title>
+<title>ตัวแก้กรอบโซน (แตะย้ายมุมง่ายบนมือถือ)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif;overscroll-behavior:none}
@@ -31,7 +31,7 @@
   #coordBox{
     font-size:12px;color:#1e293b;background:#f1f5f9;
     border-radius:9px;padding:7px 9px;line-height:1.45;
-    max-height:96px;overflow:auto;
+    max-height:104px;overflow:auto;
   }
   code{user-select:all;word-break:break-all}
   .ztag{
@@ -46,14 +46,14 @@
 <div id="map"></div>
 <div id="panel">
   <div class="row" style="justify-content:space-between">
-    <div class="title">แก้กรอบโซน (มือถือ)</div>
+    <div class="title">แก้กรอบโซน</div>
     <select id="zoneSelect"></select>
     <button id="togglePanelBtn" class="btn" type="button">ย่อแผง</button>
   </div>
 
   <div id="panelBody" style="display:flex;flex-direction:column;gap:7px">
     <div class="row">
-      <button id="modeDragBtn" class="btn active" type="button">ลาก/แตะย้ายมุม</button>
+      <button id="modeDragBtn" class="btn active" type="button">แตะ/ลากย้ายมุม</button>
       <button id="modeMidBtn" class="btn" type="button">แทรกจุดกลาง</button>
       <button id="modeDelBtn" class="btn warn" type="button">ลบจุดมุม</button>
       <button id="modeDrawBtn" class="btn" type="button">วาดกรอบใหม่</button>
@@ -68,7 +68,7 @@
       <button id="toggleRefsBtn" class="btn active" type="button">จุดอ้างอิง</button>
     </div>
 
-    <div id="coordBox">แตะจุดสีเหลือง 1 ครั้งเพื่อเลือกมุม แล้วแตะจุดใหม่บนแผนที่ (หรือลากนิ้วตรงจุดได้เลย)</div>
+    <div id="coordBox">1) แตะใกล้จุดมุมเพื่อเลือก (จุดจะเป็นสีเขียว) · 2) แตะตำแหน่งใหม่บนแผนที่เพื่อย้ายกรอบได้เลย</div>
   </div>
 </div>
 
@@ -170,6 +170,7 @@ if (selectedIdx < 0) selectedIdx = 0;
 
 let mode = "drag"; // "drag" | "mid" | "del" | "draw"
 let selectedVertexIdx = null;
+let draggingVertexIdx = null;
 let draftPoints = [];
 
 const map = L.map("map", { zoomControl: true, doubleClickZoom: false });
@@ -210,67 +211,57 @@ function formatCoordsArray(pts) {
   return "[" + closed.map(p => `[${p[0].toFixed(6)}, ${p[1].toFixed(6)}]`).join(", ") + "]";
 }
 
-function modeLabel(m) {
-  if (m === "drag") return "ลาก/แตะย้ายมุม";
-  if (m === "mid") return "แทรกจุดกลาง";
-  if (m === "del") return "ลบจุดมุม";
-  if (m === "draw") return "วาดกรอบใหม่";
-  return m;
+function findNearestVertexIndex(latlng, pts, maxPx = 36) {
+  if (!Array.isArray(pts) || !pts.length) return -1;
+  const tapPx = map.latLngToContainerPoint(latlng);
+  let bestIdx = -1;
+  let bestDist = Infinity;
+  pts.forEach((p, idx) => {
+    const vPx = map.latLngToContainerPoint(L.latLng(p[0], p[1]));
+    const d = tapPx.distanceTo(vPx);
+    if (d <= maxPx && d < bestDist) {
+      bestDist = d;
+      bestIdx = idx;
+    }
+  });
+  return bestIdx;
+}
+
+function findNearestEdgeInsertIndex(latlng, pts, maxPx = 44) {
+  if (!Array.isArray(pts) || pts.length < 2) return -1;
+  const tapPx = map.latLngToContainerPoint(latlng);
+  let bestInsert = -1;
+  let bestDist = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const aPx = map.latLngToContainerPoint(L.latLng(pts[i][0], pts[i][1]));
+    const bPx = map.latLngToContainerPoint(L.latLng(pts[(i + 1) % pts.length][0], pts[(i + 1) % pts.length][1]));
+    const d = L.LineUtil.pointToSegmentDistance(tapPx, aPx, bPx);
+    if (d <= maxPx && d < bestDist) {
+      bestDist = d;
+      bestInsert = i + 1;
+    }
+  }
+  return bestInsert;
 }
 
 function renderSummary(extraMsg = "") {
   const z = zones[selectedIdx];
   const arrStr = formatCoordsArray(z.points);
-  const pickHint = (mode === "drag" && selectedVertexIdx !== null)
-    ? `เลือกมุมที่ ${selectedVertexIdx + 1} อยู่ — แตะตำแหน่งใหม่บนแผนที่ได้เลย`
-    : "แตะจุดสีเหลือง 1 ครั้งเพื่อเลือกมุม แล้วแตะจุดใหม่บนแผนที่ (หรือลากนิ้วตรงจุดได้เลย)";
+  const statusHint = extraMsg || (
+    mode === "drag"
+      ? (selectedVertexIdx !== null
+          ? `เลือกมุมที่ ${selectedVertexIdx + 1} (สีเขียว) — แตะจุดใหม่บนแผนที่เพื่อย้าย`
+          : "แตะใกล้จุดมุมสีเหลืองเพื่อเลือก หรือแตะตำแหน่งใหม่ได้เลย")
+      : mode === "mid"
+        ? "แตะบนเส้นขอบโซนเพื่อแทรกจุดมุมใหม่"
+        : mode === "del"
+          ? "แตะจุดมุมสีแดงเพื่อลบออก"
+          : `กำลังวาด (${draftPoints.length} จุด) — แตะจุดตามแนวเขตแล้วกด "จบกรอบ"`
+  );
+
   document.getElementById("coordBox").innerHTML =
-    `<b>${z.name} (${z.k})</b> · ${z.points.length} มุม · ${extraMsg || pickHint}` +
+    `<b>${z.name} (${z.k})</b> · ${z.points.length} มุม · ${statusHint}` +
     `<br><code>${arrStr}</code>`;
-}
-
-function attachTouchDrag(marker, active, idx) {
-  let dragging = false;
-
-  const onTouchStart = (ev) => {
-    if (mode !== "drag") return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    dragging = true;
-    selectedVertexIdx = idx;
-    map.dragging.disable();
-    renderAll();
-  };
-
-  const onTouchMove = (ev) => {
-    if (!dragging || !ev.touches || !ev.touches.length) return;
-    ev.preventDefault();
-    const t = ev.touches[0];
-    const rect = map.getContainer().getBoundingClientRect();
-    const pt = L.point(t.clientX - rect.left, t.clientY - rect.top);
-    const latlng = map.containerPointToLatLng(pt);
-    active.points[idx] = [Number(latlng.lat.toFixed(6)), Number(latlng.lng.toFixed(6))];
-    renderAll();
-  };
-
-  const onTouchEnd = () => {
-    if (!dragging) return;
-    dragging = false;
-    map.dragging.enable();
-    window.removeEventListener("touchmove", onTouchMove, { passive: false });
-    window.removeEventListener("touchend", onTouchEnd);
-    renderSummary(`ย้ายมุมที่ ${idx + 1} แล้ว`);
-  };
-
-  marker.on("add", () => {
-    const el = marker.getElement();
-    if (!el) return;
-    el.addEventListener("touchstart", (ev) => {
-      onTouchStart(ev);
-      window.addEventListener("touchmove", onTouchMove, { passive: false });
-      window.addEventListener("touchend", onTouchEnd);
-    }, { passive: false });
-  });
 }
 
 function renderAll() {
@@ -281,13 +272,8 @@ function renderAll() {
     if (idx === selectedIdx) return;
     if (z.points.length >= 3) {
       L.polygon(z.points, {
-        color: z.color, weight: 1.8, fillColor: z.color, fillOpacity: 0.08, dashArray: "4 4"
-      }).on("click", () => {
-        if (mode === "draw") return;
-        selectedIdx = idx;
-        selectedVertexIdx = null;
-        selectEl.value = idx;
-        renderAll();
+        color: z.color, weight: 1.8, fillColor: z.color, fillOpacity: 0.08, dashArray: "4 4",
+        interactive: false
       }).addTo(otherZonesLayer);
     }
     if (z.labelPoint) {
@@ -305,107 +291,86 @@ function renderAll() {
   const active = zones[selectedIdx];
   if (mode === "draw") {
     if (draftPoints.length >= 2) {
-      L.polyline(draftPoints, { color: "#dc2626", weight: 3, dashArray: "6 4" }).addTo(activeZoneLayer);
+      L.polyline(draftPoints, { color: "#dc2626", weight: 3, dashArray: "6 4", interactive: false }).addTo(activeZoneLayer);
     }
     if (draftPoints.length >= 3) {
-      L.polygon(draftPoints, { color: "#dc2626", weight: 2, fillColor: "#facc15", fillOpacity: 0.22 }).addTo(activeZoneLayer);
+      L.polygon(draftPoints, { color: "#dc2626", weight: 2, fillColor: "#facc15", fillOpacity: 0.22, interactive: false }).addTo(activeZoneLayer);
     }
     draftPoints.forEach((pt, i) => {
       L.circleMarker(pt, {
-        radius: 8, color: "#0f172a", weight: 2.2, fillColor: i === 0 ? "#22c55e" : "#facc15", fillOpacity: 1
-      }).bindTooltip(`จุดที่ ${i + 1}`).addTo(activeZoneLayer);
+        radius: 8, color: "#0f172a", weight: 2.2, fillColor: i === 0 ? "#22c55e" : "#facc15", fillOpacity: 1,
+        interactive: false
+      }).addTo(activeZoneLayer);
     });
-    renderSummary(`กำลังวาด (${draftPoints.length} จุด) — แตะตามแนวเขตแล้วกด "จบกรอบ"`);
+    renderSummary();
     return;
   }
 
   if (active.points.length >= 3) {
     L.polygon(active.points, {
-      color: "#0f172a", weight: 3, fillColor: active.color, fillOpacity: 0.24
+      color: "#0f172a", weight: 3, fillColor: active.color, fillOpacity: 0.24, interactive: false
     }).addTo(activeZoneLayer);
   } else if (active.points.length === 2) {
-    L.polyline(active.points, { color: "#0f172a", weight: 3 }).addTo(activeZoneLayer);
-  }
-
-  if (mode === "mid" && active.points.length >= 2) {
-    for (let i = 0; i < active.points.length; i++) {
-      const a = active.points[i];
-      const b = active.points[(i + 1) % active.points.length];
-      const midLat = Number(((a[0] + b[0]) / 2).toFixed(6));
-      const midLon = Number(((a[1] + b[1]) / 2).toFixed(6));
-      const midMarker = L.circleMarker([midLat, midLon], {
-        radius: 8, color: "#0f172a", weight: 2, fillColor: "#38bdf8", fillOpacity: 0.95
-      }).addTo(activeZoneLayer);
-
-      midMarker.on("click", (ev) => {
-        L.DomEvent.stopPropagation(ev);
-        active.points.splice(i + 1, 0, [midLat, midLon]);
-        selectedVertexIdx = i + 1;
-        mode = "drag";
-        syncModeButtons();
-        renderAll();
-        renderSummary(`แทรกจุดที่ ${i + 2} แล้ว — แตะจุดใหม่บนแผนที่เพื่อย้ายได้เลย`);
-      });
-    }
+    L.polyline(active.points, { color: "#0f172a", weight: 3, interactive: false }).addTo(activeZoneLayer);
   }
 
   active.points.forEach((pt, idx) => {
     const isPicked = (mode === "drag" && selectedVertexIdx === idx);
-    const marker = L.circleMarker(pt, {
+    L.circleMarker(pt, {
       radius: isPicked ? 11 : 9,
       color: "#0f172a",
       weight: isPicked ? 3 : 2.2,
       fillColor: mode === "del" ? "#ef4444" : (isPicked ? "#22c55e" : "#facc15"),
-      fillOpacity: 1
+      fillOpacity: 1,
+      interactive: false
     }).addTo(activeZoneLayer);
-
-    if (mode === "del") {
-      marker.on("click", (ev) => {
-        L.DomEvent.stopPropagation(ev);
-        if (active.points.length <= 3) {
-          renderSummary("ต้องเหลืออย่างน้อย 3 มุมครับ");
-          return;
-        }
-        active.points.splice(idx, 1);
-        selectedVertexIdx = null;
-        renderAll();
-        renderSummary(`ลบมุมที่ ${idx + 1} แล้ว`);
-      });
-    } else if (mode === "drag") {
-      attachTouchDrag(marker, active, idx);
-
-      marker.on("click", (ev) => {
-        L.DomEvent.stopPropagation(ev);
-        selectedVertexIdx = (selectedVertexIdx === idx) ? null : idx;
-        renderAll();
-      });
-
-      marker.on("mousedown", (ev) => {
-        L.DomEvent.stopPropagation(ev);
-        selectedVertexIdx = idx;
-        map.dragging.disable();
-        const onMove = (moveEv) => {
-          active.points[idx] = [Number(moveEv.latlng.lat.toFixed(6)), Number(moveEv.latlng.lng.toFixed(6))];
-          renderAll();
-        };
-        const onUp = () => {
-          map.dragging.enable();
-          map.off("mousemove", onMove);
-          map.off("mouseup", onUp);
-          renderSummary(`ย้ายมุมที่ ${idx + 1} แล้ว`);
-        };
-        map.on("mousemove", onMove);
-        map.on("mouseup", onUp);
-      });
-    }
   });
 
   renderSummary();
 }
 
+// รองรับลากนิ้วจากจุดมุมโดยตรง
+const mapContainer = map.getContainer();
+mapContainer.addEventListener("touchstart", (ev) => {
+  if (mode !== "drag" || !ev.touches || ev.touches.length !== 1) return;
+  const t = ev.touches[0];
+  const rect = mapContainer.getBoundingClientRect();
+  const latlng = map.containerPointToLatLng(L.point(t.clientX - rect.left, t.clientY - rect.top));
+  const nearIdx = findNearestVertexIndex(latlng, zones[selectedIdx].points, 32);
+  if (nearIdx >= 0) {
+    draggingVertexIdx = nearIdx;
+    selectedVertexIdx = nearIdx;
+    map.dragging.disable();
+    renderAll();
+  }
+}, { passive: true });
+
+mapContainer.addEventListener("touchmove", (ev) => {
+  if (draggingVertexIdx === null || !ev.touches || ev.touches.length !== 1) return;
+  ev.preventDefault();
+  const t = ev.touches[0];
+  const rect = mapContainer.getBoundingClientRect();
+  const latlng = map.containerPointToLatLng(L.point(t.clientX - rect.left, t.clientY - rect.top));
+  zones[selectedIdx].points[draggingVertexIdx] = [Number(latlng.lat.toFixed(6)), Number(latlng.lng.toFixed(6))];
+  renderAll();
+}, { passive: false });
+
+function endTouchDrag() {
+  if (draggingVertexIdx === null) return;
+  const doneIdx = draggingVertexIdx;
+  draggingVertexIdx = null;
+  map.dragging.enable();
+  renderSummary(`ย้ายมุมที่ ${doneIdx + 1} แล้ว`);
+}
+window.addEventListener("touchend", endTouchDrag);
+window.addEventListener("touchcancel", endTouchDrag);
+
+// แตะบนแผนที่เพื่อเลือกมุม / แตะย้ายมุม / แทรกจุด / ลบจุด / วาดกรอบ
 map.on("click", (e) => {
+  if (draggingVertexIdx !== null) return;
   const lat = Number(e.latlng.lat.toFixed(6));
   const lon = Number(e.latlng.lng.toFixed(6));
+  const active = zones[selectedIdx];
 
   if (mode === "draw") {
     draftPoints.push([lat, lon]);
@@ -413,19 +378,68 @@ map.on("click", (e) => {
     return;
   }
 
-  if (mode === "drag" && selectedVertexIdx !== null) {
-    const active = zones[selectedIdx];
+  if (mode === "mid") {
+    const insIdx = findNearestEdgeInsertIndex(e.latlng, active.points, 48);
+    if (insIdx >= 0) {
+      active.points.splice(insIdx, 0, [lat, lon]);
+      selectedVertexIdx = insIdx;
+      mode = "drag";
+      syncModeButtons();
+      renderAll();
+      renderSummary(`แทรกมุมที่ ${insIdx + 1} แล้ว`);
+    } else {
+      renderSummary("แตะให้ใกล้เส้นขอบโซนอีกนิดเพื่อแทรกจุดครับ");
+    }
+    return;
+  }
+
+  if (mode === "del") {
+    const delIdx = findNearestVertexIndex(e.latlng, active.points, 36);
+    if (delIdx < 0) {
+      renderSummary("แตะให้ใกล้จุดมุมที่ต้องการลบครับ");
+      return;
+    }
+    if (active.points.length <= 3) {
+      renderSummary("ต้องเหลืออย่างน้อย 3 มุมครับ");
+      return;
+    }
+    active.points.splice(delIdx, 1);
+    selectedVertexIdx = null;
+    renderAll();
+    renderSummary(`ลบมุมที่ ${delIdx + 1} แล้ว`);
+    return;
+  }
+
+  // โหมด drag: ถ้าแตะใกล้จุดมุมให้เลือกมุมนั้น (สีเขียว) แต่ถ้าเลือกมุมไว้แล้วและแตะจุดใหม่ให้ย้ายมุมไปตรงนั้นเลย
+  const nearVertex = findNearestVertexIndex(e.latlng, active.points, 30);
+  if (selectedVertexIdx !== null) {
+    if (nearVertex === selectedVertexIdx) {
+      selectedVertexIdx = null;
+      renderAll();
+      return;
+    }
     const movedIdx = selectedVertexIdx;
     active.points[movedIdx] = [lat, lon];
     selectedVertexIdx = null;
     renderAll();
     renderSummary(`ย้ายมุมที่ ${movedIdx + 1} ไปที่ ${lat}, ${lon} แล้ว`);
+    return;
+  }
+
+  if (nearVertex >= 0) {
+    selectedVertexIdx = nearVertex;
+    renderAll();
+    renderSummary(`เลือกมุมที่ ${nearVertex + 1} แล้ว — แตะตำแหน่งใหม่บนแผนที่ได้เลย`);
+  } else {
+    renderSummary("แตะใกล้จุดมุมสีเหลืองก่อน แล้วแตะตำแหน่งใหม่บนแผนที่เพื่อย้ายกรอบ");
   }
 });
 
 function setMode(newMode) {
   mode = newMode;
   selectedVertexIdx = null;
+  draggingVertexIdx = null;
+  map.dragging.enable();
   if (mode === "draw") {
     draftPoints = [];
     document.getElementById("finishDrawBtn").style.display = "inline-block";
@@ -470,6 +484,8 @@ map.on("dblclick", () => { if (mode === "draw") finishDrawing(); });
 selectEl.onchange = () => {
   selectedIdx = Number(selectEl.value);
   selectedVertexIdx = null;
+  draggingVertexIdx = null;
+  map.dragging.enable();
   if (mode === "draw") {
     draftPoints = [];
     mode = "drag";
@@ -488,6 +504,8 @@ document.getElementById("resetZoneBtn").onclick = () => {
   zones[selectedIdx].points = cleanRing(INITIAL_ZONES[selectedIdx].points);
   draftPoints = [];
   selectedVertexIdx = null;
+  draggingVertexIdx = null;
+  map.dragging.enable();
   mode = "drag";
   document.getElementById("finishDrawBtn").style.display = "none";
   syncModeButtons();
