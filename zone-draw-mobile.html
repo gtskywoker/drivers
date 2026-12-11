@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แก้กรอบโซนเดิมบนมือถือ (แนะชื่อโซน)</title>
+<title>แก้กรอบโซนเดิมบนมือถือ (ดึงมุม/แทรกมุมคลุมจุด)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
@@ -36,7 +36,7 @@
   .suggest-btn{background:#f59e0b;border-color:#d97706;color:#0f172a}
   #guideBox{
     display:none;background:#fef3c7;border:1px solid #f59e0b;color:#0f172a;
-    border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.4;
+    border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.45;
   }
   #out{
     background:#f1f5f9;border-radius:8px;padding:6px 8px;
@@ -91,7 +91,7 @@ const ZONES = [
 const ORIG = JSON.parse(JSON.stringify(ZONES));
 
 let cur = 0;
-let mode = "move"; // "move" | "suggest" | "insert" | "delete"
+let mode = "move";
 let pickedIdx = null;
 let showOrig = true;
 let tapGuide = null;
@@ -185,6 +185,19 @@ function nearestVertexOfZone(lat, lon, pts) {
     if (m < bestM) { bestM = m; bestIdx = i; }
   });
   return { idx: bestIdx, meters: bestM };
+}
+
+function bestInsertIndexForPoint(lat, lon, pts) {
+  let bestIns = pts.length, bestM = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const midLat = (a[0] + b[0]) / 2;
+    const midLon = (a[1] + b[1]) / 2;
+    const m = distMeters(lat, lon, midLat, midLon);
+    if (m < bestM) { bestM = m; bestIns = i + 1; }
+  }
+  return bestIns;
 }
 
 function nearestVertexPx(latlng, pts, maxPx = 38) {
@@ -282,23 +295,44 @@ function redraw() {
         : `ยังไม่ได้วาด → <b>ควรใช้โซน: ${bestLabel}</b> (ห่าง ~${rec.meters} ม.)`) +
       `<br>มุมใกล้สุด: <b>${vInfo}</b> ` +
       `<button id="switchRecBtn" class="suggest-btn" type="button" style="padding:3px 8px;font-size:11px">ไปแก้ ${bestLabel}</button> ` +
-      `<button id="pullRecBtn" class="ok" type="button" style="padding:3px 8px;font-size:11px">ดึงมุมมาลงจุดนี้</button>`;
+      `<button id="pullRecBtn" class="ok" type="button" style="padding:3px 8px;font-size:11px">ดึงมุมมาคลุมจุดนี้</button> ` +
+      `<button id="addRecBtn" type="button" style="padding:3px 8px;font-size:11px">แทรกมุมคลุมจุดนี้</button>`;
 
-    document.getElementById("switchRecBtn").onclick = () => selectZone(tapGuide.rec.idx);
-    document.getElementById("pullRecBtn").onclick = () => {
+    document.getElementById("switchRecBtn").onclick = (ev) => {
+      ev.stopPropagation();
+      selectZone(tapGuide.rec.idx);
+    };
+
+    document.getElementById("pullRecBtn").onclick = (ev) => {
+      ev.stopPropagation();
       const targetZoneIdx = tapGuide.rec.idx;
       const targetZone = ZONES[targetZoneIdx];
       const nv = nearestVertexOfZone(tapGuide.lat, tapGuide.lon, targetZone.pts);
       if (nv.idx >= 0) {
         targetZone.pts[nv.idx] = [tapGuide.lat, tapGuide.lon];
         cur = targetZoneIdx;
-        pickedIdx = null;
+        pickedIdx = nv.idx;
         tapGuide = null;
         mode = "move";
         syncButtons();
-        document.getElementById("status").textContent = `ดึงมุมที่ ${nv.idx + 1} ของ ${targetZone.k} ${targetZone.name} มาลงแล้ว`;
+        document.getElementById("status").textContent = `ดึงมุมที่ ${nv.idx + 1} มาคลุมจุดสีฟ้าแล้ว (แตะจุดใหม่เพื่อขยับต่อได้)`;
         redraw();
       }
+    };
+
+    document.getElementById("addRecBtn").onclick = (ev) => {
+      ev.stopPropagation();
+      const targetZoneIdx = tapGuide.rec.idx;
+      const targetZone = ZONES[targetZoneIdx];
+      const insIdx = bestInsertIndexForPoint(tapGuide.lat, tapGuide.lon, targetZone.pts);
+      targetZone.pts.splice(insIdx, 0, [tapGuide.lat, tapGuide.lon]);
+      cur = targetZoneIdx;
+      pickedIdx = insIdx;
+      tapGuide = null;
+      mode = "move";
+      syncButtons();
+      document.getElementById("status").textContent = `แทรกมุมใหม่ที่ ${insIdx + 1} คลุมจุดสีฟ้าแล้ว`;
+      redraw();
     };
   } else {
     guideEl.style.display = "none";
@@ -352,7 +386,6 @@ function handleTapAt(latlng) {
     return;
   }
 
-  // โหมดแตะย้ายมุม
   const near = nearestVertexPx(latlng, z.pts, 34);
   if (pickedIdx !== null) {
     if (near === pickedIdx) {
