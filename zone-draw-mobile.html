@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แก้กรอบโซนเดิมบนมือถือ (ดึงมุม/แทรกมุมคลุมจุด)</title>
+<title>แก้กรอบโซนเดิมบนมือถือ (ดึงมุมมาคลุมจุด)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
@@ -95,6 +95,7 @@ let mode = "move";
 let pickedIdx = null;
 let showOrig = true;
 let tapGuide = null;
+let lastActionAt = 0;
 
 const map = L.map("map").setView([9.732, 99.992], 13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
@@ -278,60 +279,63 @@ function redraw() {
 
   const guideEl = document.getElementById("guideBox");
   if (tapGuide) {
-    L.circleMarker([tapGuide.lat, tapGuide.lon], {
+    const targetLat = tapGuide.lat;
+    const targetLon = tapGuide.lon;
+    const targetZoneIdx = tapGuide.rec.idx;
+    const bestLabel = `${tapGuide.rec.best.z.k} ${tapGuide.rec.best.z.name}`;
+    const nearV = nearestVertexOfZone(targetLat, targetLon, ZONES[targetZoneIdx].pts);
+
+    L.circleMarker([targetLat, targetLon], {
       radius: 9, color: "#0f172a", weight: 2.5, fillColor: "#38bdf8", fillOpacity: 1, interactive: false
     }).addTo(layer);
 
-    const { lat, lon, rec } = tapGuide;
-    const bestLabel = `${rec.best.z.k} ${rec.best.z.name}`;
-    const nearV = nearestVertexOfZone(lat, lon, rec.best.z.pts);
     const vInfo = nearV.idx >= 0 ? `มุมที่ ${nearV.idx + 1} (~${nearV.meters} ม.)` : "-";
-
     guideEl.style.display = "block";
     guideEl.innerHTML =
-      `จุด <b>${lat}, ${lon}</b> · ` +
-      (rec.inside
-        ? `อยู่ใน: <b>${rec.matched.map(x => `${x.z.k} ${x.z.name}`).join(", ")}</b>`
-        : `ยังไม่ได้วาด → <b>ควรใช้โซน: ${bestLabel}</b> (ห่าง ~${rec.meters} ม.)`) +
+      `จุด <b>${targetLat}, ${targetLon}</b> · ` +
+      (tapGuide.rec.inside
+        ? `อยู่ใน: <b>${tapGuide.rec.matched.map(x => `${x.z.k} ${x.z.name}`).join(", ")}</b>`
+        : `ยังไม่ได้วาด → <b>ควรใช้โซน: ${bestLabel}</b> (ห่าง ~${tapGuide.rec.meters} ม.)`) +
       `<br>มุมใกล้สุด: <b>${vInfo}</b> ` +
-      `<button id="switchRecBtn" class="suggest-btn" type="button" style="padding:3px 8px;font-size:11px">ไปแก้ ${bestLabel}</button> ` +
-      `<button id="pullRecBtn" class="ok" type="button" style="padding:3px 8px;font-size:11px">ดึงมุมมาคลุมจุดนี้</button> ` +
-      `<button id="addRecBtn" type="button" style="padding:3px 8px;font-size:11px">แทรกมุมคลุมจุดนี้</button>`;
+      `<button id="switchRecBtn" class="suggest-btn" type="button" style="padding:4px 8px;font-size:11px">ไปแก้ ${bestLabel}</button> ` +
+      `<button id="pullRecBtn" class="ok" type="button" style="padding:4px 8px;font-size:11px">ดึงมุมมาคลุมจุดนี้</button> ` +
+      `<button id="addRecBtn" type="button" style="padding:4px 8px;font-size:11px">แทรกมุมคลุมจุดนี้</button>`;
 
     document.getElementById("switchRecBtn").onclick = (ev) => {
+      ev.preventDefault();
       ev.stopPropagation();
-      selectZone(tapGuide.rec.idx);
+      lastActionAt = Date.now();
+      selectZone(targetZoneIdx);
     };
 
     document.getElementById("pullRecBtn").onclick = (ev) => {
+      ev.preventDefault();
       ev.stopPropagation();
-      const targetZoneIdx = tapGuide.rec.idx;
-      const targetZone = ZONES[targetZoneIdx];
-      const nv = nearestVertexOfZone(tapGuide.lat, tapGuide.lon, targetZone.pts);
-      if (nv.idx >= 0) {
-        targetZone.pts[nv.idx] = [tapGuide.lat, tapGuide.lon];
+      lastActionAt = Date.now();
+      if (nearV.idx >= 0) {
+        ZONES[targetZoneIdx].pts[nearV.idx] = [targetLat, targetLon];
         cur = targetZoneIdx;
-        pickedIdx = nv.idx;
+        pickedIdx = null;
         tapGuide = null;
         mode = "move";
         syncButtons();
-        document.getElementById("status").textContent = `ดึงมุมที่ ${nv.idx + 1} มาคลุมจุดสีฟ้าแล้ว (แตะจุดใหม่เพื่อขยับต่อได้)`;
+        document.getElementById("status").textContent = `ดึงมุมที่ ${nearV.idx + 1} ของ ${bestLabel} มาลง ${targetLat}, ${targetLon} แล้ว`;
         redraw();
       }
     };
 
     document.getElementById("addRecBtn").onclick = (ev) => {
+      ev.preventDefault();
       ev.stopPropagation();
-      const targetZoneIdx = tapGuide.rec.idx;
-      const targetZone = ZONES[targetZoneIdx];
-      const insIdx = bestInsertIndexForPoint(tapGuide.lat, tapGuide.lon, targetZone.pts);
-      targetZone.pts.splice(insIdx, 0, [tapGuide.lat, tapGuide.lon]);
+      lastActionAt = Date.now();
+      const insIdx = bestInsertIndexForPoint(targetLat, targetLon, ZONES[targetZoneIdx].pts);
+      ZONES[targetZoneIdx].pts.splice(insIdx, 0, [targetLat, targetLon]);
       cur = targetZoneIdx;
-      pickedIdx = insIdx;
+      pickedIdx = null;
       tapGuide = null;
       mode = "move";
       syncButtons();
-      document.getElementById("status").textContent = `แทรกมุมใหม่ที่ ${insIdx + 1} คลุมจุดสีฟ้าแล้ว`;
+      document.getElementById("status").textContent = `แทรกมุมที่ ${insIdx + 1} คลุมจุด ${targetLat}, ${targetLon} แล้ว`;
       redraw();
     };
   } else {
@@ -343,6 +347,8 @@ function redraw() {
 }
 
 function handleTapAt(latlng) {
+  if (Date.now() - lastActionAt < 220) return;
+
   const lat = Number(latlng.lat.toFixed(6));
   const lon = Number(latlng.lng.toFixed(6));
   const z = ZONES[cur];
@@ -359,7 +365,7 @@ function handleTapAt(latlng) {
     const ins = nearestEdgeInsert(latlng, z.pts, 48);
     if (ins >= 0) {
       z.pts.splice(ins, 0, [lat, lon]);
-      pickedIdx = ins;
+      pickedIdx = null;
       tapGuide = null;
       mode = "move";
       syncButtons();
