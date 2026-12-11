@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตรวจกรอบโซนและพิกัดเกาะพะงัน</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
+  #map{position:absolute;inset:0}
+  #panel{
+    position:absolute;z-index:1000;top:10px;left:10px;right:10px;max-width:520px;
+    background:#fffffffa;border:1px solid #cbd5e1;border-radius:14px;
+    padding:10px 12px;box-shadow:0 4px 14px rgba(15,23,42,.18);
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .title{font-weight:800;font-size:14px;color:#0f172a}
+  .btn{
+    border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;
+    border-radius:9px;padding:5px 10px;font:700 12px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+  }
+  .btn.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+  #coordBox{
+    font-size:12px;color:#1e293b;background:#f1f5f9;
+    border-radius:9px;padding:6px 9px;line-height:1.45;
+  }
+  .ztag{
+    background:#0f172af0;color:#fff;border-radius:8px;padding:3px 7px;
+    font:700 11px system-ui,"Noto Sans Thai",sans-serif;white-space:nowrap;
+    transform:translate(-50%,-50%);display:inline-block;pointer-events:none;
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <div class="title">ตัวตรวจกรอบโซนและพิกัด (ไม่ยุ่งกับหน้าหลัก)</div>
+  <div class="row">
+    <button id="toggleZonesBtn" class="btn active" type="button">กรอบโซน</button>
+    <button id="toggleRefsBtn" class="btn active" type="button">จุดอ้างอิง/ไฟแดง</button>
+    <button id="toggleSpotsBtn" class="btn active" type="button">จุดรองาน</button>
+    <button id="copyBtn" class="btn" type="button">ก๊อปพิกัดล่าสุด</button>
+  </div>
+  <div id="coordBox">แตะหรือคลิกบนแผนที่เพื่อดูละติจูด/ลองจิจูด และเช็กว่าจุดนั้นตกอยู่ในโซนไหน</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const ISLAND_BOUNDS = [[9.665, 99.955], [9.805, 100.075]];
+
+const RAW_ZONES = [
+  {
+    k: "z3",
+    name: "ศรีธนู/หาดยาว",
+    color: "#2563eb",
+    labelPoint: [9.7660, 99.9765],
+    points: [
+      [9.7505, 99.9575], [9.7780, 99.9575], [9.7780, 99.9822],
+      [9.7660, 99.9822], [9.7505, 99.9810], [9.7505, 99.9575]
+    ]
+  },
+  {
+    k: "z4",
+    name: "โฉลกหลำ/หาดขอม",
+    color: "#7c3aed",
+    labelPoint: [9.7785, 99.9985],
+    points: [
+      [9.7660, 99.9822], [9.7990, 99.9822], [9.7990, 100.0325],
+      [9.7660, 100.0325], [9.7660, 99.9822]
+    ]
+  },
+  {
+    k: "z10",
+    name: "สมัยคงคา",
+    color: "#0891b2",
+    labelPoint: [9.7525, 99.9860],
+    points: [
+      [9.7382, 99.9810], [9.7660, 99.9822], [9.7660, 99.9916],
+      [9.7465, 99.9916], [9.7382, 99.9872], [9.7382, 99.9810]
+    ]
+  },
+  {
+    k: "z2",
+    name: "มะเดื่อหวาน",
+    color: "#d97706",
+    labelPoint: [9.7365, 100.0055],
+    points: [
+      [9.7295, 99.9916], [9.7465, 99.9916], [9.7495, 100.0325],
+      [9.7295, 100.0325], [9.7295, 99.9916]
+    ]
+  },
+  {
+    k: "z6",
+    name: "บ้านในสวน",
+    color: "#16a34a",
+    labelPoint: [9.7205, 100.0025],
+    points: [
+      [9.7118, 99.9945], [9.7295, 99.9945], [9.7295, 100.0150],
+      [9.7118, 100.0150], [9.7118, 99.9945]
+    ]
+  },
+  {
+    k: "z0",
+    name: "ท้องศาลา",
+    color: "#dc2626",
+    labelPoint: [9.7115, 99.9895],
+    points: [
+      [9.7060, 99.9785], [9.7160, 99.9785], [9.7159, 99.9945],
+      [9.7118, 100.0016], [9.7060, 100.0016], [9.7060, 99.9785]
+    ]
+  },
+  {
+    k: "z1",
+    name: "หินกอง",
+    color: "#4f46e5",
+    labelPoint: [9.7445, 99.9725],
+    points: [
+      [9.7382, 99.9610], [9.7505, 99.9610], [9.7505, 99.9810],
+      [9.7382, 99.9810], [9.7382, 99.9610]
+    ]
+  },
+  {
+    k: "z9",
+    name: "วกตุ่ม",
+    color: "#db2777",
+    labelPoint: [9.7275, 99.9845],
+    points: [
+      [9.7160, 99.9720], [9.7382, 99.9720], [9.7382, 99.9810],
+      [9.7235, 99.9916], [9.7159, 99.9945], [9.7160, 99.9720]
+    ]
+  },
+  {
+    k: "z5",
+    name: "บ้านใต้",
+    color: "#0d9488",
+    labelPoint: [9.7050, 100.0175],
+    points: [
+      [9.6980, 100.0018], [9.7118, 100.0016], [9.7118, 100.0365],
+      [9.6980, 100.0365], [9.6980, 100.0018]
+    ]
+  },
+  {
+    k: "z7",
+    name: "หาดริ้น",
+    color: "#ea580c",
+    labelPoint: [9.6772, 100.0480],
+    points: [
+      [9.6670, 100.0018], [9.6980, 100.0018], [9.6980, 100.0730],
+      [9.6670, 100.0730], [9.6670, 100.0018]
+    ]
+  },
+  {
+    k: "z8",
+    name: "ท้องนายปาน/ฝั่งตะวันออก",
+    color: "#65a30d",
+    labelPoint: [9.7660, 100.0485],
+    points: [
+      [9.7495, 100.0325], [9.7660, 100.0325], [9.7830, 100.0325],
+      [9.7830, 100.0595], [9.7685, 100.0635], [9.7495, 100.0668],
+      [9.7495, 100.0325]
+    ]
+  }
+];
+
+const TRAFFIC_LIGHTS = [
+  { name: "แยกไฟแดง_1", lat: 9.719357, lon: 99.996242 },
+  { name: "แยกไฟแดง_2_สฎ6038", lat: 9.735176, lon: 99.992741 },
+  { name: "จุดแยก_6038_Madurwan", lat: 9.740487, lon: 100.002194 },
+  { name: "จุดแยก_9.7437", lat: 9.74373, lon: 99.987247 },
+  { name: "ปั๊ม_1", lat: 9.711338, lon: 99.991595 },
+  { name: "ปั๊ม_2", lat: 9.728269, lon: 100.001316 },
+  { name: "ปั๊ม_3", lat: 9.703273, lon: 100.013863 },
+  { name: "ปั๊ม_4", lat: 9.70004, lon: 100.028751 },
+  { name: "ปั๊ม_5", lat: 9.772116, lon: 100.006946 },
+  { name: "ปั๊ม_Shell_222_2_ม1", lat: 9.7089738, lon: 100.0023994 },
+  { name: "ปั๊ม_บางจาก_สาขา2_33", lat: 9.74398, lon: 99.98859 }
+];
+
+const SAFE_PARKING_SPOTS = [
+  { name: "หน้า 7-Eleven ท้องศาลา", lat: 9.7118, lon: 99.9922 },
+  { name: "ร่มไม้ข้างทางตลาดท้องศาลา", lat: 9.7102, lon: 99.9888 },
+  { name: "หน้ามินิมาร์ทหินกอง", lat: 9.7448, lon: 99.9742 },
+  { name: "ปากซอยมะเดื่อหวาน", lat: 9.7365, lon: 99.9968 },
+  { name: "ร่มไม้ทางเข้ามะเดื่อหวาน", lat: 9.7418, lon: 99.9925 },
+  { name: "ย่านศรีธนู", lat: 9.7585, lon: 99.9695 },
+  { name: "จุดแวะหาดยาว", lat: 9.7720, lon: 99.9745 },
+  { name: "โฉลกหลำ", lat: 9.7765, lon: 99.9935 },
+  { name: "ริมทางบ้านใต้", lat: 9.7025, lon: 100.0155 },
+  { name: "ใกล้แยกบ้านใต้", lat: 9.6995, lon: 100.0295 },
+  { name: "บ้านในสวน", lat: 9.7195, lon: 99.9985 },
+  { name: "ย่านหาดริ้น", lat: 9.6785, lon: 100.0525 },
+  { name: "ท้องนายปาน", lat: 9.7635, lon: 100.0455 },
+  { name: "ย่านวกตุ่ม", lat: 9.7265, lon: 99.9835 },
+  { name: "สมัยคงคา", lat: 9.7515, lon: 99.9855 }
+];
+
+const map = L.map("map", { zoomControl: true });
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: "© OpenStreetMap"
+}).addTo(map);
+map.fitBounds(ISLAND_BOUNDS, { paddingTopLeft: [16, 130], paddingBottomRight: [16, 20] });
+
+const zonesLayer = L.layerGroup().addTo(map);
+const refsLayer = L.layerGroup().addTo(map);
+const spotsLayer = L.layerGroup().addTo(map);
+
+function pointInPolygon(lat, lon, ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][1], yi = ring[i][0];
+    const xj = ring[j][1], yj = ring[j][0];
+    const intersect = ((yi > lat) !== (yj > lat)) &&
+      (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function findMatchedZones(lat, lon) {
+  return RAW_ZONES.filter(z => pointInPolygon(lat, lon, z.points));
+}
+
+RAW_ZONES.forEach(z => {
+  L.polygon(z.points, {
+    color: z.color,
+    weight: 2.2,
+    fillColor: z.color,
+    fillOpacity: 0.14
+  }).bindPopup(`<b>${z.name}</b> (${z.k})`).addTo(zonesLayer);
+
+  if (Array.isArray(z.labelPoint) && z.labelPoint.length === 2) {
+    L.marker(z.labelPoint, {
+      interactive: false,
+      icon: L.divIcon({
+        className: "",
+        iconSize: [0, 0],
+        html: `<div class="ztag">${z.name} (${z.k})</div>`
+      })
+    }).addTo(zonesLayer);
+  }
+});
+
+TRAFFIC_LIGHTS.forEach(t => {
+  L.circleMarker([t.lat, t.lon], {
+    radius: 6,
+    color: "#ffffff",
+    weight: 1.5,
+    fillColor: "#dc2626",
+    fillOpacity: 0.9
+  }).bindPopup(`<b>${t.name}</b><br>${t.lat.toFixed(6)}, ${t.lon.toFixed(6)}`).addTo(refsLayer);
+});
+
+SAFE_PARKING_SPOTS.forEach(s => {
+  L.circleMarker([s.lat, s.lon], {
+    radius: 6,
+    color: "#ffffff",
+    weight: 1.5,
+    fillColor: "#16a34a",
+    fillOpacity: 0.9
+  }).bindPopup(`<b>จุดรองาน: ${s.name}</b><br>${s.lat.toFixed(6)}, ${s.lon.toFixed(6)}`).addTo(spotsLayer);
+});
+
+let lastCopied = "";
+let pickMarker = null;
+
+map.on("click", e => {
+  const lat = Number(e.latlng.lat.toFixed(6));
+  const lon = Number(e.latlng.lng.toFixed(6));
+  const matched = findMatchedZones(lat, lon);
+  const zoneText = matched.length
+    ? matched.map(m => `${m.name} (${m.k})`).join(", ")
+    : "นอกกรอบ Polygon หลัก";
+
+  lastCopied = `[${lat}, ${lon}]`;
+  if (!pickMarker) {
+    pickMarker = L.circleMarker([lat, lon], {
+      radius: 8,
+      color: "#0f172a",
+      weight: 2.5,
+      fillColor: "#facc15",
+      fillOpacity: 1
+    }).addTo(map);
+  } else {
+    pickMarker.setLatLng([lat, lon]);
+  }
+
+  document.getElementById("coordBox").innerHTML =
+    `พิกัด: <b>${lat}, ${lon}</b> · รูปแบบโค้ด: <code>[${lat}, ${lon}]</code><br>` +
+    `โซนที่ทับจุดนี้: <b>${zoneText}</b>`;
+});
+
+document.getElementById("copyBtn").onclick = async () => {
+  if (!lastCopied) return;
+  try {
+    await navigator.clipboard.writeText(lastCopied);
+    document.getElementById("coordBox").innerHTML += `<br><span style="color:#15803d;font-weight:700">ก๊อปปี้ ${lastCopied} แล้ว</span>`;
+  } catch (e) {}
+};
+
+function wireToggle(btnId, grp) {
+  const btn = document.getElementById(btnId);
+  btn.onclick = () => {
+    const isOn = map.hasLayer(grp);
+    if (isOn) {
+      map.removeLayer(grp);
+      btn.classList.remove("active");
+    } else {
+      map.addLayer(grp);
+      btn.classList.add("active");
+    }
+  };
+}
+wireToggle("toggleZonesBtn", zonesLayer);
+wireToggle("toggleRefsBtn", refsLayer);
+wireToggle("toggleSpotsBtn", spotsLayer);
+</script>
+</body>
+</html>
