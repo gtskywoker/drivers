@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แก้กรอบโซนเดิมบนมือถือ (สลับโซนง่าย)</title>
+<title>แก้กรอบโซนเดิมบนมือถือ (มีรอยเดิม)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
@@ -59,11 +59,12 @@
 
   <div class="row">
     <button id="copyBtn" class="ok" type="button">ก๊อปพิกัดทีเดียว</button>
+    <button id="toggleOrig" class="active" type="button">รอยเดิม</button>
     <button id="resetBtn" type="button">คืนค่าโซนนี้</button>
     <span id="status" style="font-size:12px;font-weight:700;color:#1d4ed8">พร้อม</span>
   </div>
 
-  <div id="out">แตะจุดสีเหลือง -> แตะจุดใหม่ · เสร็จแล้วแตะโซนอื่นหรือปุ่มโซนด้านบนเพื่อไปแก้โซนถัดไปได้เลย</div>
+  <div id="out">เส้นประสีเทาคือ "รอยเดิม" ของโซนที่กำลังแก้ · แตะจุดสีเหลือง -> แตะจุดใหม่เพื่อย้าย</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -84,9 +85,10 @@ const ZONES = [
 const ORIG = JSON.parse(JSON.stringify(ZONES));
 
 let cur = 0;
-let mode = "move"; // "move" | "insert" | "delete"
+let mode = "move";
 let pickedIdx = null;
 let lastClickTime = 0;
+let showOrig = true;
 
 const map = L.map("map").setView([9.732, 99.992], 13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
@@ -146,7 +148,6 @@ function nearestEdgeInsert(latlng, pts, maxPx = 48) {
 function redraw() {
   layer.clearLayers();
 
-  // กรอบโซนอื่น: แตะที่กรอบเพื่อสลับไปแก้โซนนั้นได้ทันที
   ZONES.forEach((z, i) => {
     if (i === cur) return;
     if (z.pts.length >= 3) {
@@ -166,10 +167,23 @@ function redraw() {
     }
   });
 
-  // กรอบโซนที่กำลังแก้
+  // แสดงรอยเดิมของโซนที่กำลังแก้ (เส้นประสีเทา + จุดเดิมโปร่งๆ)
+  const origPts = ORIG[cur]?.pts || [];
+  if (showOrig && origPts.length >= 3) {
+    L.polygon(origPts, {
+      color: "#475569", weight: 2, dashArray: "6 5", fill: false, interactive: false
+    }).addTo(layer);
+    origPts.forEach((p) => {
+      L.circleMarker(p, {
+        radius: 6, color: "#475569", weight: 1.8, fillColor: "#ffffff", fillOpacity: 0.85, interactive: false
+      }).addTo(layer);
+    });
+  }
+
+  // กรอบใหม่ที่กำลังแก้
   const z = ZONES[cur];
   if (z.pts.length >= 3) {
-    L.polygon(z.pts, { color: "#000", weight: 3, fillColor: z.color, fillOpacity: 0.25, interactive: false }).addTo(layer);
+    L.polygon(z.pts, { color: "#000", weight: 3, fillColor: z.color, fillOpacity: 0.24, interactive: false }).addTo(layer);
   }
   z.pts.forEach((p, i) => {
     const isSel = (mode === "move" && pickedIdx === i);
@@ -263,6 +277,12 @@ map.on("click", e => {
 document.getElementById("clearPick").onclick = () => {
   pickedIdx = null;
   document.getElementById("status").textContent = "ยกเลิกเลือกจุดแล้ว";
+  redraw();
+};
+
+document.getElementById("toggleOrig").onclick = function () {
+  showOrig = !showOrig;
+  this.classList.toggle("active", showOrig);
   redraw();
 };
 
