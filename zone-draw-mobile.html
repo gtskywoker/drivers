@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แก้กรอบโซนเดิมบนมือถือ (ดึงมุมมาคลุมจุด)</title>
+<title>แก้กรอบโซนเดิมบนมือถือ</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
@@ -296,7 +296,7 @@ function redraw() {
       (tapGuide.rec.inside
         ? `อยู่ใน: <b>${tapGuide.rec.matched.map(x => `${x.z.k} ${x.z.name}`).join(", ")}</b>`
         : `ยังไม่ได้วาด → <b>ควรใช้โซน: ${bestLabel}</b> (ห่าง ~${tapGuide.rec.meters} ม.)`) +
-      `<br>มุมใกล้สุด: <b>${vInfo}</b> ` +
+      `<br>มุมแนะนำ: <b>${vInfo}</b> ` +
       `<button id="switchRecBtn" class="suggest-btn" type="button" style="padding:4px 8px;font-size:11px">ไปแก้ ${bestLabel}</button> ` +
       `<button id="pullRecBtn" class="ok" type="button" style="padding:4px 8px;font-size:11px">ดึงมุมมาคลุมจุดนี้</button> ` +
       `<button id="addRecBtn" type="button" style="padding:4px 8px;font-size:11px">แทรกมุมคลุมจุดนี้</button>`;
@@ -346,18 +346,24 @@ function redraw() {
   document.getElementById("out").innerHTML = `<b>${z.name} (${z.k})</b> · ${z.pts.length} มุม<br><code>${fmt(z.pts)}</code>`;
 }
 
+function showSuggestionAt(latlng) {
+  const lat = Number(latlng.lat.toFixed(6));
+  const lon = Number(latlng.lng.toFixed(6));
+  const rec = recommendZone(lat, lon);
+  tapGuide = { lat, lon, rec };
+  document.getElementById("status").textContent = `ควรใช้: ${rec.best.z.k} ${rec.best.z.name}`;
+  redraw();
+}
+
 function handleTapAt(latlng) {
-  if (Date.now() - lastActionAt < 220) return;
+  if (Date.now() - lastActionAt < 200) return;
 
   const lat = Number(latlng.lat.toFixed(6));
   const lon = Number(latlng.lng.toFixed(6));
   const z = ZONES[cur];
 
   if (mode === "suggest") {
-    const rec = recommendZone(lat, lon);
-    tapGuide = { lat, lon, rec };
-    document.getElementById("status").textContent = `ควรใช้: ${rec.best.z.k} ${rec.best.z.name}`;
-    redraw();
+    showSuggestionAt(latlng);
     return;
   }
 
@@ -414,7 +420,11 @@ function handleTapAt(latlng) {
     tapGuide = null;
     document.getElementById("status").textContent = `เลือกมุมที่ ${near + 1} (สีเขียว) — แตะจุดใหม่`;
     redraw();
+    return;
   }
+
+  // ถ้าไม่ได้โดนมุมใดในโหมด move ก็แสดงคำแนะนำชื่อโซนและมุมใกล้สุดให้ทันที
+  showSuggestionAt(latlng);
 }
 
 map.on("click", (e) => handleTapAt(e.latlng));
@@ -425,7 +435,7 @@ function setMode(m) {
   if (m !== "suggest") tapGuide = null;
   syncButtons();
   document.getElementById("status").textContent =
-    m === "move" ? "แตะจุดสีเหลืองเพื่อเลือกมุม" :
+    m === "move" ? "แตะจุดสีเหลืองเพื่อเลือกมุม หรือจิ้มที่ว่างเพื่อดูโซน" :
     m === "suggest" ? "จิ้มจุดบนแผนที่เพื่อดูว่าควรใช้โซนใด" :
     m === "insert" ? "แตะบนเส้นขอบเพื่อแทรกจุด" : "แตะจุดสีแดงเพื่อลบ";
   redraw();
