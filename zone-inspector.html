@@ -2,36 +2,36 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ตัวแก้กรอบโซนและก๊อปพิกัดเกาะพะงัน</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ตัวแก้กรอบโซน (โหมดมือถือ)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
-  #map{position:absolute;inset:0}
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif;overscroll-behavior:none}
+  #map{position:absolute;inset:0;touch-action:none}
   #panel{
-    position:absolute;z-index:1000;top:10px;left:10px;right:10px;max-width:640px;
+    position:absolute;z-index:1000;top:8px;left:8px;right:8px;max-width:640px;
     background:#fffffffa;border:1px solid #cbd5e1;border-radius:14px;
-    padding:10px 12px;box-shadow:0 4px 14px rgba(15,23,42,.18);
-    display:flex;flex-direction:column;gap:8px;
+    padding:9px 10px;box-shadow:0 4px 14px rgba(15,23,42,.18);
+    display:flex;flex-direction:column;gap:7px;
   }
   .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .title{font-weight:800;font-size:14px;color:#0f172a}
+  .title{font-weight:800;font-size:13.5px;color:#0f172a}
   select{
-    border:1px solid #94a3b8;background:#fff;color:#0f172a;
-    border-radius:9px;padding:5px 8px;font:700 12px system-ui,"Noto Sans Thai",sans-serif;
+    flex:1;min-width:140px;border:1px solid #94a3b8;background:#fff;color:#0f172a;
+    border-radius:9px;padding:6px 8px;font:700 12.5px system-ui,"Noto Sans Thai",sans-serif;
   }
   .btn{
     border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;
-    border-radius:9px;padding:5px 10px;font:700 12px system-ui,"Noto Sans Thai",sans-serif;
-    cursor:pointer;
+    border-radius:10px;padding:7px 10px;font:700 12px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;touch-action:manipulation;
   }
   .btn.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
   .btn.warn.active{background:#dc2626;border-color:#dc2626;color:#fff}
   .btn.ok{background:#15803d;border-color:#15803d;color:#fff}
   #coordBox{
     font-size:12px;color:#1e293b;background:#f1f5f9;
-    border-radius:9px;padding:6px 9px;line-height:1.45;
-    max-height:110px;overflow:auto;
+    border-radius:9px;padding:7px 9px;line-height:1.45;
+    max-height:96px;overflow:auto;
   }
   code{user-select:all;word-break:break-all}
   .ztag{
@@ -39,33 +39,37 @@
     font:700 11px system-ui,"Noto Sans Thai",sans-serif;white-space:nowrap;
     transform:translate(-50%,-50%);display:inline-block;pointer-events:none;
   }
+  .collapsed-body{display:none !important}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="panel">
   <div class="row" style="justify-content:space-between">
-    <div class="title">ตัวแก้กรอบโซน & ก๊อปพิกัดทีเดียว</div>
+    <div class="title">แก้กรอบโซน (มือถือ)</div>
     <select id="zoneSelect"></select>
+    <button id="togglePanelBtn" class="btn" type="button">ย่อแผง</button>
   </div>
 
-  <div class="row">
-    <button id="modeDragBtn" class="btn active" type="button">ลากยืดหดมุม</button>
-    <button id="modeMidBtn" class="btn" type="button">แทรกจุดกลาง</button>
-    <button id="modeDelBtn" class="btn warn" type="button">ลบจุดมุม</button>
-    <button id="modeDrawBtn" class="btn" type="button">วาดกรอบใหม่</button>
-    <button id="finishDrawBtn" class="btn ok" type="button" style="display:none">จบกรอบ</button>
-    <button id="resetZoneBtn" class="btn" type="button">คืนค่าโซนนี้</button>
-  </div>
+  <div id="panelBody" style="display:flex;flex-direction:column;gap:7px">
+    <div class="row">
+      <button id="modeDragBtn" class="btn active" type="button">ลาก/แตะย้ายมุม</button>
+      <button id="modeMidBtn" class="btn" type="button">แทรกจุดกลาง</button>
+      <button id="modeDelBtn" class="btn warn" type="button">ลบจุดมุม</button>
+      <button id="modeDrawBtn" class="btn" type="button">วาดกรอบใหม่</button>
+      <button id="finishDrawBtn" class="btn ok" type="button" style="display:none">จบกรอบ</button>
+      <button id="resetZoneBtn" class="btn" type="button">คืนค่า</button>
+    </div>
 
-  <div class="row">
-    <button id="copyArrayBtn" class="btn ok" type="button">ก๊อปพิกัดโซนนี้ทีเดียว</button>
-    <button id="copyPointsPropBtn" class="btn" type="button">ก๊อปเป็น points:[...]</button>
-    <button id="toggleOtherZonesBtn" class="btn active" type="button">กรอบโซนอื่น</button>
-    <button id="toggleRefsBtn" class="btn active" type="button">จุดอ้างอิง/รองาน</button>
-  </div>
+    <div class="row">
+      <button id="copyArrayBtn" class="btn ok" type="button">ก๊อปพิกัดทีเดียว</button>
+      <button id="copyPointsPropBtn" class="btn" type="button">ก๊อป points:[...]</button>
+      <button id="toggleOtherZonesBtn" class="btn active" type="button">โซนอื่น</button>
+      <button id="toggleRefsBtn" class="btn active" type="button">จุดอ้างอิง</button>
+    </div>
 
-  <div id="coordBox">เลือกโซนด้านบน แล้วลากจุดมุมเพื่อยืดหดกรอบ หรือกด "วาดกรอบใหม่" แล้วจิ้มจุดตามแนวเขต จากนั้นกด "ก๊อปพิกัดโซนนี้ทีเดียว"</div>
+    <div id="coordBox">แตะจุดสีเหลือง 1 ครั้งเพื่อเลือกมุม แล้วแตะจุดใหม่บนแผนที่ (หรือลากนิ้วตรงจุดได้เลย)</div>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -160,15 +164,12 @@ function cleanRing(pts) {
   return arr;
 }
 
-const zones = INITIAL_ZONES.map(z => ({
-  ...z,
-  points: cleanRing(z.points)
-}));
-
-let selectedIdx = zones.findIndex(z => z.k === "z9"); // เริ่มต้นที่ "วกตุ่ม"
+const zones = INITIAL_ZONES.map(z => ({ ...z, points: cleanRing(z.points) }));
+let selectedIdx = zones.findIndex(z => z.k === "z9");
 if (selectedIdx < 0) selectedIdx = 0;
 
 let mode = "drag"; // "drag" | "mid" | "del" | "draw"
+let selectedVertexIdx = null;
 let draftPoints = [];
 
 const map = L.map("map", { zoomControl: true, doubleClickZoom: false });
@@ -176,7 +177,7 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: "© OpenStreetMap"
 }).addTo(map);
-map.fitBounds(ISLAND_BOUNDS, { paddingTopLeft: [16, 165], paddingBottomRight: [16, 20] });
+map.fitBounds(ISLAND_BOUNDS, { paddingTopLeft: [12, 165], paddingBottomRight: [12, 20] });
 
 const otherZonesLayer = L.layerGroup().addTo(map);
 const activeZoneLayer = L.layerGroup().addTo(map);
@@ -184,14 +185,14 @@ const refsLayer = L.layerGroup().addTo(map);
 
 TRAFFIC_LIGHTS.forEach(t => {
   L.circleMarker([t.lat, t.lon], {
-    radius: 5, color: "#fff", weight: 1.5, fillColor: "#dc2626", fillOpacity: 0.9
-  }).bindTooltip(`${t.name}`).addTo(refsLayer);
+    radius: 6, color: "#fff", weight: 1.5, fillColor: "#dc2626", fillOpacity: 0.9
+  }).bindTooltip(t.name).addTo(refsLayer);
 });
 
 SAFE_PARKING_SPOTS.forEach(s => {
   L.circleMarker([s.lat, s.lon], {
-    radius: 5, color: "#fff", weight: 1.5, fillColor: "#16a34a", fillOpacity: 0.9
-  }).bindTooltip(`จุดรองาน: ${s.name}`).addTo(refsLayer);
+    radius: 6, color: "#fff", weight: 1.5, fillColor: "#16a34a", fillOpacity: 0.9
+  }).bindTooltip("จุดรองาน: " + s.name).addTo(refsLayer);
 });
 
 const selectEl = document.getElementById("zoneSelect");
@@ -209,21 +210,67 @@ function formatCoordsArray(pts) {
   return "[" + closed.map(p => `[${p[0].toFixed(6)}, ${p[1].toFixed(6)}]`).join(", ") + "]";
 }
 
-function renderSummary(extraMsg = "") {
-  const z = zones[selectedIdx];
-  const arrStr = formatCoordsArray(z.points);
-  document.getElementById("coordBox").innerHTML =
-    `โซนที่เลือก: <b>${z.name} (${z.k})</b> · จำนวนมุม: <b>${z.points.length}</b> · โหมด: <b>${modeLabel(mode)}</b>` +
-    (extraMsg ? `<br><span style="color:#15803d;font-weight:700">${extraMsg}</span>` : "") +
-    `<br><code>${arrStr}</code>`;
-}
-
 function modeLabel(m) {
-  if (m === "drag") return "ลากยืดหดมุม";
+  if (m === "drag") return "ลาก/แตะย้ายมุม";
   if (m === "mid") return "แทรกจุดกลาง";
   if (m === "del") return "ลบจุดมุม";
   if (m === "draw") return "วาดกรอบใหม่";
   return m;
+}
+
+function renderSummary(extraMsg = "") {
+  const z = zones[selectedIdx];
+  const arrStr = formatCoordsArray(z.points);
+  const pickHint = (mode === "drag" && selectedVertexIdx !== null)
+    ? `เลือกมุมที่ ${selectedVertexIdx + 1} อยู่ — แตะตำแหน่งใหม่บนแผนที่ได้เลย`
+    : "แตะจุดสีเหลือง 1 ครั้งเพื่อเลือกมุม แล้วแตะจุดใหม่บนแผนที่ (หรือลากนิ้วตรงจุดได้เลย)";
+  document.getElementById("coordBox").innerHTML =
+    `<b>${z.name} (${z.k})</b> · ${z.points.length} มุม · ${extraMsg || pickHint}` +
+    `<br><code>${arrStr}</code>`;
+}
+
+function attachTouchDrag(marker, active, idx) {
+  let dragging = false;
+
+  const onTouchStart = (ev) => {
+    if (mode !== "drag") return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    dragging = true;
+    selectedVertexIdx = idx;
+    map.dragging.disable();
+    renderAll();
+  };
+
+  const onTouchMove = (ev) => {
+    if (!dragging || !ev.touches || !ev.touches.length) return;
+    ev.preventDefault();
+    const t = ev.touches[0];
+    const rect = map.getContainer().getBoundingClientRect();
+    const pt = L.point(t.clientX - rect.left, t.clientY - rect.top);
+    const latlng = map.containerPointToLatLng(pt);
+    active.points[idx] = [Number(latlng.lat.toFixed(6)), Number(latlng.lng.toFixed(6))];
+    renderAll();
+  };
+
+  const onTouchEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    map.dragging.enable();
+    window.removeEventListener("touchmove", onTouchMove, { passive: false });
+    window.removeEventListener("touchend", onTouchEnd);
+    renderSummary(`ย้ายมุมที่ ${idx + 1} แล้ว`);
+  };
+
+  marker.on("add", () => {
+    const el = marker.getElement();
+    if (!el) return;
+    el.addEventListener("touchstart", (ev) => {
+      onTouchStart(ev);
+      window.addEventListener("touchmove", onTouchMove, { passive: false });
+      window.addEventListener("touchend", onTouchEnd);
+    }, { passive: false });
+  });
 }
 
 function renderAll() {
@@ -238,6 +285,7 @@ function renderAll() {
       }).on("click", () => {
         if (mode === "draw") return;
         selectedIdx = idx;
+        selectedVertexIdx = null;
         selectEl.value = idx;
         renderAll();
       }).addTo(otherZonesLayer);
@@ -264,10 +312,10 @@ function renderAll() {
     }
     draftPoints.forEach((pt, i) => {
       L.circleMarker(pt, {
-        radius: 6, color: "#0f172a", weight: 2, fillColor: i === 0 ? "#22c55e" : "#facc15", fillOpacity: 1
+        radius: 8, color: "#0f172a", weight: 2.2, fillColor: i === 0 ? "#22c55e" : "#facc15", fillOpacity: 1
       }).bindTooltip(`จุดที่ ${i + 1}`).addTo(activeZoneLayer);
     });
-    renderSummary(`กำลังวาดกรอบใหม่ (${draftPoints.length} จุด) — แตะจุดบนแผนที่เรื่อยๆ แล้วกด "จบกรอบ"`);
+    renderSummary(`กำลังวาด (${draftPoints.length} จุด) — แตะตามแนวเขตแล้วกด "จบกรอบ"`);
     return;
   }
 
@@ -279,7 +327,6 @@ function renderAll() {
     L.polyline(active.points, { color: "#0f172a", weight: 3 }).addTo(activeZoneLayer);
   }
 
-  // จุดกึ่งกลางขอบ สำหรับโหมดแทรกจุดกลาง
   if (mode === "mid" && active.points.length >= 2) {
     for (let i = 0; i < active.points.length; i++) {
       const a = active.points[i];
@@ -287,54 +334,65 @@ function renderAll() {
       const midLat = Number(((a[0] + b[0]) / 2).toFixed(6));
       const midLon = Number(((a[1] + b[1]) / 2).toFixed(6));
       const midMarker = L.circleMarker([midLat, midLon], {
-        radius: 6, color: "#0f172a", weight: 2, fillColor: "#38bdf8", fillOpacity: 0.95
-      }).bindTooltip("คลิกเพื่อแทรกจุดใหม่ตรงนี้").addTo(activeZoneLayer);
+        radius: 8, color: "#0f172a", weight: 2, fillColor: "#38bdf8", fillOpacity: 0.95
+      }).addTo(activeZoneLayer);
 
       midMarker.on("click", (ev) => {
         L.DomEvent.stopPropagation(ev);
         active.points.splice(i + 1, 0, [midLat, midLon]);
+        selectedVertexIdx = i + 1;
         mode = "drag";
         syncModeButtons();
         renderAll();
-        renderSummary(`แทรกจุดใหม่แล้ว — ลากจุดสีเหลืองเพื่อยืดหดได้เลย`);
+        renderSummary(`แทรกจุดที่ ${i + 2} แล้ว — แตะจุดใหม่บนแผนที่เพื่อย้ายได้เลย`);
       });
     }
   }
 
-  // จุดมุมของโซนที่เลือก
   active.points.forEach((pt, idx) => {
+    const isPicked = (mode === "drag" && selectedVertexIdx === idx);
     const marker = L.circleMarker(pt, {
-      radius: 7, color: "#0f172a", weight: 2.2,
-      fillColor: mode === "del" ? "#ef4444" : "#facc15", fillOpacity: 1
-    }).bindTooltip(`มุม ${idx + 1}: ${pt[0].toFixed(6)}, ${pt[1].toFixed(6)}`).addTo(activeZoneLayer);
+      radius: isPicked ? 11 : 9,
+      color: "#0f172a",
+      weight: isPicked ? 3 : 2.2,
+      fillColor: mode === "del" ? "#ef4444" : (isPicked ? "#22c55e" : "#facc15"),
+      fillOpacity: 1
+    }).addTo(activeZoneLayer);
 
     if (mode === "del") {
       marker.on("click", (ev) => {
         L.DomEvent.stopPropagation(ev);
         if (active.points.length <= 3) {
-          renderSummary("ต้องเหลือจุดมุมอย่างน้อย 3 จุดครับ");
+          renderSummary("ต้องเหลืออย่างน้อย 3 มุมครับ");
           return;
         }
         active.points.splice(idx, 1);
+        selectedVertexIdx = null;
         renderAll();
         renderSummary(`ลบมุมที่ ${idx + 1} แล้ว`);
       });
     } else if (mode === "drag") {
+      attachTouchDrag(marker, active, idx);
+
+      marker.on("click", (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        selectedVertexIdx = (selectedVertexIdx === idx) ? null : idx;
+        renderAll();
+      });
+
       marker.on("mousedown", (ev) => {
         L.DomEvent.stopPropagation(ev);
+        selectedVertexIdx = idx;
         map.dragging.disable();
         const onMove = (moveEv) => {
-          const lat = Number(moveEv.latlng.lat.toFixed(6));
-          const lon = Number(moveEv.latlng.lng.toFixed(6));
-          active.points[idx] = [lat, lon];
-          marker.setLatLng([lat, lon]);
+          active.points[idx] = [Number(moveEv.latlng.lat.toFixed(6)), Number(moveEv.latlng.lng.toFixed(6))];
           renderAll();
         };
         const onUp = () => {
           map.dragging.enable();
           map.off("mousemove", onMove);
           map.off("mouseup", onUp);
-          renderSummary(`อัปเดตมุมที่ ${idx + 1} แล้ว`);
+          renderSummary(`ย้ายมุมที่ ${idx + 1} แล้ว`);
         };
         map.on("mousemove", onMove);
         map.on("mouseup", onUp);
@@ -345,8 +403,29 @@ function renderAll() {
   renderSummary();
 }
 
+map.on("click", (e) => {
+  const lat = Number(e.latlng.lat.toFixed(6));
+  const lon = Number(e.latlng.lng.toFixed(6));
+
+  if (mode === "draw") {
+    draftPoints.push([lat, lon]);
+    renderAll();
+    return;
+  }
+
+  if (mode === "drag" && selectedVertexIdx !== null) {
+    const active = zones[selectedIdx];
+    const movedIdx = selectedVertexIdx;
+    active.points[movedIdx] = [lat, lon];
+    selectedVertexIdx = null;
+    renderAll();
+    renderSummary(`ย้ายมุมที่ ${movedIdx + 1} ไปที่ ${lat}, ${lon} แล้ว`);
+  }
+});
+
 function setMode(newMode) {
   mode = newMode;
+  selectedVertexIdx = null;
   if (mode === "draw") {
     draftPoints = [];
     document.getElementById("finishDrawBtn").style.display = "inline-block";
@@ -364,35 +443,33 @@ function syncModeButtons() {
   document.getElementById("modeDrawBtn").classList.toggle("active", mode === "draw");
 }
 
-map.on("click", (e) => {
-  if (mode !== "draw") return;
-  const lat = Number(e.latlng.lat.toFixed(6));
-  const lon = Number(e.latlng.lng.toFixed(6));
-  draftPoints.push([lat, lon]);
-  renderAll();
-});
-
 function finishDrawing() {
   if (draftPoints.length < 3) {
-    renderSummary("ต้องจิ้มอย่างน้อย 3 จุดก่อนจึงจะจบกรอบได้ครับ");
+    renderSummary("ต้องจิ้มอย่างน้อย 3 จุดก่อนครับ");
     return;
   }
   zones[selectedIdx].points = cleanRing(draftPoints);
   draftPoints = [];
+  selectedVertexIdx = null;
   mode = "drag";
   document.getElementById("finishDrawBtn").style.display = "none";
   syncModeButtons();
   renderAll();
-  renderSummary("วาดกรอบใหม่เสร็จแล้ว สามารถลากมุมปรับเพิ่ม หรือกดก๊อปพิกัดได้เลย");
+  renderSummary("วาดกรอบใหม่เสร็จแล้ว กดก๊อปพิกัดทีเดียวได้เลย");
 }
 
+document.getElementById("togglePanelBtn").onclick = function () {
+  const body = document.getElementById("panelBody");
+  const collapsed = body.classList.toggle("collapsed-body");
+  this.textContent = collapsed ? "กางแผง" : "ย่อแผง";
+};
+
 document.getElementById("finishDrawBtn").onclick = finishDrawing;
-map.on("dblclick", () => {
-  if (mode === "draw") finishDrawing();
-});
+map.on("dblclick", () => { if (mode === "draw") finishDrawing(); });
 
 selectEl.onchange = () => {
   selectedIdx = Number(selectEl.value);
+  selectedVertexIdx = null;
   if (mode === "draw") {
     draftPoints = [];
     mode = "drag";
@@ -408,33 +485,33 @@ document.getElementById("modeDelBtn").onclick = () => setMode("del");
 document.getElementById("modeDrawBtn").onclick = () => setMode("draw");
 
 document.getElementById("resetZoneBtn").onclick = () => {
-  const init = INITIAL_ZONES[selectedIdx];
-  zones[selectedIdx].points = cleanRing(init.points);
+  zones[selectedIdx].points = cleanRing(INITIAL_ZONES[selectedIdx].points);
   draftPoints = [];
+  selectedVertexIdx = null;
   mode = "drag";
   document.getElementById("finishDrawBtn").style.display = "none";
   syncModeButtons();
   renderAll();
-  renderSummary("คืนค่าพิกัดเดิมของโซนนี้แล้ว");
+  renderSummary("คืนค่าพิกัดเดิมแล้ว");
 };
 
 async function copyText(text, label) {
   try {
     await navigator.clipboard.writeText(text);
-    renderSummary(`ก๊อปปี้${label}เรียบร้อย พร้อมวางในโค้ด`);
+    renderSummary(`ก๊อปปี้${label}เรียบร้อย`);
   } catch (err) {
-    renderSummary("ก๊อปอัตโนมัติไม่สำเร็จ — กดเลือกข้อความในกล่องด้านล่างแล้วก๊อปได้เลย");
+    renderSummary("ก๊อปอัตโนมัติไม่สำเร็จ — กดเลือกตัวอักษรในกล่องด้านล่างแล้วก๊อปได้เลย");
   }
 }
 
 document.getElementById("copyArrayBtn").onclick = () => {
   const z = zones[selectedIdx];
-  copyText(formatCoordsArray(z.points), `พิกัดโซน ${z.name} (${z.k})`);
+  copyText(formatCoordsArray(z.points), `พิกัด ${z.name}`);
 };
 
 document.getElementById("copyPointsPropBtn").onclick = () => {
   const z = zones[selectedIdx];
-  copyText(`points: ${formatCoordsArray(z.points)}`, `points: [...] ของ ${z.name} (${z.k})`);
+  copyText(`points: ${formatCoordsArray(z.points)}`, `points:[...] ของ ${z.name}`);
 };
 
 document.getElementById("toggleOtherZonesBtn").onclick = function () {
