@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แก้กรอบโซนเดิมบนมือถือ</title>
+<title>แก้กรอบโซนเดิมบนมือถือ (จัดต่อเนื่อง)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
@@ -37,13 +37,14 @@
     <button id="mMove" class="active" type="button">แตะย้ายมุมเดิม</button>
     <button id="mInsert" type="button">แทรกจุดกลาง</button>
     <button id="mDelete" class="warn" type="button">ลบจุด</button>
+    <button id="clearPick" type="button">ยกเลิกเลือกจุด</button>
   </div>
   <div class="row">
     <button id="copyBtn" class="ok" type="button">ก๊อปพิกัดทีเดียว</button>
     <button id="resetBtn" type="button">คืนค่าเดิม</button>
     <span id="status" style="font-size:12px;font-weight:700;color:#1d4ed8">แตะจุดสีเหลืองเพื่อเลือกมุม</span>
   </div>
-  <div id="out">1) แตะจุดมุมสีเหลืองบนกรอบเดิม (จะเปลี่ยนเป็นสีเขียว) · 2) แตะตำแหน่งใหม่บนแผนที่เพื่อย้ายมุมนั้น</div>
+  <div id="out">1) แตะจุดมุมสีเหลือง (เปลี่ยนเป็นสีเขียว) · 2) แตะจุดใหม่บนแผนที่ · เสร็จแล้วแตะจุดอื่นจัดต่อได้เลย</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -66,6 +67,7 @@ const ORIG = JSON.parse(JSON.stringify(ZONES));
 let cur = 0;
 let mode = "move"; // "move" | "insert" | "delete"
 let pickedIdx = null;
+let lastClickTime = 0;
 
 const map = L.map("map").setView([9.732, 99.992], 13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
@@ -148,6 +150,10 @@ function setMode(m) {
 }
 
 map.on("click", e => {
+  const now = Date.now();
+  if (now - lastClickTime < 140) return; // กันการแตะซ้ำเด้งสองรอบบนมือถือ
+  lastClickTime = now;
+
   const lat = Number(e.latlng.lat.toFixed(6));
   const lon = Number(e.latlng.lng.toFixed(6));
   const z = ZONES[cur];
@@ -177,24 +183,24 @@ map.on("click", e => {
     }
     z.pts.splice(del, 1);
     pickedIdx = null;
-    document.getElementById("status").textContent = `ลบมุมที่ ${del + 1} แล้ว`;
+    document.getElementById("status").textContent = `ลบมุมที่ ${del + 1} แล้ว — แตะจุดอื่นต่อได้เลย`;
     redraw();
     return;
   }
 
-  // โหมดแตะย้ายมุมเดิม
+  // โหมดแตะย้ายมุมเดิม: ย้ายเสร็จแล้วเคลียร์ pickedIdx ทันที พร้อมให้เลือกมุมถัดไป
   const near = nearestVertex(e.latlng, z.pts, 34);
   if (pickedIdx !== null) {
     if (near === pickedIdx) {
       pickedIdx = null;
-      document.getElementById("status").textContent = "ยกเลิกการเลือกมุม";
+      document.getElementById("status").textContent = "ยกเลิกเลือกมุมแล้ว — แตะมุมอื่นได้เลย";
       redraw();
       return;
     }
     const idx = pickedIdx;
     z.pts[idx] = [lat, lon];
     pickedIdx = null;
-    document.getElementById("status").textContent = `ย้ายมุมที่ ${idx + 1} แล้ว`;
+    document.getElementById("status").textContent = `ย้ายมุมที่ ${idx + 1} แล้ว — แตะจุดอื่นจัดต่อได้เลย`;
     redraw();
     return;
   }
@@ -205,6 +211,12 @@ map.on("click", e => {
     redraw();
   }
 });
+
+document.getElementById("clearPick").onclick = () => {
+  pickedIdx = null;
+  document.getElementById("status").textContent = "เคลียร์จุดที่เลือกแล้ว — แตะมุมสีเหลืองเพื่อเลือกใหม่";
+  redraw();
+};
 
 sel.onchange = () => { cur = Number(sel.value); pickedIdx = null; setMode("move"); };
 document.getElementById("mMove").onclick = () => setMode("move");
