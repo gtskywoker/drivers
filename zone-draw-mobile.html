@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แก้กรอบโซนเดิมบนมือถือ (จัดต่อเนื่อง)</title>
+<title>แก้กรอบโซนเดิมบนมือถือ (สลับโซนง่าย)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
@@ -14,53 +14,72 @@
     padding:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);
     display:flex;flex-direction:column;gap:6px;
   }
-  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  select,button{
-    border:1px solid #94a3b8;border-radius:8px;padding:6px 10px;
+  .row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .zone-pills{
+    display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .zpill{
+    flex:0 0 auto;border:1px solid #94a3b8;border-radius:999px;
+    padding:4px 9px;font:700 11.5px system-ui,"Noto Sans Thai",sans-serif;
+    background:#f8fafc;color:#0f172a;cursor:pointer;
+  }
+  .zpill.active{background:#0f172a;border-color:#0f172a;color:#fff}
+  button{
+    border:1px solid #94a3b8;border-radius:8px;padding:6px 9px;
     font:700 12px system-ui,"Noto Sans Thai",sans-serif;background:#f8fafc;color:#0f172a;
+    cursor:pointer;
   }
   .active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
   .ok{background:#15803d;border-color:#15803d;color:#fff}
   .warn{background:#dc2626;border-color:#dc2626;color:#fff}
   #out{
     background:#f1f5f9;border-radius:8px;padding:6px 8px;
-    font-size:12px;line-height:1.4;max-height:92px;overflow:auto;
+    font-size:12px;line-height:1.4;max-height:88px;overflow:auto;
   }
   code{user-select:all;word-break:break-all}
+  .zlabel{
+    background:#0f172acc;color:#fff;border-radius:6px;padding:2px 6px;
+    font:700 10.5px system-ui,"Noto Sans Thai",sans-serif;white-space:nowrap;
+    transform:translate(-50%,-50%);display:inline-block;pointer-events:none;
+  }
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="bar">
+  <div id="zonePills" class="zone-pills"></div>
+
   <div class="row">
-    <select id="zoneSel"></select>
-    <button id="mMove" class="active" type="button">แตะย้ายมุมเดิม</button>
-    <button id="mInsert" type="button">แทรกจุดกลาง</button>
+    <button id="mMove" class="active" type="button">แตะย้ายมุม</button>
+    <button id="mInsert" type="button">แทรกจุด</button>
     <button id="mDelete" class="warn" type="button">ลบจุด</button>
     <button id="clearPick" type="button">ยกเลิกเลือกจุด</button>
   </div>
+
   <div class="row">
     <button id="copyBtn" class="ok" type="button">ก๊อปพิกัดทีเดียว</button>
-    <button id="resetBtn" type="button">คืนค่าเดิม</button>
-    <span id="status" style="font-size:12px;font-weight:700;color:#1d4ed8">แตะจุดสีเหลืองเพื่อเลือกมุม</span>
+    <button id="resetBtn" type="button">คืนค่าโซนนี้</button>
+    <span id="status" style="font-size:12px;font-weight:700;color:#1d4ed8">พร้อม</span>
   </div>
-  <div id="out">1) แตะจุดมุมสีเหลือง (เปลี่ยนเป็นสีเขียว) · 2) แตะจุดใหม่บนแผนที่ · เสร็จแล้วแตะจุดอื่นจัดต่อได้เลย</div>
+
+  <div id="out">แตะจุดสีเหลือง -> แตะจุดใหม่ · เสร็จแล้วแตะโซนอื่นหรือปุ่มโซนด้านบนเพื่อไปแก้โซนถัดไปได้เลย</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const ZONES = [
-  { k: "z9", name: "วกตุ่ม", color: "#db2777", pts: [[9.7160, 99.9720], [9.7382, 99.9720], [9.7382, 99.9810], [9.7235, 99.9916], [9.7159, 99.9945]] },
-  { k: "z2", name: "มะเดื่อหวาน", color: "#d97706", pts: [[9.7295, 99.9916], [9.7465, 99.9916], [9.7495, 100.0325], [9.7295, 100.0325]] },
-  { k: "z10", name: "สมัยคงคา", color: "#0891b2", pts: [[9.7382, 99.9810], [9.7660, 99.9822], [9.7660, 99.9916], [9.7465, 99.9916], [9.7382, 99.9872]] },
-  { k: "z0", name: "ท้องศาลา", color: "#dc2626", pts: [[9.7060, 99.9785], [9.7160, 99.9785], [9.7159, 99.9945], [9.7118, 100.0016], [9.7060, 100.0016]] },
-  { k: "z1", name: "หินกอง", color: "#4f46e5", pts: [[9.7382, 99.9610], [9.7505, 99.9610], [9.7505, 99.9810], [9.7382, 99.9810]] },
-  { k: "z6", name: "บ้านในสวน", color: "#16a34a", pts: [[9.7118, 99.9945], [9.7295, 99.9945], [9.7295, 100.0150], [9.7118, 100.0150]] },
-  { k: "z5", name: "บ้านใต้", color: "#0d9488", pts: [[9.6980, 100.0018], [9.7118, 100.0016], [9.7118, 100.0365], [9.6980, 100.0365]] },
-  { k: "z3", name: "ศรีธนู/หาดยาว", color: "#2563eb", pts: [[9.7505, 99.9575], [9.7780, 99.9575], [9.7780, 99.9822], [9.7660, 99.9822], [9.7505, 99.9810]] },
-  { k: "z4", name: "โฉลกหลำ/หาดขอม", color: "#7c3aed", pts: [[9.7660, 99.9822], [9.7990, 99.9822], [9.7990, 100.0325], [9.7660, 100.0325]] },
-  { k: "z7", name: "หาดริ้น", color: "#ea580c", pts: [[9.6670, 100.0018], [9.6980, 100.0018], [9.6980, 100.0730], [9.6670, 100.0730]] },
-  { k: "z8", name: "ท้องนายปาน/ฝั่งตะวันออก", color: "#65a30d", pts: [[9.7495, 100.0325], [9.7660, 100.0325], [9.7830, 100.0325], [9.7830, 100.0595], [9.7685, 100.0635], [9.7495, 100.0668]] }
+  { k: "z9", name: "วกตุ่ม", color: "#db2777", lp: [9.7265, 99.9835], pts: [[9.7160, 99.9720], [9.7382, 99.9720], [9.7382, 99.9810], [9.7235, 99.9916], [9.7159, 99.9945]] },
+  { k: "z2", name: "มะเดื่อหวาน", color: "#d97706", lp: [9.7365, 100.0055], pts: [[9.7295, 99.9916], [9.7465, 99.9916], [9.7495, 100.0325], [9.7295, 100.0325]] },
+  { k: "z10", name: "สมัยคงคา", color: "#0891b2", lp: [9.7525, 99.9860], pts: [[9.7382, 99.9810], [9.7660, 99.9822], [9.7660, 99.9916], [9.7465, 99.9916], [9.7382, 99.9872]] },
+  { k: "z0", name: "ท้องศาลา", color: "#dc2626", lp: [9.7115, 99.9895], pts: [[9.7060, 99.9785], [9.7160, 99.9785], [9.7159, 99.9945], [9.7118, 100.0016], [9.7060, 100.0016]] },
+  { k: "z1", name: "หินกอง", color: "#4f46e5", lp: [9.7445, 99.9725], pts: [[9.7382, 99.9610], [9.7505, 99.9610], [9.7505, 99.9810], [9.7382, 99.9810]] },
+  { k: "z6", name: "บ้านในสวน", color: "#16a34a", lp: [9.7205, 100.0025], pts: [[9.7118, 99.9945], [9.7295, 99.9945], [9.7295, 100.0150], [9.7118, 100.0150]] },
+  { k: "z5", name: "บ้านใต้", color: "#0d9488", lp: [9.7050, 100.0175], pts: [[9.6980, 100.0018], [9.7118, 100.0016], [9.7118, 100.0365], [9.6980, 100.0365]] },
+  { k: "z3", name: "ศรีธนู/หาดยาว", color: "#2563eb", lp: [9.7660, 99.9765], pts: [[9.7505, 99.9575], [9.7780, 99.9575], [9.7780, 99.9822], [9.7660, 99.9822], [9.7505, 99.9810]] },
+  { k: "z4", name: "โฉลกหลำ/หาดขอม", color: "#7c3aed", lp: [9.7785, 99.9985], pts: [[9.7660, 99.9822], [9.7990, 99.9822], [9.7990, 100.0325], [9.7660, 100.0325]] },
+  { k: "z7", name: "หาดริ้น", color: "#ea580c", lp: [9.6772, 100.0480], pts: [[9.6670, 100.0018], [9.6980, 100.0018], [9.6980, 100.0730], [9.6670, 100.0730]] },
+  { k: "z8", name: "ท้องนายปาน/ฝั่งตะวันออก", color: "#65a30d", lp: [9.7660, 100.0485], pts: [[9.7495, 100.0325], [9.7660, 100.0325], [9.7830, 100.0325], [9.7830, 100.0595], [9.7685, 100.0635], [9.7495, 100.0668]] }
 ];
 const ORIG = JSON.parse(JSON.stringify(ZONES));
 
@@ -73,13 +92,28 @@ const map = L.map("map").setView([9.732, 99.992], 13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
 const layer = L.layerGroup().addTo(map);
 
-const sel = document.getElementById("zoneSel");
-ZONES.forEach((z, i) => {
-  const op = document.createElement("option");
-  op.value = i;
-  op.textContent = `${z.k} ${z.name}`;
-  sel.appendChild(op);
+const pillsWrap = document.getElementById("zonePills");
+const pillButtons = ZONES.map((z, i) => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "zpill" + (i === cur ? " active" : "");
+  btn.textContent = `${z.k} ${z.name}`;
+  btn.onclick = () => selectZone(i);
+  pillsWrap.appendChild(btn);
+  return btn;
 });
+
+function selectZone(i) {
+  cur = i;
+  pickedIdx = null;
+  mode = "move";
+  pillButtons.forEach((b, idx) => b.classList.toggle("active", idx === cur));
+  document.getElementById("mMove").classList.add("active");
+  document.getElementById("mInsert").classList.remove("active");
+  document.getElementById("mDelete").classList.remove("active");
+  document.getElementById("status").textContent = `กำลังแก้ ${ZONES[cur].k} ${ZONES[cur].name}`;
+  redraw();
+}
 
 function fmt(pts) {
   if (!pts || !pts.length) return "[]";
@@ -111,13 +145,28 @@ function nearestEdgeInsert(latlng, pts, maxPx = 48) {
 
 function redraw() {
   layer.clearLayers();
+
+  // กรอบโซนอื่น: แตะที่กรอบเพื่อสลับไปแก้โซนนั้นได้ทันที
   ZONES.forEach((z, i) => {
     if (i === cur) return;
     if (z.pts.length >= 3) {
-      L.polygon(z.pts, { color: z.color, weight: 1.5, fillColor: z.color, fillOpacity: 0.08, interactive: false }).addTo(layer);
+      const poly = L.polygon(z.pts, {
+        color: z.color, weight: 1.6, fillColor: z.color, fillOpacity: 0.08, interactive: true
+      }).addTo(layer);
+      poly.on("click", (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        selectZone(i);
+      });
+    }
+    if (z.lp) {
+      L.marker(z.lp, {
+        interactive: false,
+        icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="zlabel">${z.k} ${z.name}</div>` })
+      }).addTo(layer);
     }
   });
 
+  // กรอบโซนที่กำลังแก้
   const z = ZONES[cur];
   if (z.pts.length >= 3) {
     L.polygon(z.pts, { color: "#000", weight: 3, fillColor: z.color, fillOpacity: 0.25, interactive: false }).addTo(layer);
@@ -151,7 +200,7 @@ function setMode(m) {
 
 map.on("click", e => {
   const now = Date.now();
-  if (now - lastClickTime < 140) return; // กันการแตะซ้ำเด้งสองรอบบนมือถือ
+  if (now - lastClickTime < 140) return;
   lastClickTime = now;
 
   const lat = Number(e.latlng.lat.toFixed(6));
@@ -183,42 +232,40 @@ map.on("click", e => {
     }
     z.pts.splice(del, 1);
     pickedIdx = null;
-    document.getElementById("status").textContent = `ลบมุมที่ ${del + 1} แล้ว — แตะจุดอื่นต่อได้เลย`;
+    document.getElementById("status").textContent = `ลบมุมที่ ${del + 1} แล้ว`;
     redraw();
     return;
   }
 
-  // โหมดแตะย้ายมุมเดิม: ย้ายเสร็จแล้วเคลียร์ pickedIdx ทันที พร้อมให้เลือกมุมถัดไป
   const near = nearestVertex(e.latlng, z.pts, 34);
   if (pickedIdx !== null) {
     if (near === pickedIdx) {
       pickedIdx = null;
-      document.getElementById("status").textContent = "ยกเลิกเลือกมุมแล้ว — แตะมุมอื่นได้เลย";
+      document.getElementById("status").textContent = "ยกเลิกเลือกมุมแล้ว";
       redraw();
       return;
     }
     const idx = pickedIdx;
     z.pts[idx] = [lat, lon];
     pickedIdx = null;
-    document.getElementById("status").textContent = `ย้ายมุมที่ ${idx + 1} แล้ว — แตะจุดอื่นจัดต่อได้เลย`;
+    document.getElementById("status").textContent = `ย้ายมุมที่ ${idx + 1} แล้ว — แตะจุดอื่นหรือโซนอื่นได้เลย`;
     redraw();
     return;
   }
 
   if (near >= 0) {
     pickedIdx = near;
-    document.getElementById("status").textContent = `เลือกมุมที่ ${near + 1} (สีเขียว) — แตะจุดใหม่บนแผนที่`;
+    document.getElementById("status").textContent = `เลือกมุมที่ ${near + 1} (สีเขียว) — แตะจุดใหม่`;
     redraw();
   }
 });
 
 document.getElementById("clearPick").onclick = () => {
   pickedIdx = null;
-  document.getElementById("status").textContent = "เคลียร์จุดที่เลือกแล้ว — แตะมุมสีเหลืองเพื่อเลือกใหม่";
+  document.getElementById("status").textContent = "ยกเลิกเลือกจุดแล้ว";
   redraw();
 };
 
-sel.onchange = () => { cur = Number(sel.value); pickedIdx = null; setMode("move"); };
 document.getElementById("mMove").onclick = () => setMode("move");
 document.getElementById("mInsert").onclick = () => setMode("insert");
 document.getElementById("mDelete").onclick = () => setMode("delete");
@@ -226,7 +273,7 @@ document.getElementById("mDelete").onclick = () => setMode("delete");
 document.getElementById("resetBtn").onclick = () => {
   ZONES[cur].pts = JSON.parse(JSON.stringify(ORIG[cur].pts));
   pickedIdx = null;
-  document.getElementById("status").textContent = "คืนค่ากรอบเดิมแล้ว";
+  document.getElementById("status").textContent = "คืนค่าโซนนี้แล้ว";
   redraw();
 };
 
