@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แก้กรอบโซนเดิมบนมือถือ (มีรอยเดิม)</title>
+<title>แก้กรอบโซนเดิมบนมือถือ (แนะชื่อโซนที่ควรใช้)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
@@ -33,9 +33,10 @@
   .active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
   .ok{background:#15803d;border-color:#15803d;color:#fff}
   .warn{background:#dc2626;border-color:#dc2626;color:#fff}
+  .suggest-btn{background:#f59e0b;border-color:#d97706;color:#0f172a}
   #out{
     background:#f1f5f9;border-radius:8px;padding:6px 8px;
-    font-size:12px;line-height:1.4;max-height:88px;overflow:auto;
+    font-size:12px;line-height:1.42;max-height:118px;overflow:auto;
   }
   code{user-select:all;word-break:break-all}
   .zlabel{
@@ -64,7 +65,7 @@
     <span id="status" style="font-size:12px;font-weight:700;color:#1d4ed8">พร้อม</span>
   </div>
 
-  <div id="out">เส้นประสีเทาคือ "รอยเดิม" ของโซนที่กำลังแก้ · แตะจุดสีเหลือง -> แตะจุดใหม่เพื่อย้าย</div>
+  <div id="out">แตะจุดสีเหลือง -> แตะจุดใหม่ · หรือแตะที่ว่างที่ยังไม่ได้วาดเพื่อดูว่าควรใช้ชื่อโซนใด</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -89,6 +90,7 @@ let mode = "move";
 let pickedIdx = null;
 let lastClickTime = 0;
 let showOrig = true;
+let tapGuide = null;
 
 const map = L.map("map").setView([9.732, 99.992], 13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
@@ -108,6 +110,7 @@ const pillButtons = ZONES.map((z, i) => {
 function selectZone(i) {
   cur = i;
   pickedIdx = null;
+  tapGuide = null;
   mode = "move";
   pillButtons.forEach((b, idx) => b.classList.toggle("active", idx === cur));
   document.getElementById("mMove").classList.add("active");
@@ -123,7 +126,69 @@ function fmt(pts) {
   return "[" + closed.map(p => `[${p[0].toFixed(6)}, ${p[1].toFixed(6)}]`).join(", ") + "]";
 }
 
-function nearestVertex(latlng, pts, maxPx = 38) {
+function distMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function pointInPolygon(lat, lon, ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][1], yi = ring[i][0];
+    const xj = ring[j][1], yj = ring[j][0];
+    const intersect = ((yi > lat) !== (yj > lat)) &&
+      (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function zoneCenter(z) {
+  if (Array.isArray(z.lp) && z.lp.length === 2) return z.lp;
+  const lat = z.pts.reduce((s, p) => s + p[0], 0) / z.pts.length;
+  const lon = z.pts.reduce((s, p) => s + p[1], 0) / z.pts.length;
+  return [lat, lon];
+}
+
+function recommendZone(lat, lon) {
+  const matched = ZONES.map((z, idx) => ({ z, idx })).filter(x => pointInPolygon(lat, lon, x.z.pts));
+  if (matched.length) {
+    return {
+      inside: true,
+      matched,
+      best: matched[0],
+      meters: 0
+    };
+  }
+  let best = null, bestM = Infinity;
+  ZONES.forEach((z, idx) => {
+    const c = zoneCenter(z);
+    const m = distMeters(lat, lon, c[0], c[1]);
+    if (m < bestM) { bestM = m; best = { z, idx }; }
+  });
+  return {
+    inside: false,
+    matched: [],
+    best,
+    meters: bestM
+  };
+}
+
+function nearestVertexOfZone(lat, lon, pts) {
+  let bestIdx = -1, bestM = Infinity;
+  pts.forEach((p, i) => {
+    const m = distMeters(lat, lon, p[0], p[1]);
+    if (m < bestM) { bestM = m; bestIdx = i; }
+  });
+  return { idx: bestIdx, meters: bestM };
+}
+
+function nearestVertexPx(latlng, pts, maxPx = 38) {
   const tap = map.latLngToContainerPoint(latlng);
   let best = -1, bestD = Infinity;
   pts.forEach((p, i) => {
@@ -143,6 +208,25 @@ function nearestEdgeInsert(latlng, pts, maxPx = 48) {
     if (d <= maxPx && d < bestD) { bestD = d; best = i + 1; }
   }
   return best;
+}
+
+function renderGuideHtml() {
+  if (!tapGuide) return "";
+  const { lat, lon, rec } = tapGuide;
+  const bestLabel = `${rec.best.z.k} ${rec.best.z.name}`;
+  const titleLine = rec.inside
+    ? `จุดนี้อยู่ใน: <b>${rec.matched.map(x => `${x.z.k} ${x.z.name}`).join(", ")}</b>`
+    : `จุดนี้ยังไม่ได้วาด · <b>ควรใช้โซน: ${bestLabel}</b> (ห่าง ~${rec.meters} ม.)`;
+
+  const nearV = nearestVertexOfZone(lat, lon, rec.best.z.pts);
+  const vInfo = nearV.idx >= 0 ? `มุมที่ ${nearV.idx + 1} ของ ${bestLabel} (~${nearV.meters} ม.)` : "-";
+
+  return `<div style="margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1">
+    พิกัด: <b>${lat}, ${lon}</b> · ${titleLine}<br>
+    มุมใกล้สุด: <b>${vInfo}</b>
+    <button id="switchRecBtn" class="suggest-btn" type="button" style="padding:3px 8px;font-size:11px;margin-left:4px">ไปแก้ ${bestLabel}</button>
+    <button id="pullRecBtn" class="ok" type="button" style="padding:3px 8px;font-size:11px;margin-left:3px">ดึงมุมมาคลุมจุดนี้</button>
+  </div>`;
 }
 
 function redraw() {
@@ -167,7 +251,6 @@ function redraw() {
     }
   });
 
-  // แสดงรอยเดิมของโซนที่กำลังแก้ (เส้นประสีเทา + จุดเดิมโปร่งๆ)
   const origPts = ORIG[cur]?.pts || [];
   if (showOrig && origPts.length >= 3) {
     L.polygon(origPts, {
@@ -180,7 +263,6 @@ function redraw() {
     });
   }
 
-  // กรอบใหม่ที่กำลังแก้
   const z = ZONES[cur];
   if (z.pts.length >= 3) {
     L.polygon(z.pts, { color: "#000", weight: 3, fillColor: z.color, fillOpacity: 0.24, interactive: false }).addTo(layer);
@@ -197,7 +279,37 @@ function redraw() {
     }).addTo(layer);
   });
 
-  document.getElementById("out").innerHTML = `<b>${z.name} (${z.k})</b> · ${z.pts.length} มุม<br><code>${fmt(z.pts)}</code>`;
+  if (tapGuide) {
+    L.circleMarker([tapGuide.lat, tapGuide.lon], {
+      radius: 8, color: "#0f172a", weight: 2.5, fillColor: "#38bdf8", fillOpacity: 0.95, interactive: false
+    }).addTo(layer);
+  }
+
+  document.getElementById("out").innerHTML =
+    `<b>${z.name} (${z.k})</b> · ${z.pts.length} มุม<br><code>${fmt(z.pts)}</code>` + renderGuideHtml();
+
+  const switchBtn = document.getElementById("switchRecBtn");
+  if (switchBtn && tapGuide) {
+    switchBtn.onclick = () => selectZone(tapGuide.rec.idx);
+  }
+
+  const pullBtn = document.getElementById("pullRecBtn");
+  if (pullBtn && tapGuide) {
+    pullBtn.onclick = () => {
+      const targetZoneIdx = tapGuide.rec.idx;
+      const targetZone = ZONES[targetZoneIdx];
+      const nearV = nearestVertexOfZone(tapGuide.lat, tapGuide.lon, targetZone.pts);
+      if (nearV.idx >= 0) {
+        targetZone.pts[nearV.idx] = [tapGuide.lat, tapGuide.lon];
+        cur = targetZoneIdx;
+        pickedIdx = null;
+        tapGuide = null;
+        pillButtons.forEach((b, idx) => b.classList.toggle("active", idx === cur));
+        document.getElementById("status").textContent = `ย้ายมุมที่ ${nearV.idx + 1} ของ ${targetZone.k} ${targetZone.name} มาคลุมจุดนี้แล้ว`;
+        redraw();
+      }
+    };
+  }
 }
 
 function setMode(m) {
@@ -226,10 +338,11 @@ map.on("click", e => {
     if (ins >= 0) {
       z.pts.splice(ins, 0, [lat, lon]);
       pickedIdx = ins;
+      tapGuide = null;
       mode = "move";
       document.getElementById("mMove").classList.add("active");
       document.getElementById("mInsert").classList.remove("active");
-      document.getElementById("status").textContent = `แทรกมุมที่ ${ins + 1} แล้ว — แตะจุดใหม่เพื่อย้าย`;
+      document.getElementById("status").textContent = `แทรกมุมที่ ${ins + 1} แล้ว`;
       redraw();
     } else {
       document.getElementById("status").textContent = "แตะให้ใกล้เส้นขอบอีกนิด";
@@ -238,7 +351,7 @@ map.on("click", e => {
   }
 
   if (mode === "delete") {
-    const del = nearestVertex(e.latlng, z.pts, 38);
+    const del = nearestVertexPx(e.latlng, z.pts, 38);
     if (del < 0) return;
     if (z.pts.length <= 3) {
       document.getElementById("status").textContent = "ต้องเหลืออย่างน้อย 3 มุม";
@@ -246,12 +359,13 @@ map.on("click", e => {
     }
     z.pts.splice(del, 1);
     pickedIdx = null;
+    tapGuide = null;
     document.getElementById("status").textContent = `ลบมุมที่ ${del + 1} แล้ว`;
     redraw();
     return;
   }
 
-  const near = nearestVertex(e.latlng, z.pts, 34);
+  const near = nearestVertexPx(e.latlng, z.pts, 34);
   if (pickedIdx !== null) {
     if (near === pickedIdx) {
       pickedIdx = null;
@@ -262,6 +376,7 @@ map.on("click", e => {
     const idx = pickedIdx;
     z.pts[idx] = [lat, lon];
     pickedIdx = null;
+    tapGuide = null;
     document.getElementById("status").textContent = `ย้ายมุมที่ ${idx + 1} แล้ว — แตะจุดอื่นหรือโซนอื่นได้เลย`;
     redraw();
     return;
@@ -269,14 +384,23 @@ map.on("click", e => {
 
   if (near >= 0) {
     pickedIdx = near;
+    tapGuide = null;
     document.getElementById("status").textContent = `เลือกมุมที่ ${near + 1} (สีเขียว) — แตะจุดใหม่`;
     redraw();
+    return;
   }
+
+  // จิ้มจุดว่างที่ไม่ได้เลือกมุม -> บอกว่าควรใช้ชื่อโซนใด
+  const rec = recommendZone(lat, lon);
+  tapGuide = { lat, lon, rec };
+  document.getElementById("status").textContent = `แนะนำ: ${rec.best.z.k} ${rec.best.z.name}`;
+  redraw();
 });
 
 document.getElementById("clearPick").onclick = () => {
   pickedIdx = null;
-  document.getElementById("status").textContent = "ยกเลิกเลือกจุดแล้ว";
+  tapGuide = null;
+  document.getElementById("status").textContent = "เคลียร์การเลือกแล้ว";
   redraw();
 };
 
@@ -293,6 +417,7 @@ document.getElementById("mDelete").onclick = () => setMode("delete");
 document.getElementById("resetBtn").onclick = () => {
   ZONES[cur].pts = JSON.parse(JSON.stringify(ORIG[cur].pts));
   pickedIdx = null;
+  tapGuide = null;
   document.getElementById("status").textContent = "คืนค่าโซนนี้แล้ว";
   redraw();
 };
