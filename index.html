@@ -1113,12 +1113,12 @@ const SAFE_PARKING_SPOTS = [
   { id: "sp_madueawan_2", name: "จุดร่มไม้ทางเข้ามะเดื่อหวาน", zoneKey: "z2", kind: "ร่มเงา/จุดพักรอ", lat: 9.7418, lon: 99.9925, safeScore: 85 },
   { id: "sp_srithanu_1", name: "จุดรองานย่านศรีธนู", zoneKey: "z3", kind: "จุดจอดรอริมทาง", lat: 9.7585, lon: 99.9695, safeScore: 88 },
   { id: "sp_srithanu_2", name: "จุดรอหน้าจุดแวะหาดยาว", zoneKey: "z3", kind: "จุดพักรอ", lat: 9.7720, lon: 99.9745, safeScore: 84 },
-  { id: "sp_chaloklam_1", name: "จุดรองานโฉลกหลำ", zoneKey: "z4", kind: "จุดจอดรอริมทาง", lat: 9.7765, lon: 99.9935, safeScore: 88 },
+  { id: "sp_chaloklam_1", name: "จุดรองานโฉลกหลำ/แม่หาด", zoneKey: "z4", kind: "จุดจอดรอริมทาง", lat: 9.7765, lon: 99.9935, safeScore: 88 },
   { id: "sp_bantai_1", name: "จุดรอริมทางบ้านใต้", zoneKey: "z5", kind: "จุดจอดรอริมทาง", lat: 9.7025, lon: 100.0155, safeScore: 89 },
   { id: "sp_bantai_2", name: "จุดรอใกล้แยกบ้านใต้", zoneKey: "z5", kind: "จุดพักรอ", lat: 9.6995, lon: 100.0295, safeScore: 85 },
   { id: "sp_naisuan_1", name: "จุดรองานบ้านในสวน", zoneKey: "z6", kind: "จุดจอดรอริมทาง", lat: 9.7195, lon: 99.9985, safeScore: 87 },
   { id: "sp_haadrin_1", name: "จุดรองานย่านหาดริ้น", zoneKey: "z7", kind: "จุดจอดรอริมทาง", lat: 9.6785, lon: 100.0525, safeScore: 88 },
-  { id: "sp_thongnaipan_1", name: "จุดรองานท้องนายปาน", zoneKey: "z8", kind: "จุดจอดรอริมทาง", lat: 9.7635, lon: 100.0455, safeScore: 86 },
+  { id: "sp_thongnaipan_1", name: "จุดรองานทองนาง/ฝั่งตะวันออก", zoneKey: "z8", kind: "จุดจอดรอริมทาง", lat: 9.7635, lon: 100.0455, safeScore: 86 },
   { id: "sp_woktum_1", name: "จุดรองานย่านวกตุ่ม", zoneKey: "z9", kind: "จุดจอดรอริมทาง", lat: 9.7265, lon: 99.9835, safeScore: 87 },
   { id: "sp_samaekongka_1", name: "จุดรองานสมัยคงคา", zoneKey: "z10", kind: "จุดจอดรอริมทาง", lat: 9.7515, lon: 99.9855, safeScore: 86 }
 ];
@@ -2408,8 +2408,9 @@ const zonePolyLayer = L.layerGroup().addTo(map);
 const alertMarkerLayer = L.layerGroup().addTo(map);
 const layer = L.layerGroup().addTo(map);
 
-// จุดพิกัดอ้างอิงโซน (รวม 2 จุดที่เพิ่ม: 9.7351, 99.9927 และ 9.7367, 99.9910)
+// จุดพิกัดอ้างอิงโซน (รวมจุด 9.725500, 100.002300 เข้าโซน z2 มะเดื่อหวาน)
 const ZONE_REFERENCE_POINTS = [
+  { name: "จุดรอยต่อ_มะเดื่อหวาน_9.7255", zoneKey: "z2", lat: 9.725500, lon: 100.002300, radiusM: 140 },
   { name: "จุดเพิ่ม_พิกัดใหม่_1", zoneKey: "z9", lat: 9.7351, lon: 99.9927, radiusM: 120 },
   { name: "จุดเพิ่ม_พิกัดใหม่_2", zoneKey: "z9", lat: 9.7367, lon: 99.9910, radiusM: 120 },
   { name: "จุดเพิ่ม_มะเดื่อหวาน_1", zoneKey: "z2", lat: 9.7419, lon: 99.9886, radiusM: 120 },
@@ -2428,80 +2429,14 @@ const ZONE_REFERENCE_POINTS = [
 
 const RAW_ZONES = [
   {
-    k: "z3",
-    name: "ศรีธนู/หาดยาว",
-    labelPoint: [9.7660, 99.9765],
-    points: [
-      [9.7505, 99.9575],
-      [9.7780, 99.9575],
-      [9.7780, 99.9822],
-      [9.7660, 99.9822],
-      [9.7505, 99.9810],
-      [9.7505, 99.9575]
-    ]
-  },
-  {
-    k: "z4",
-    name: "โฉลกหลำ/หาดขอม",
-    labelPoint: [9.7785, 99.9985],
-    points: [
-      [9.7660, 99.9822],
-      [9.7990, 99.9822],
-      [9.7990, 100.0325],
-      [9.7660, 100.0325],
-      [9.7660, 99.9822]
-    ]
-  },
-  {
-    k: "z10",
-    name: "สมัยคงคา",
-    labelPoint: [9.7525, 99.9860],
-    points: [
-      [9.7382, 99.9810],
-      [9.7660, 99.9822],
-      [9.7660, 99.9916],
-      [9.7465, 99.9916],
-      [9.7382, 99.9895],
-      [9.7382, 99.9810]
-    ]
-  },
-  {
-    k: "z2",
-    name: "มะเดื่อหวาน",
-    labelPoint: [9.7345, 100.0055],
-    points: [
-      [9.7235, 99.9935],
-      [9.7465, 99.9935],
-      [9.7495, 100.0325],
-      [9.7235, 100.0325],
-      [9.7235, 100.0018],
-      [9.7235, 99.9935]
-    ]
-  },
-  {
-    k: "z6",
-    name: "บ้านในสวน",
-    labelPoint: [9.7185, 100.0005],
-    points: [
-      [9.7118, 99.9945],
-      [9.7159, 99.9945],
-      [9.7235, 99.9945],
-      [9.7235, 100.0018],
-      [9.7118, 100.0016],
-      [9.7118, 99.9945]
-    ]
-  },
-  {
     k: "z0",
     name: "ท้องศาลา",
-    labelPoint: [9.7115, 99.9895],
+    labelPoint: [9.713890, 100.000433],
     points: [
-      [9.7060, 99.9785],
-      [9.7160, 99.9785],
-      [9.7159, 99.9945],
-      [9.7118, 100.0016],
-      [9.7060, 100.0016],
-      [9.7060, 99.9785]
+      [9.719358, 99.996240],
+      [9.708422, 100.004626],
+      [9.717557, 99.990523],
+      [9.719260, 99.996167]
     ]
   },
   {
@@ -2509,66 +2444,138 @@ const RAW_ZONES = [
     name: "หินกอง",
     labelPoint: [9.7445, 99.9725],
     points: [
+      [9.742, 99.977],
       [9.7382, 99.9610],
       [9.7505, 99.9610],
       [9.7505, 99.9810],
       [9.7382, 99.9810],
-      [9.7382, 99.9610]
+      [9.742, 99.977]
     ]
   },
   {
-    k: "z9",
-    name: "วกตุ่ม",
-    labelPoint: [9.7295, 99.9865],
+    k: "z2",
+    name: "มะเดื่อหวาน",
+    labelPoint: [9.749, 100.005],
     points: [
-      [9.7160, 99.9720],
-      [9.7382, 99.9720],
-      [9.7382, 99.9935],
-      [9.7235, 99.9935],
-      [9.7159, 99.9945],
-      [9.7160, 99.9720]
+      [9.725500, 100.002300],
+      [9.749, 100.005],
+      [9.735175, 99.996253],
+      [9.769400, 100.007228],
+      [9.735440, 100.005550],
+      [9.730888, 100.009919],
+      [9.725500, 100.002300]
+    ],
+    segments: [
+      [[9.725500, 100.002300], [9.735283, 99.996183]],
+      [[9.735283, 99.996183], [9.740314, 100.002348]]
+    ]
+  },
+  {
+    k: "z3",
+    name: "ศรีธนู/หาดยาว",
+    labelPoint: [9.7660, 99.9765],
+    points: [
+      [9.758, 99.964],
+      [9.775124, 99.967567],
+      [9.780961, 99.975821],
+      [9.781298, 99.971432],
+      [9.758, 99.964]
+    ]
+  },
+  {
+    k: "z4",
+    name: "โฉลกหลำ/แม่หาด",
+    labelPoint: [9.790, 100.005],
+    points: [
+      [9.790, 100.005],
+      [9.794903, 99.989937],
+      [9.788232, 99.985082],
+      [9.790, 100.005]
     ]
   },
   {
     k: "z5",
     name: "บ้านใต้",
-    labelPoint: [9.7050, 100.0175],
+    labelPoint: [9.708, 100.018],
     points: [
-      [9.6980, 100.0018],
-      [9.7118, 100.0016],
-      [9.7118, 100.0365],
-      [9.6980, 100.0365],
-      [9.6980, 100.0018]
+      [9.708, 100.018],
+      [9.700366, 100.034618],
+      [9.716387, 100.033333],
+      [9.708, 100.018]
+    ]
+  },
+  {
+    k: "z6",
+    name: "บ้านในสวน",
+    labelPoint: [9.721500, 100.009667],
+    points: [
+      [9.724729, 99.999601],
+      [9.718271, 99.999732],
+      [9.717622, 99.990604],
+      [9.721506, 99.994590],
+      [9.719455, 99.996237],
+      [9.724729, 99.999601]
     ]
   },
   {
     k: "z7",
     name: "หาดริ้น",
-    labelPoint: [9.6772, 100.0480],
+    labelPoint: [9.680, 100.062],
     points: [
-      [9.6670, 100.0018],
-      [9.6980, 100.0018],
-      [9.6980, 100.0730],
-      [9.6670, 100.0730],
-      [9.6670, 100.0018]
+      [9.680, 100.062],
+      [9.691368, 100.042657],
+      [9.675000, 100.048000],
+      [9.680, 100.062]
     ]
   },
   {
     k: "z8",
-    name: "ท้องนายปาน/ฝั่งตะวันออก",
-    labelPoint: [9.7660, 100.0485],
+    name: "ทองนาง/ฝั่งตะวันออก",
+    labelPoint: [9.750, 100.052],
     points: [
-      [9.7495, 100.0325],
+      [9.750, 100.052],
       [9.7660, 100.0325],
-      [9.7830, 100.0325],
       [9.7830, 100.0595],
-      [9.7685, 100.0635],
       [9.7495, 100.0668],
-      [9.7495, 100.0325]
+      [9.750, 100.052]
+    ]
+  },
+  {
+    k: "z9",
+    name: "วกตุ่ม",
+    labelPoint: [9.728, 99.986],
+    points: [
+      [9.728, 99.986],
+      [9.730088, 99.981152],
+      [9.733346, 99.980576],
+      [9.716908, 99.985285],
+      [9.728, 99.986]
+    ],
+    segments: [
+      [[9.727301, 99.994280], [9.735053, 99.992821]],
+      [[9.735036, 99.992794], [9.735169, 99.996179]]
+    ]
+  },
+  {
+    k: "z10",
+    name: "สมัยคงคา",
+    labelPoint: [9.740648, 100.002000],
+    points: [
+      [9.728202, 100.001305],
+      [9.747919, 99.980226],
+      [9.740648, 100.002000],
+      [9.745301, 99.991724],
+      [9.728202, 100.001305]
+    ],
+    segments: [
+      [[9.735456, 99.992366], [9.747909, 99.980245]],
+      [[9.735456, 99.992366], [9.740648, 100.002000]]
     ]
   }
 ];
 const POLYGON_EDGE_TOLERANCE_M = 45;
+const CORRIDOR_MAX_KM = 0.45;
+const ZONE_MAX_KM = 1.5;
 
 function distM(la1, lo1, la2, lo2) {
   const R = 6371000, rad = d => d * Math.PI / 180;
@@ -2643,6 +2650,15 @@ function buildZonesFromPoints(rawList) {
         if (n) pts.push(n);
       }
     }
+    const segs = [];
+    if (Array.isArray(z.segments)) {
+      for (const seg of z.segments) {
+        if (!Array.isArray(seg) || seg.length < 2) continue;
+        const p1 = normalizeLatLon(seg[0]);
+        const p2 = normalizeLatLon(seg[1]);
+        if (p1 && p2) segs.push([p1, p2]);
+      }
+    }
     let lat = Number(z.lat), lon = Number(z.lon);
     const lp = normalizeLatLon(z.labelPoint);
     const cen = polygonCentroid(pts);
@@ -2657,8 +2673,11 @@ function buildZonesFromPoints(rawList) {
       for (const p of pts) { sLat += p[0]; sLon += p[1]; }
       lat = sLat / pts.length;
       lon = sLon / pts.length;
+    } else if (segs.length > 0) {
+      lat = (segs[0][0][0] + segs[0][1][0]) / 2;
+      lon = (segs[0][0][1] + segs[0][1][1]) / 2;
     }
-    return {k: z.k, name: z.name, lat: lat, lon: lon, points: pts, f: 0, b: 0};
+    return {k: z.k, name: z.name, lat: lat, lon: lon, points: pts, segments: segs, f: 0, b: 0};
   });
 }
 
@@ -2669,16 +2688,28 @@ ZONES.forEach(z => { ZONE_NAME_MAP[z.k] = z.name; });
 function renderZonePolygons() {
   zonePolyLayer.clearLayers();
   for (const z of ZONES) {
-    if (!Array.isArray(z.points) || z.points.length < 3) continue;
-    L.polygon(z.points, {
-      color: "#334155",
-      weight: 1,
-      opacity: 0.32,
-      dashArray: "4 4",
-      fillColor: "#64748b",
-      fillOpacity: 0.02,
-      interactive: false
-    }).addTo(zonePolyLayer);
+    if (Array.isArray(z.points) && z.points.length >= 3) {
+      L.polygon(z.points, {
+        color: "#334155",
+        weight: 1,
+        opacity: 0.32,
+        dashArray: "4 4",
+        fillColor: "#64748b",
+        fillOpacity: 0.02,
+        interactive: false
+      }).addTo(zonePolyLayer);
+    }
+    if (Array.isArray(z.segments) && z.segments.length > 0) {
+      for (const seg of z.segments) {
+        L.polyline(seg, {
+          color: z.k === "z2" ? "#ea580c" : "#0284c7",
+          weight: 2.5,
+          opacity: 0.65,
+          dashArray: "5 4",
+          interactive: false
+        }).addTo(zonePolyLayer);
+      }
+    }
   }
 }
 renderZonePolygons();
@@ -2704,10 +2735,27 @@ function nearestZoneByRefPoint(lat, lon) {
   return best;
 }
 
-// ให้จุดพิกัดอ้างอิงที่เพิ่มไว้ทำงานก่อน แล้วค่อยเช็กโพลีกอนและระยะขอบ
+function nearestZoneBySegment(lat, lon) {
+  let best = null, bestKm = Infinity;
+  for (const z of ZONES) {
+    if (!Array.isArray(z.segments) || z.segments.length === 0) continue;
+    for (const seg of z.segments) {
+      const dKm = pointToSegmentKm(lat, lon, seg[0][0], seg[0][1], seg[1][0], seg[1][1]);
+      if (dKm <= CORRIDOR_MAX_KM && dKm < bestKm) {
+        bestKm = dKm;
+        best = z;
+      }
+    }
+  }
+  return best;
+}
+
 function nearestZone(lat, lon) {
   const byRef = nearestZoneByRefPoint(lat, lon);
   if (byRef) return byRef;
+
+  const bySeg = nearestZoneBySegment(lat, lon);
+  if (bySeg) return bySeg;
 
   const edgeTolKm = POLYGON_EDGE_TOLERANCE_M / 1000;
   let best = null, bestEdgeKm = Infinity;
@@ -2727,7 +2775,23 @@ function nearestZone(lat, lon) {
       }
     }
   }
-  return best;
+  if (best) return best;
+
+  const cosLat = Math.cos(lat * Math.PI / 180);
+  let bestPtZone = null, bestPtKm = Infinity;
+  for (const z of ZONES) {
+    const pts = (Array.isArray(z.points) && z.points.length > 0) ? z.points : [[z.lat, z.lon]];
+    for (const pt of pts) {
+      const dy = (pt[0] - lat) * 111.2;
+      const dx = (pt[1] - lon) * 111.2 * cosLat;
+      const dKm = Math.hypot(dx, dy);
+      if (dKm <= ZONE_MAX_KM && dKm < bestPtKm) {
+        bestPtKm = dKm;
+        bestPtZone = z;
+      }
+    }
+  }
+  return bestPtZone;
 }
 
 const onIsland = (la, lo) => la > 9.64 && la < 9.83 && lo > 99.93 && lo < 100.12;
