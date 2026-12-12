@@ -1392,6 +1392,7 @@ let serverAiData = null;
 let serverAiBusy = false;
 let serverAiFeedback = "";
 let currentBalanceNavTarget = null;
+let sharedAiStats = { globalSpots: {}, driverSpots: {} };
 
 const driverMotionTrack = {};
 
@@ -1557,6 +1558,25 @@ function recordObservedJobEvent(driverId, d, prevTrack, dwellMs, speedMps, atTs)
   }
 
   saveAiBrain_(brain);
+}
+
+function fetchSharedAiStats() {
+  const safeDid = String(myId || "").trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80);
+  const gReq = fetch(dbNodeUrl("aiSpotStats/globalSpots.json"), {cache: "no-store"})
+    .then(r => (r.ok ? r.json() : null))
+    .catch(() => null);
+  const dReq = safeDid
+    ? fetch(dbNodeUrl("aiSpotStats/drivers/" + encodeURIComponent(safeDid) + ".json"), {cache: "no-store"})
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null)
+    : Promise.resolve(null);
+
+  return Promise.all([gReq, dReq]).then(([gData, dData]) => {
+    sharedAiStats = {
+      globalSpots: (gData && typeof gData === "object" && !Array.isArray(gData)) ? gData : {},
+      driverSpots: (dData && typeof dData === "object" && !Array.isArray(dData)) ? dData : {}
+    };
+  });
 }
 
 function callGasAiApi_(paramsObj) {
@@ -2130,9 +2150,17 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
   const profile = brain[brainKey] || { hourBias: {}, zoneBias: {}, activeRec: null };
   const myHourBiasMap = (profile.hourBias && profile.hourBias[currentHh]) || {};
   const myZoneBiasMap = profile.zoneBias || {};
-  const myDriverSpots = (brain.driverSpots && brain.driverSpots[brainKey] && brain.driverSpots[brainKey].spots) || {};
+  const myDriverSpots = Object.assign(
+    {},
+    (sharedAiStats && sharedAiStats.driverSpots && sharedAiStats.driverSpots.spots) || {},
+    (brain.driverSpots && brain.driverSpots[brainKey] && brain.driverSpots[brainKey].spots) || {}
+  );
   const myDriverHourSpots = (brain.driverSpots && brain.driverSpots[brainKey] && brain.driverSpots[brainKey].hours && brain.driverSpots[brainKey].hours[currentHh]) || {};
-  const globalSpotsMap = brain.globalSpots || {};
+  const globalSpotsMap = Object.assign(
+    {},
+    (sharedAiStats && sharedAiStats.globalSpots) || {},
+    brain.globalSpots || {}
+  );
 
   const candidates = [];
   const seenIds = new Set();
@@ -2157,7 +2185,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     const gs = globalSpotsMap[sid];
     if (!gs || typeof gs.lat !== "number" || typeof gs.lon !== "number") continue;
     if (isTrafficLightOrJunction(gs.lat, gs.lon)) continue;
-    if ((Number(gs.dwellWins) || 0) < 1) continue;
+    if ((Number(gs.dwellWins) || 0) < 1 && (Number(gs.scoreBias) || 0) <= 0) continue;
     seenIds.add(sid);
     candidates.push({
       id: gs.id || sid,
@@ -2207,6 +2235,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     const gs = globalSpotsMap[c.id] || {};
     const dwellWins = Number(gs.dwellWins) || 0;
     const passWins = Number(gs.passThroughWins) || 0;
+    const sharedBias = Number(gs.scoreBias) || 0;
     const spotHourBonus = Number((gs.hours && gs.hours[currentHh]) || 0);
 
     const mySpotCount = Number((myDriverSpots[c.id] && myDriverSpots[c.id].count) || 0);
@@ -2217,6 +2246,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     let score =
       (c.safeScore * 0.35) +
       (dwellWins * 11) +
+      (sharedBias * 0.5) +
       (spotHourBonus * 9) +
       (mySpotCount * 14) +
       (mySpotHourCount * 12) +
@@ -3239,6 +3269,7 @@ function clearAllSiteData() {
   serverAiData = null;
   serverAiFeedback = "";
   currentBalanceNavTarget = null;
+  sharedAiStats = { globalSpots: {}, driverSpots: {} };
   resetSoloStreak();
   try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
   try { localStorage.clear(); } catch (e) {}
@@ -4020,6 +4051,7 @@ function connect(forceReconnect = false) {
   if (forceReconnect) {
     fetchSnapshot();
     fetchAlertsAndGroups();
+    fetchSharedAiStats();
   }
 }
 
@@ -4038,6 +4070,7 @@ document.addEventListener("visibilitychange", () => {
       fetchAlertsAndGroups().then(() => {
         if (hasActiveUnackedAlert()) playAlertChime(true);
       });
+      fetchSharedAiStats();
       renderMine();
       renderMiniHudClock(Date.now());
       renderAlertBanner();
@@ -4052,6 +4085,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("focus", () => {
   if (unlocked) {
     if (hasActiveUnackedAlert()) playAlertChime(true);
+    fetchSharedAiStats();
     renderMine();
     renderMiniHudClock(Date.now());
     renderAlertBanner();
@@ -4682,7 +4716,10 @@ setInterval(() => {
   loopTick++;
   if (document.visibilityState === "visible") {
     if (!es) connect();
-    if (unlocked && loopTick % 6 === 0) fetchAlertsAndGroups();
+    if (unlocked && loopTick % 6 === 0) {
+      fetchAlertsAndGroups();
+      fetchSharedAiStats();
+    }
   }
   if (unlocked) {
     renderMine();
@@ -4767,6 +4804,7 @@ function setMyId(id) {
   if (!cleanId || cleanId.length > 80) return;
   myId = cleanId;
   try { localStorage.setItem(DRV_STORAGE_KEY, cleanId); } catch (e) {}
+  fetchSharedAiStats();
 }
 
 function checkSolo(now) {
@@ -4968,6 +5006,7 @@ function unlockView() {
   fetchAlertsAndGroups().then(() => {
     if (hasActiveUnackedAlert()) playAlertChime(true);
   });
+  fetchSharedAiStats();
   load();
   setTimeout(() => fitMapAwayFromInfo(false), 60);
 }
@@ -5042,7 +5081,7 @@ document.getElementById("switchBtn").onclick = () => {
       })
     : Promise.resolve({ pos: myPos, acc: lastAcc });
 
-  const snapPromise = Promise.all([fetchSnapshot(), fetchAlertsAndGroups()]);
+  const snapPromise = Promise.all([fetchSnapshot(), fetchAlertsAndGroups(), fetchSharedAiStats()]);
 
   Promise.all([gpsPromise, snapPromise])
     .then(([gpsRes]) => {
