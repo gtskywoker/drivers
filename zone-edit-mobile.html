@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แก้กรอบโซนเดิมบนมือถือ (แนะชื่อโซน)</title>
+<title>แก้กรอบโซนเดิมบนมือถือ (คลุมอัตโนมัติ)</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
@@ -63,10 +63,22 @@
   </div>
 
   <div class="row">
+    <button id="autoBtn" class="ok" type="button" style="font-size:13px;padding:8px 12px">⚡ จัดทุกโซนอัตโนมัติ</button>
+    <label style="font-size:11.5px;font-weight:700">ช่องว่างสูงสุด <input id="gapIn" type="number" value="400" min="40" max="1000" step="20" style="width:56px;font:700 12px system-ui"> ม.</label>
+  </div>
+
+  <div class="row">
+    <button id="trimBtn" class="suggest-btn" type="button">ตัดส่วนล้ำเขต</button>
     <button id="snapBtn" class="suggest-btn" type="button">จัดรอยต่อ+ลดจุด</button>
-    <button id="copyBtn" class="ok" type="button">ก๊อปพิกัดทีเดียว</button>
+    <button id="undoBtn" type="button">ย้อนกลับ</button>
+  </div>
+
+  <div class="row">
+    <button id="copyBtn" class="ok" type="button">ก๊อปโซนนี้</button>
+    <button id="copyAllBtn" class="ok" type="button">ก๊อปทุกโซน</button>
     <button id="toggleOrig" class="active" type="button">รอยเดิม</button>
     <button id="resetBtn" type="button">คืนค่า</button>
+    <button id="resetAllBtn" class="warn" type="button">คืนทุกโซน</button>
     <span id="status" style="font-size:12px;font-weight:700;color:#1d4ed8">พร้อม</span>
   </div>
 
@@ -75,6 +87,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
 <script>
 const ZONES = [
   { k: "z9", name: "วกตุ่ม", color: "#db2777", lp: [9.7265, 99.9835], pts: [[9.7160, 99.9720], [9.7382, 99.9720], [9.7382, 99.9810], [9.7235, 99.9916], [9.7159, 99.9945]] },
@@ -91,11 +104,37 @@ const ZONES = [
 ];
 const ORIG = JSON.parse(JSON.stringify(ZONES));
 
+const COVER_RADIUS_M = 60;      // คลุมรอบจุดที่จิ้มกี่เมตร
+const SIMPLIFY_TOL_DEG = 0.00003; // ลดจุดเกิน (~3 ม.)
+
 let cur = 0;
 let mode = "move"; // "move" | "suggest" | "insert" | "delete"
 let pickedIdx = null;
 let showOrig = true;
 let tapGuide = null;
+const undoStack = [];
+const SAVE_KEY = "zoneEditor_v1";
+
+function saveState() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      pts: Object.fromEntries(ZONES.map(z => [z.k, z.pts])),
+      undo: undoStack
+    }));
+  } catch (e) {}
+}
+
+(function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const st = JSON.parse(raw);
+    ZONES.forEach(z => {
+      if (st.pts && Array.isArray(st.pts[z.k]) && st.pts[z.k].length >= 3) z.pts = st.pts[z.k];
+    });
+    if (Array.isArray(st.undo)) st.undo.forEach(u => undoStack.push(u));
+  } catch (e) {}
+})();
 
 const map = L.map("map").setView([9.732, 99.992], 13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
@@ -112,13 +151,20 @@ const pillButtons = ZONES.map((z, i) => {
   return btn;
 });
 
+function say(msg) { document.getElementById("status").textContent = msg; }
+
+function pushUndo() {
+  undoStack.push(JSON.stringify(ZONES.map(z => z.pts)));
+  if (undoStack.length > 40) undoStack.shift();
+}
+
 function selectZone(i) {
   cur = i;
   pickedIdx = null;
   tapGuide = null;
   mode = "move";
   syncButtons();
-  document.getElementById("status").textContent = `กำลังแก้ ${ZONES[cur].k} ${ZONES[cur].name}`;
+  say(`กำลังแก้ ${ZONES[cur].k} ${ZONES[cur].name}`);
   redraw();
 }
 
@@ -293,7 +339,190 @@ function snapAndCleanZone(zoneIdx, snapRadiusMeters = 55, tolMeters = 8) {
   return `แนบรอยต่อ ${snappedCount} จุด · ลดจุดเกิน ${removedCount} จุด (เหลือ ${cleaned.length} มุม)`;
 }
 
+// ============================================================
+// คลุมจุดอัตโนมัติ + ไร้รอยต่อ (ใช้ Turf.js)
+// ============================================================
+function toTurfPoly(pts) {
+  const ring = pts.map(p => [p[1], p[0]]);
+  ring.push([ring[0][0], ring[0][1]]);
+  return turf.polygon([ring]);
+}
+
+// เลือกก้อนใหญ่สุดจากผลลัพธ์ แล้วแปลงกลับเป็นมุม [lat, lon]
+function turfToPts(feature) {
+  const g = feature.geometry;
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  let best = null, bestA = -1;
+  polys.forEach(c => {
+    const a = turf.area(turf.polygon(c));
+    if (a > bestA) { bestA = a; best = c[0]; }
+  });
+  if (!best) return null;
+  return best.slice(0, -1).map(c => [+c[1].toFixed(6), +c[0].toFixed(6)]);
+}
+
+function simplifyFeature(f) {
+  try {
+    return turf.simplify(f, { tolerance: SIMPLIFY_TOL_DEG, highQuality: false });
+  } catch (e) {
+    return f;
+  }
+}
+
+function subtractOthers(feature, zoneIdx) {
+  let f = feature;
+  for (let j = 0; j < ZONES.length; j++) {
+    if (j === zoneIdx || ZONES[j].pts.length < 3) continue;
+    try {
+      const d = turf.difference(f, toTurfPoly(ZONES[j].pts));
+      if (!d) return null;
+      f = d;
+    } catch (e) { /* ข้ามโซนที่รูปเพี้ยน */ }
+  }
+  return f;
+}
+
+function coverSeamless(zi, lat, lon) {
+  const z = ZONES[zi];
+  if (z.pts.length < 3) return "โซนนี้มุมไม่ครบ";
+  if (pointInPolygon(lat, lon, z.pts)) return "จุดนี้อยู่ในโซนนี้แล้ว";
+
+  const owner = ZONES.findIndex((o, i) => i !== zi && pointInPolygon(lat, lon, o.pts));
+  if (owner >= 0) return `จุดนี้อยู่ใน ${ZONES[owner].k} ${ZONES[owner].name} แล้ว (ไม่ทับให้)`;
+
+  try {
+    // ขอบของโซนที่ใกล้จุดที่สุด
+    const n = z.pts.length;
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < n; i++) {
+      const d = pointToSegmentMeters([lat, lon], z.pts[i], z.pts[(i + 1) % n]);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    const a = z.pts[bi], b = z.pts[(bi + 1) % n];
+
+    // แผ่นเสริม = ตัวคลุมนูนของ (ปลายขอบ 2 จุด + วงกลมรอบจุด)
+    const buf = turf.buffer(turf.point([lon, lat]), COVER_RADIUS_M, { units: "meters", steps: 8 });
+    const hullPts = [turf.point([a[1], a[0]]), turf.point([b[1], b[0]])]
+      .concat(buf.geometry.coordinates[0].map(c => turf.point(c)));
+    let patch = turf.convex(turf.featureCollection(hullPts));
+    if (!patch) return "สร้างแผ่นเสริมไม่ได้";
+
+    // ตัดส่วนที่ทับโซนอื่นออก = ขอบชนกันพอดี ไม่ล้ำ
+    patch = subtractOthers(patch, zi);
+    if (!patch) return "จุดนี้ถูกโซนอื่นล้อมไว้ คลุมไม่ได้";
+
+    let merged = turf.union(toTurfPoly(z.pts), patch);
+    merged = simplifyFeature(merged);
+    const newPts = turfToPts(merged);
+    if (!newPts || newPts.length < 3) return "คำนวณไม่สำเร็จ";
+
+    if (!pointInPolygon(lat, lon, newPts)) {
+      return "คลุมไม่ได้ เพราะมีเขตโซนอื่นขวางอยู่ ลองจิ้มให้ห่างขอบโซนอื่นอีกนิด";
+    }
+
+    pushUndo();
+    z.pts = newPts;
+    return `คลุมจุดให้ ${z.k} ${z.name} แล้ว ขอบชนโซนอื่นพอดี (${newPts.length} มุม)`;
+  } catch (e) {
+    return "คำนวณพลาด: " + (e && e.message ? e.message : e);
+  }
+}
+
+function trimOverlap(zi) {
+  const z = ZONES[zi];
+  if (z.pts.length < 3) return "โซนนี้มุมไม่ครบ";
+  try {
+    const before = turf.area(toTurfPoly(z.pts));
+    let f = subtractOthers(toTurfPoly(z.pts), zi);
+    if (!f) return "โซนนี้ทับโซนอื่นทั้งหมด ไม่ตัดให้";
+    f = simplifyFeature(f);
+    const newPts = turfToPts(f);
+    if (!newPts || newPts.length < 3) return "คำนวณไม่สำเร็จ";
+    const after = turf.area(toTurfPoly(newPts));
+    const cutM2 = Math.round(before - after);
+    if (cutM2 < 50) return "ไม่มีส่วนล้ำเขต";
+    pushUndo();
+    z.pts = newPts;
+    return `ตัดส่วนล้ำเขตออก ~${cutM2.toLocaleString()} ตร.ม. (เหลือ ${newPts.length} มุม)`;
+  } catch (e) {
+    return "คำนวณพลาด: " + (e && e.message ? e.message : e);
+  }
+}
+
+function autoFixAll(gapTotalM) {
+  const R = Math.max(20, gapTotalM) / 2;
+  const STEP = 30;
+  let W = ZONES.map(z => z.pts.length >= 3 ? toTurfPoly(z.pts) : null);
+  const centers = ZONES.map(z => zoneCenter(z));
+
+  // 1) ตัดส่วนที่ทับกัน: ยกให้โซนที่จุดกลางป้ายอยู่ในส่วนนั้น หรือโซนที่จุดกลางใกล้กว่า
+  let overlapM2 = 0;
+  for (let i = 0; i < W.length; i++) {
+    for (let j = i + 1; j < W.length; j++) {
+      if (!W[i] || !W[j]) continue;
+      try {
+        const ov = turf.intersect(W[i], W[j]);
+        if (!ov) continue;
+        const a = turf.area(ov);
+        if (a < 50) continue;
+        let winner;
+        if (turf.booleanPointInPolygon(turf.point([centers[i][1], centers[i][0]]), ov)) winner = i;
+        else if (turf.booleanPointInPolygon(turf.point([centers[j][1], centers[j][0]]), ov)) winner = j;
+        else {
+          const c = turf.centroid(ov).geometry.coordinates;
+          const di = distMeters(c[1], c[0], centers[i][0], centers[i][1]);
+          const dj = distMeters(c[1], c[0], centers[j][0], centers[j][1]);
+          winner = di <= dj ? i : j;
+        }
+        const loser = winner === i ? j : i;
+        const cut = turf.difference(W[loser], ov);
+        if (cut) { W[loser] = cut; overlapM2 += a; }
+      } catch (e) { /* ข้ามคู่ที่รูปเพี้ยน */ }
+    }
+  }
+
+  // 2) หาช่องว่างระหว่างโซน (ปิดช่องแคบกว่า gapTotalM)
+  let U = null;
+  W.forEach(f => { if (f) U = U ? turf.union(U, f) : f; });
+  let gaps = null;
+  try {
+    const closed = turf.buffer(turf.buffer(U, R, { units: "meters", steps: 4 }), -R, { units: "meters", steps: 4 });
+    gaps = turf.difference(closed, U);
+  } catch (e) { gaps = null; }
+  const gap0 = gaps ? turf.area(gaps) : 0;
+
+  // 3) แบ่งช่องว่างให้โซนข้างเคียงขยายเข้าไปทีละนิด สลับกันทุกโซน
+  const rounds = Math.ceil((2 * R) / STEP) + 2;
+  for (let r = 0; r < rounds && gaps; r++) {
+    for (let i = 0; i < W.length && gaps; i++) {
+      if (!W[i]) continue;
+      try {
+        const grow = turf.buffer(W[i], STEP, { units: "meters", steps: 2 });
+        const piece = turf.intersect(grow, gaps);
+        if (!piece || turf.area(piece) < 1) continue;
+        W[i] = turf.union(W[i], piece);
+        gaps = turf.difference(gaps, piece);
+      } catch (e) { /* ข้าม */ }
+    }
+  }
+  const gapLeft = gaps ? turf.area(gaps) : 0;
+
+  // 4) เขียนกลับ
+  const result = ZONES.map((z, i) => {
+    if (!W[i]) return z.pts;
+    const pts = turfToPts(simplifyFeature(W[i]));
+    return (pts && pts.length >= 3) ? pts : z.pts;
+  });
+  pushUndo();
+  ZONES.forEach((z, i) => { z.pts = result[i]; });
+
+  const fmtN = n => Math.round(n).toLocaleString();
+  return `จัดครบ ${ZONES.length} โซน · ตัดทับซ้อน ${fmtN(overlapM2)} ตร.ม. · เติมช่องว่าง ${fmtN(gap0 - gapLeft)} ตร.ม.` +
+    (gapLeft > 500 ? ` (เหลือช่องใหญ่ ${fmtN(gapLeft)} ตร.ม. เพิ่มค่าช่องว่างสูงสุดได้)` : "");
+}
+
 function redraw() {
+  saveState();
   layer.clearLayers();
 
   ZONES.forEach((z, i) => {
@@ -355,8 +584,6 @@ function redraw() {
 
     const { lat, lon, rec } = tapGuide;
     const bestLabel = `${rec.best.z.k} ${rec.best.z.name}`;
-    const nearV = nearestVertexOfZone(lat, lon, rec.best.z.pts);
-    const vInfo = nearV.idx >= 0 ? `มุมที่ ${nearV.idx + 1} (~${nearV.meters} ม.)` : "-";
 
     guideEl.style.display = "block";
     guideEl.innerHTML =
@@ -364,44 +591,19 @@ function redraw() {
       (rec.inside
         ? `อยู่ใน: <b>${rec.matched.map(x => `${x.z.k} ${x.z.name}`).join(", ")}</b>`
         : `ยังไม่ได้วาด → <b>ควรใช้โซน: ${bestLabel}</b> (ห่าง ~${rec.meters} ม.)`) +
-      `<br>มุมใกล้สุด: <b>${vInfo}</b> ` +
-      `<button id="switchRecBtn" class="suggest-btn" type="button" style="padding:3px 8px;font-size:11px">ไปแก้ ${bestLabel}</button> ` +
-      `<button id="pullRecBtn" class="ok" type="button" style="padding:3px 8px;font-size:11px">ดึงมุมมาลงจุดนี้</button>`;
-
-    function coverPoint(z, lat, lon) {
-      if (pointInPolygon(lat, lon, z.pts)) return "จุดนี้อยู่ในโซนแล้ว";
-      const k = Math.cos(lat * Math.PI / 180);
-      const edges = z.pts.map((a, i) => {
-        const b = z.pts[(i + 1) % z.pts.length];
-        const vx = (b[1] - a[1]) * k, vy = b[0] - a[0];
-        const px = (lon - a[1]) * k, py = lat - a[0];
-        const t = Math.max(0, Math.min(1, (px * vx + py * vy) / (vx * vx + vy * vy || 1)));
-        const dx = px - t * vx, dy = py - t * vy;
-        return { i, dx, dy, d: Math.hypot(dx, dy) };
-      }).sort((x, y) => x.d - y.d);
-
-      for (const e of edges) {
-        const m = 0.0004 / (e.d || 1e-9);
-        const p = [+(lat + e.dy * m).toFixed(6), +(lon + e.dx * m / k).toFixed(6)];
-        const next = [...z.pts.slice(0, e.i + 1), p, ...z.pts.slice(e.i + 1)];
-        if (pointInPolygon(lat, lon, next)) {
-          z.pts = next;
-          return `ขยาย ${z.k} ${z.name} คลุมจุดแล้ว`;
-        }
-      }
-      return "คลุมอัตโนมัติไม่ได้ ลองใช้ปุ่มแทรกจุด";
-    }
+      `<br><button id="switchRecBtn" class="suggest-btn" type="button" style="padding:3px 8px;font-size:11px">ไปแก้ ${bestLabel}</button> ` +
+      `<button id="pullRecBtn" class="ok" type="button" style="padding:3px 8px;font-size:11px">คลุมจุดนี้ให้เนียน</button>`;
 
     document.getElementById("switchRecBtn").onclick = () => selectZone(tapGuide.rec.best.idx);
     document.getElementById("pullRecBtn").onclick = () => {
-      const { lat, lon, rec } = tapGuide;
-      const msg = coverPoint(ZONES[rec.best.idx], lat, lon);
-      cur = rec.best.idx;
+      const g = tapGuide;
+      const msg = coverSeamless(g.rec.best.idx, g.lat, g.lon);
+      cur = g.rec.best.idx;
       pickedIdx = null;
       tapGuide = null;
       mode = "move";
       syncButtons();
-      document.getElementById("status").textContent = msg;
+      say(msg);
       redraw();
     };
   } else {
@@ -420,7 +622,7 @@ function handleTapAt(latlng) {
   if (mode === "suggest") {
     const rec = recommendZone(lat, lon);
     tapGuide = { lat, lon, rec };
-    document.getElementById("status").textContent = `ควรใช้: ${rec.best.z.k} ${rec.best.z.name}`;
+    say(`ควรใช้: ${rec.best.z.k} ${rec.best.z.name}`);
     redraw();
     return;
   }
@@ -428,15 +630,16 @@ function handleTapAt(latlng) {
   if (mode === "insert") {
     const ins = nearestEdgeInsert(latlng, z.pts, 48);
     if (ins >= 0) {
+      pushUndo();
       z.pts.splice(ins, 0, [lat, lon]);
       pickedIdx = ins;
       tapGuide = null;
       mode = "move";
       syncButtons();
-      document.getElementById("status").textContent = `แทรกมุมที่ ${ins + 1} แล้ว`;
+      say(`แทรกมุมที่ ${ins + 1} แล้ว`);
       redraw();
     } else {
-      document.getElementById("status").textContent = "แตะให้ใกล้เส้นขอบอีกนิด";
+      say("แตะให้ใกล้เส้นขอบอีกนิด");
     }
     return;
   }
@@ -445,13 +648,14 @@ function handleTapAt(latlng) {
     const del = nearestVertexPx(latlng, z.pts, 38);
     if (del < 0) return;
     if (z.pts.length <= 3) {
-      document.getElementById("status").textContent = "ต้องเหลืออย่างน้อย 3 มุม";
+      say("ต้องเหลืออย่างน้อย 3 มุม");
       return;
     }
+    pushUndo();
     z.pts.splice(del, 1);
     pickedIdx = null;
     tapGuide = null;
-    document.getElementById("status").textContent = `ลบมุมที่ ${del + 1} แล้ว`;
+    say(`ลบมุมที่ ${del + 1} แล้ว`);
     redraw();
     return;
   }
@@ -460,15 +664,16 @@ function handleTapAt(latlng) {
   if (pickedIdx !== null) {
     if (near === pickedIdx) {
       pickedIdx = null;
-      document.getElementById("status").textContent = "ยกเลิกเลือกมุมแล้ว";
+      say("ยกเลิกเลือกมุมแล้ว");
       redraw();
       return;
     }
     const idx = pickedIdx;
+    pushUndo();
     z.pts[idx] = [lat, lon];
     pickedIdx = null;
     tapGuide = null;
-    document.getElementById("status").textContent = `ย้ายมุมที่ ${idx + 1} แล้ว — แตะจุดอื่นหรือโซนอื่นได้เลย`;
+    say(`ย้ายมุมที่ ${idx + 1} แล้ว — แตะจุดอื่นหรือโซนอื่นได้เลย`);
     redraw();
     return;
   }
@@ -476,7 +681,7 @@ function handleTapAt(latlng) {
   if (near >= 0) {
     pickedIdx = near;
     tapGuide = null;
-    document.getElementById("status").textContent = `เลือกมุมที่ ${near + 1} (สีเขียว) — แตะจุดใหม่`;
+    say(`เลือกมุมที่ ${near + 1} (สีเขียว) — แตะจุดใหม่`);
     redraw();
   }
 }
@@ -488,10 +693,11 @@ function setMode(m) {
   pickedIdx = null;
   if (m !== "suggest") tapGuide = null;
   syncButtons();
-  document.getElementById("status").textContent =
+  say(
     m === "move" ? "แตะจุดสีเหลืองเพื่อเลือกมุม" :
-    m === "suggest" ? "จิ้มจุดบนแผนที่เพื่อดูว่าควรใช้โซนใด" :
-    m === "insert" ? "แตะบนเส้นขอบเพื่อแทรกจุด" : "แตะจุดสีแดงเพื่อลบ";
+    m === "suggest" ? "จิ้มจุดบนแผนที่ แล้วกด «คลุมจุดนี้ให้เนียน»" :
+    m === "insert" ? "แตะบนเส้นขอบเพื่อแทรกจุด" : "แตะจุดสีแดงเพื่อลบ"
+  );
   redraw();
 }
 
@@ -500,11 +706,60 @@ document.getElementById("mSuggest").onclick = () => setMode("suggest");
 document.getElementById("mInsert").onclick = () => setMode("insert");
 document.getElementById("mDelete").onclick = () => setMode("delete");
 
+document.getElementById("autoBtn").onclick = () => {
+  pickedIdx = null;
+  tapGuide = null;
+  say("กำลังคำนวณ…");
+  setTimeout(() => {
+    try {
+      const gap = Number(document.getElementById("gapIn").value) || 400;
+      say(autoFixAll(gap));
+    } catch (e) {
+      say("คำนวณพลาด: " + (e && e.message ? e.message : e));
+    }
+    redraw();
+  }, 30);
+};
+
+document.getElementById("copyAllBtn").onclick = async () => {
+  const txt = ZONES.map(z => `// ${z.k} ${z.name}\n${z.k}: ${fmt(z.pts)}`).join("\n\n");
+  try { await navigator.clipboard.writeText(txt); say("ก๊อปครบทุกโซนแล้ว!"); }
+  catch { say("ก๊อปไม่ได้ ลองก๊อปทีละโซน"); }
+};
+
+document.getElementById("resetAllBtn").onclick = () => {
+  if (!confirm("คืนทุกโซนเป็นค่าเริ่มต้น? (ย้อนกลับได้)")) return;
+  pushUndo();
+  ZONES.forEach((z, i) => { z.pts = JSON.parse(JSON.stringify(ORIG[i].pts)); });
+  pickedIdx = null;
+  tapGuide = null;
+  say("คืนทุกโซนแล้ว");
+  redraw();
+};
+
+document.getElementById("trimBtn").onclick = () => {
+  pickedIdx = null;
+  tapGuide = null;
+  say(trimOverlap(cur));
+  redraw();
+};
+
 document.getElementById("snapBtn").onclick = () => {
   pickedIdx = null;
   tapGuide = null;
-  const msg = snapAndCleanZone(cur, 55, 8);
-  document.getElementById("status").textContent = msg;
+  pushUndo();
+  say(snapAndCleanZone(cur, 55, 8));
+  redraw();
+};
+
+document.getElementById("undoBtn").onclick = () => {
+  const snap = undoStack.pop();
+  if (!snap) { say("ไม่มีให้ย้อนแล้ว"); return; }
+  const all = JSON.parse(snap);
+  ZONES.forEach((z, i) => { z.pts = all[i]; });
+  pickedIdx = null;
+  tapGuide = null;
+  say(`ย้อนกลับแล้ว (เหลือ ${undoStack.length} ขั้น)`);
   redraw();
 };
 
@@ -515,17 +770,18 @@ document.getElementById("toggleOrig").onclick = function () {
 };
 
 document.getElementById("resetBtn").onclick = () => {
+  pushUndo();
   ZONES[cur].pts = JSON.parse(JSON.stringify(ORIG[cur].pts));
   pickedIdx = null;
   tapGuide = null;
-  document.getElementById("status").textContent = "คืนค่าแล้ว";
+  say("คืนค่าแล้ว");
   redraw();
 };
 
 document.getElementById("copyBtn").onclick = async () => {
   const txt = fmt(ZONES[cur].pts);
-  try { await navigator.clipboard.writeText(txt); document.getElementById("status").textContent = "ก๊อปพิกัดแล้ว!"; }
-  catch { document.getElementById("status").textContent = "กดค้างที่โค้ดด้านล่างเพื่อก๊อป"; }
+  try { await navigator.clipboard.writeText(txt); say("ก๊อปพิกัดแล้ว!"); }
+  catch { say("กดค้างที่โค้ดด้านล่างเพื่อก๊อป"); }
 };
 
 redraw();
