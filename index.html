@@ -196,6 +196,7 @@
   #alertFab:active{transform:scale(.97)}
   #alertFab svg{width:17px;height:17px;flex-shrink:0}
 
+  /* ปุ่มไอคอนล้วน 2 ปุ่มด้านขวา */
   #miniDockBtn{
     display:none;
     position:fixed;
@@ -203,23 +204,28 @@
     right:0;
     top:50%;
     transform:translateY(-50%);
+    width:42px;
+    height:42px;
+    padding:0;
     border:1px solid rgba(148,163,184,.55);
     border-right:0;
-    border-radius:14px 0 0 14px;
-    padding:9px 10px 9px 12px;
-    background:rgba(15,23,42,.92);
+    border-radius:15px 0 0 15px;
+    background:linear-gradient(145deg,rgba(30,41,59,.95),rgba(15,23,42,.95));
     color:#f8fafc;
-    font:700 12px system-ui,"Noto Sans Thai",sans-serif;
-    box-shadow:-2px 4px 12px rgba(15,23,42,.24);
+    box-shadow:-3px 5px 14px rgba(15,23,42,.32), inset 0 1px 0 rgba(255,255,255,.16);
     cursor:pointer;
-    writing-mode:vertical-rl;
-    text-orientation:mixed;
-    letter-spacing:.5px;
+    align-items:center;
+    justify-content:center;
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    transition:transform .18s ease, background .2s ease, border-color .2s ease;
   }
-  #miniDockBtn:active{background:#1e293b}
+  #miniDockBtn:active{transform:translateY(-50%) scale(.93)}
+  #miniDockBtn svg{width:20px;height:20px;flex-shrink:0}
   #miniDockBtn.is-minimized{
-    background:#0f766e;
+    background:linear-gradient(145deg,#0d9488,#0f766e);
     border-color:#5eead4;
+    box-shadow:-3px 5px 14px rgba(13,148,136,.38), inset 0 1px 0 rgba(255,255,255,.25);
   }
 
   #driveWidgetBtn{
@@ -227,22 +233,26 @@
     position:fixed;
     z-index:1100;
     right:0;
-    top:calc(50% + 76px);
+    top:calc(50% + 56px);
     transform:translateY(-50%);
-    border:1px solid rgba(148,163,184,.55);
+    width:42px;
+    height:42px;
+    padding:0;
+    border:1px solid rgba(251,191,36,.48);
     border-right:0;
-    border-radius:14px 0 0 14px;
-    padding:9px 10px 9px 12px;
-    background:rgba(15,23,42,.92);
-    color:#f8fafc;
-    font:700 12px system-ui,"Noto Sans Thai",sans-serif;
-    box-shadow:-2px 4px 12px rgba(15,23,42,.24);
+    border-radius:15px 0 0 15px;
+    background:linear-gradient(145deg,rgba(30,41,59,.95),rgba(15,23,42,.95));
+    color:#fbbf24;
+    box-shadow:-3px 5px 14px rgba(15,23,42,.32), inset 0 1px 0 rgba(255,255,255,.14);
     cursor:pointer;
-    writing-mode:vertical-rl;
-    text-orientation:mixed;
-    letter-spacing:.5px;
+    align-items:center;
+    justify-content:center;
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    transition:transform .18s ease, background .2s ease, border-color .2s ease;
   }
-  #driveWidgetBtn:active{background:#1e293b}
+  #driveWidgetBtn:active{transform:translateY(-50%) scale(.93);background:#1e293b}
+  #driveWidgetBtn svg{width:20px;height:20px;flex-shrink:0}
 
   #miniHudClock{
     display:none;
@@ -250,8 +260,8 @@
     z-index:950;
     top:62px;
     left:12px;
-    right:34px;
-    max-width:440px;
+    right:52px;
+    max-width:430px;
     padding:9px 12px;
     border-radius:18px;
     background:rgba(255,255,255,.90);
@@ -970,8 +980,24 @@
 
 <div id="miniHudClock" role="button" tabindex="0" aria-label="แตะเพื่อสลับหน้าจอ AI ชี้พิกัดและนาฬิกาเข็ม"></div>
 
-<button id="miniDockBtn" type="button" aria-label="ย่อหรือขยายแผงข้อมูล">ย่อจอ</button>
-<button id="driveWidgetBtn" type="button" aria-label="เปิดโหมดขับรถ">โหมดขับรถ</button>
+<!-- ปุ่ม 1: ย่อ/ขยาย (ไอคอนล้วน) -->
+<button id="miniDockBtn" type="button" aria-label="ย่อหรือขยายแผงข้อมูล" title="ย่อ / ขยายแผงข้อมูล">
+  <svg id="miniDockIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="15 18 9 12 15 6"/>
+    <line x1="20" y1="6" x2="20" y2="18"/>
+  </svg>
+</button>
+
+<!-- ปุ่ม 2: โหมดขับรถ (ไอคอนล้วน) -->
+<button id="driveWidgetBtn" type="button" aria-label="เปิดโหมดขับรถ" title="เปิดโหมดขับรถ">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/>
+    <circle cx="12" cy="12" r="2.2"/>
+    <line x1="12" y1="14.2" x2="12" y2="21"/>
+    <line x1="3.4" y1="9.5" x2="9.9" y2="11.3"/>
+    <line x1="20.6" y1="9.5" x2="14.1" y2="11.3"/>
+  </svg>
+</button>
 
 <button id="alertFab" type="button" aria-label="แจ้งเตือนคนขับ">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1169,7 +1195,6 @@ function escapeHtml(val) {
     .replace(/'/g, "&#39;");
 }
 
-// ล้างรหัสเทมเพลตที่หลุดมาแบบ {lv=screen_shop[index:47]} หรือ {...} ให้สะอาดอ่านง่าย
 function sanitizeDisplayText_(raw, fallbackText = "") {
   let s = String(raw === null || raw === undefined ? "" : raw);
   if (!s.trim()) return fallbackText;
@@ -2389,13 +2414,25 @@ function startMiniHudClockTimer() {
   }, CLOCK_TICK_MS);
 }
 
+function syncDockIcon() {
+  const iconEl = document.getElementById("miniDockIcon");
+  if (!iconEl) return;
+  if (isUiMinimized) {
+    // ไอคอนกางออก (ลูกศรชี้ขวาออกจากขอบ)
+    iconEl.innerHTML = `<polyline points="9 18 15 12 9 6"/><line x1="4" y1="6" x2="4" y2="18"/>`;
+  } else {
+    // ไอคอนย่อเข้าขอบ (ลูกศรชี้ซ้ายเข้าขอบ)
+    iconEl.innerHTML = `<polyline points="15 18 9 12 15 6"/><line x1="20" y1="6" x2="20" y2="18"/>`;
+  }
+}
+
 function applyUiMinimizedState(animate = false) {
   document.body.classList.toggle("ui-minimized", isUiMinimized);
   const dockBtn = document.getElementById("miniDockBtn");
   if (dockBtn) {
     dockBtn.classList.toggle("is-minimized", isUiMinimized);
-    dockBtn.textContent = isUiMinimized ? "กางจอ" : "ย่อจอ";
   }
+  syncDockIcon();
   if (isUiMinimized) {
     activeDrawerZoneKey = null;
     renderBusyDrawer();
@@ -4847,7 +4884,7 @@ function unlockView() {
   setGateError("");
   syncGateClearBtn();
   document.getElementById("alertFab").style.display = "inline-flex";
-  document.getElementById("miniDockBtn").style.display = "block";
+  document.getElementById("miniDockBtn").style.display = "flex";
   document.getElementById("switchBtn").style.display = "inline-flex";
   applyUiMinimizedState(false);
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
@@ -5046,7 +5083,7 @@ startWatch();
   function syncDriveBtn() {
     const isUnlocked = !!(gateEl && gateEl.style.display === "none");
     const dockShown = !!(dockBtn && dockBtn.style.display !== "none");
-    driveBtn.style.display = (isUnlocked || dockShown) ? "block" : "none";
+    driveBtn.style.display = (isUnlocked || dockShown) ? "flex" : "none";
   }
 
   syncDriveBtn();
