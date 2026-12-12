@@ -305,10 +305,11 @@
     .dev-pill {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       font-size: 12px;
       font-weight: 500;
       color: var(--raw-text);
+      min-width: 0;
     }
 
     .dot {
@@ -316,6 +317,7 @@
       height: 7px;
       border-radius: 50%;
       background: var(--raw-up);
+      flex-shrink: 0;
     }
     .dot.off { background: var(--raw-dn); }
 
@@ -331,6 +333,8 @@
       font-size: 11px;
       font-weight: 400;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .btn-ghost:active { transform: translateY(1px); }
 
@@ -949,6 +953,16 @@
             </svg>
             <span>Index</span>
           </a>
+          <a id="btnGoWidget2" class="btn-home-icon" href="driver-widget2.html" title="ไปหน้าโหมดขับรถ (driver-widget2.html)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="2"/>
+              <line x1="12" y1="14" x2="12" y2="21"/>
+              <line x1="10.2" y1="11" x2="3.3" y2="9"/>
+              <line x1="13.8" y1="11" x2="20.7" y2="9"/>
+            </svg>
+            <span>W2</span>
+          </a>
           <span id="dot" class="dot"></span>
           <span id="devTxt">DRV-01</span>
         </div>
@@ -1291,8 +1305,13 @@
 
     function syncIndexLink() {
       const link = $("btnBackIndex");
-      if (!link) return;
-      link.href = `index.html?id=${encodeURIComponent(devId)}`;
+      if (link) {
+        link.href = `index.html?id=${encodeURIComponent(devId)}`;
+      }
+      const w2Link = $("btnGoWidget2");
+      if (w2Link) {
+        w2Link.href = `driver-widget2.html?id=${encodeURIComponent(devId)}`;
+      }
     }
 
     const legacyHue = clampHue(readStore("W_HUE", "-1"));
@@ -2259,6 +2278,10 @@
     }
 
     $("btnBackIndex").addEventListener("click", () => {
+      playClick("tap");
+    });
+
+    $("btnGoWidget2").addEventListener("click", () => {
       playClick("tap");
     });
 
