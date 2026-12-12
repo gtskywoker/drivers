@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+i<!DOCTYPE html>
 <html lang="th">
 <head>
 <meta charset="utf-8">
@@ -1113,7 +1113,7 @@ const SAFE_PARKING_SPOTS = [
   { id: "sp_madueawan_2", name: "จุดร่มไม้ทางเข้ามะเดื่อหวาน", zoneKey: "z2", kind: "ร่มเงา/จุดพักรอ", lat: 9.7418, lon: 99.9925, safeScore: 85 },
   { id: "sp_srithanu_1", name: "จุดรองานย่านศรีธนู", zoneKey: "z3", kind: "จุดจอดรอริมทาง", lat: 9.7585, lon: 99.9695, safeScore: 88 },
   { id: "sp_srithanu_2", name: "จุดรอหน้าจุดแวะหาดยาว", zoneKey: "z3", kind: "จุดพักรอ", lat: 9.7720, lon: 99.9745, safeScore: 84 },
-  { id: "sp_chaloklam_1", name: "จุดรองานโฉลกหลำ/หาดขอม", zoneKey: "z4", kind: "จุดจอดรอริมทาง", lat: 9.7765, lon: 99.9935, safeScore: 88 },
+  { id: "sp_chaloklam_1", name: "จุดรองานโฉลกหลำ", zoneKey: "z4", kind: "จุดจอดรอริมทาง", lat: 9.7765, lon: 99.9935, safeScore: 88 },
   { id: "sp_bantai_1", name: "จุดรอริมทางบ้านใต้", zoneKey: "z5", kind: "จุดจอดรอริมทาง", lat: 9.7025, lon: 100.0155, safeScore: 89 },
   { id: "sp_bantai_2", name: "จุดรอใกล้แยกบ้านใต้", zoneKey: "z5", kind: "จุดพักรอ", lat: 9.6995, lon: 100.0295, safeScore: 85 },
   { id: "sp_naisuan_1", name: "จุดรองานบ้านในสวน", zoneKey: "z6", kind: "จุดจอดรอริมทาง", lat: 9.7195, lon: 99.9985, safeScore: 87 },
@@ -1146,6 +1146,7 @@ function escapeHtml(val) {
     .replace(/'/g, "&#39;");
 }
 
+// ล้างรหัสเทมเพลตที่หลุดมาแบบ {lv=screen_shop[index:47]} หรือ {...} ให้สะอาดอ่านง่าย
 function sanitizeDisplayText_(raw, fallbackText = "") {
   let s = String(raw === null || raw === undefined ? "" : raw);
   if (!s.trim()) return fallbackText;
@@ -2423,7 +2424,6 @@ const ZONE_REFERENCE_POINTS = [
   { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_2", zoneKey: "z3", lat: 9.7492, lon: 99.9785, radiusM: 120 }
 ];
 
-// อัปเดตชุดโพลิกอนและชื่อโซนให้ตรงกับสคริปต์ฝั่ง GAS รุ่นล่าสุด (รวมโฉลกหลำ/หาดขอม และจุดอ้างอิง)
 const RAW_ZONES = [
   {
     k: "z3",
@@ -2431,23 +2431,23 @@ const RAW_ZONES = [
     labelPoint: [9.7660, 99.9765],
     points: [
       [9.7505, 99.9575],
-      [9.7880, 99.9575],
-      [9.7880, 99.9845],
-      [9.7660, 99.9845],
-      [9.7490, 99.9810],
+      [9.7780, 99.9575],
+      [9.7780, 99.9822],
+      [9.7660, 99.9822],
+      [9.7505, 99.9810],
       [9.7505, 99.9575]
     ]
   },
   {
     k: "z4",
     name: "โฉลกหลำ/หาดขอม",
-    labelPoint: [9.7820, 99.9985],
+    labelPoint: [9.7785, 99.9985],
     points: [
-      [9.7555, 99.9822],
-      [9.7995, 99.9815],
-      [9.7995, 100.0325],
-      [9.7555, 100.0325],
-      [9.7555, 99.9822]
+      [9.7660, 99.9822],
+      [9.7990, 99.9822],
+      [9.7990, 100.0325],
+      [9.7660, 100.0325],
+      [9.7660, 99.9822]
     ]
   },
   {
@@ -2466,14 +2466,14 @@ const RAW_ZONES = [
   {
     k: "z2",
     name: "มะเดื่อหวาน",
-    labelPoint: [9.7365, 100.0025],
+    labelPoint: [9.7345, 100.0055],
     points: [
-      [9.7235, 99.9870],
-      [9.7465, 99.9870],
-      [9.7525, 100.0325],
+      [9.7235, 99.9916],
+      [9.7465, 99.9916],
+      [9.7495, 100.0325],
       [9.7235, 100.0325],
       [9.7235, 100.0018],
-      [9.7235, 99.9870]
+      [9.7235, 99.9916]
     ]
   },
   {
@@ -2495,8 +2495,8 @@ const RAW_ZONES = [
     labelPoint: [9.7115, 99.9895],
     points: [
       [9.7060, 99.9785],
-      [9.7195, 99.9785],
-      [9.7195, 99.9965],
+      [9.7160, 99.9785],
+      [9.7159, 99.9945],
       [9.7118, 100.0016],
       [9.7060, 100.0016],
       [9.7060, 99.9785]
@@ -2530,19 +2530,19 @@ const RAW_ZONES = [
   {
     k: "z5",
     name: "บ้านใต้",
-    labelPoint: [9.7045, 100.0175],
+    labelPoint: [9.7050, 100.0175],
     points: [
       [9.6980, 100.0018],
       [9.7118, 100.0016],
-      [9.7118, 100.0385],
-      [9.6980, 100.0385],
+      [9.7118, 100.0365],
+      [9.6980, 100.0365],
       [9.6980, 100.0018]
     ]
   },
   {
     k: "z7",
     name: "หาดริ้น",
-    labelPoint: [9.6785, 100.0520],
+    labelPoint: [9.6772, 100.0480],
     points: [
       [9.6670, 100.0018],
       [9.6980, 100.0018],
@@ -2703,9 +2703,6 @@ function nearestZoneByRefPoint(lat, lon) {
 }
 
 function nearestZone(lat, lon) {
-  const refMatch = nearestZoneByRefPoint(lat, lon);
-  if (refMatch) return refMatch;
-
   const edgeTolKm = POLYGON_EDGE_TOLERANCE_M / 1000;
   let best = null, bestEdgeKm = Infinity;
 
@@ -2724,7 +2721,9 @@ function nearestZone(lat, lon) {
       }
     }
   }
-  return best;
+  if (best) return best;
+
+  return nearestZoneByRefPoint(lat, lon);
 }
 
 const onIsland = (la, lo) => la > 9.64 && la < 9.83 && lo > 99.93 && lo < 100.12;
@@ -5012,3 +5011,7 @@ startWatch();
 </script>
 </body>
 </html>
+
+
+
+
