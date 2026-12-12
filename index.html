@@ -32,6 +32,39 @@
   #switchBtn:disabled{opacity:.65;cursor:not-allowed}
   #switchBtn svg{width:15px;height:15px;flex-shrink:0}
   #status{position:absolute;z-index:1000;bottom:8px;left:10px;font-size:12px;background:#ffffffee;color:#334155;padding:3px 8px;border-radius:8px}
+  #mapModeBar{
+    position:absolute;
+    z-index:1000;
+    bottom:36px;
+    left:10px;
+    display:inline-flex;
+    gap:3px;
+    padding:3px;
+    border-radius:10px;
+    background:rgba(15,23,42,.88);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 2px 8px rgba(15,23,42,.26);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+  }
+  .map-mode-btn{
+    border:1px solid transparent;
+    background:transparent;
+    color:#e2e8f0;
+    border-radius:7px;
+    padding:4px 8px;
+    font:700 11px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .map-mode-btn.active{
+    background:#0ea5e9;
+    border-color:rgba(255,255,255,.25);
+    color:#ffffff;
+  }
+  body.ui-minimized #mapModeBar{
+    bottom:100px;
+  }
   #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
       font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#1f8a5b;box-shadow:0 2px 6px rgba(0,0,0,.2)}
   #tg.busy{background:#d97724}
@@ -1109,6 +1142,11 @@
   <div id="me" style="display:none"></div>
   <div id="mine" style="display:none"></div>
 </div>
+<div id="mapModeBar" role="group" aria-label="โหมดแผนที่">
+  <button type="button" class="map-mode-btn active" data-map-mode="street">ถนน</button>
+  <button type="button" class="map-mode-btn" data-map-mode="dark">มืด</button>
+  <button type="button" class="map-mode-btn" data-map-mode="satellite">ดาวเทียม</button>
+</div>
 <div id="status">กำลังโหลด…</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -1298,10 +1336,48 @@ function formatRoadDistText_(meters) {
 
 const ISLAND_BOUNDS = [[9.665, 99.955], [9.805, 100.075]];
 const map = L.map("map", {zoomSnap: 0.25, zoomControl: false});
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution: "© OpenStreetMap"
-}).addTo(map);
+
+const LEAFLET_MAP_MODES = {
+  street: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "© OpenStreetMap"
+  }),
+  dark: L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    maxZoom: 20,
+    attribution: "© OpenStreetMap © CARTO"
+  }),
+  satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    attribution: "Tiles © Esri"
+  })
+};
+let activeLeafletBaseLayer = null;
+
+function setLeafletMapMode(mode) {
+  const nextMode = LEAFLET_MAP_MODES[mode] ? mode : "street";
+  if (activeLeafletBaseLayer && map.hasLayer(activeLeafletBaseLayer)) {
+    map.removeLayer(activeLeafletBaseLayer);
+  }
+  activeLeafletBaseLayer = LEAFLET_MAP_MODES[nextMode];
+  activeLeafletBaseLayer.addTo(map);
+  try { localStorage.setItem("leafletMapMode_v1", nextMode); } catch (e) {}
+  document.querySelectorAll("#mapModeBar [data-map-mode]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mapMode === nextMode);
+  });
+}
+
+(function initLeafletModeSwitcher() {
+  let savedMode = "street";
+  try { savedMode = localStorage.getItem("leafletMapMode_v1") || "street"; } catch (e) {}
+  setLeafletMapMode(savedMode);
+  document.querySelectorAll("#mapModeBar [data-map-mode]").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      try { playButtonSound("refresh"); } catch (e) {}
+      setLeafletMapMode(btn.dataset.mapMode);
+    });
+  });
+})();
 
 let isUiMinimized = false;
 try { isUiMinimized = localStorage.getItem(MINIMIZED_KEY) === "1"; } catch (e) {}
@@ -1494,7 +1570,7 @@ function callGasAiApi_(paramsObj) {
   }
   const sep = base.indexOf("?") >= 0 ? "&" : "?";
   return fetch(base + sep + q.toString(), { method: "GET" })
-    .then(r => r.ok ? r.json() : null)
+    .then(r => (r.ok ? r.json() : null))
     .catch(() => null);
 }
 
