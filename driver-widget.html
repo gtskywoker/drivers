@@ -23,6 +23,7 @@
       --nav-btn-b: #21858b;
       --is-light-theme: 0;
 
+      /* Customizable layer colors (defaults sync with theme) */
       --raw-text: #b6c2d2;
       --raw-num: #cfd8e3;
       --raw-sub: #7b899d;
@@ -44,6 +45,7 @@
       --picker-bg: var(--surface-2);
       --picker-border: var(--border-custom);
 
+      /* 3D depth defaults */
       --text-3d: none;
       --btn-text-3d: none;
       --card-3d-shadow: 0 12px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -56,16 +58,6 @@
       --card-radius: 20px;
       --card-border: 1.5px solid var(--border-custom);
       --card-shadow: var(--card-3d-shadow);
-    }
-
-    body[data-theme="gold"] {
-      --bg-a: #090b10; --bg-b: #141925;
-      --surface: rgba(21, 27, 40, 0.94); --surface-2: rgba(10, 14, 22, 0.90);
-      --line: rgba(235, 200, 130, 0.24);
-      --accent: #f3b848; --accent-2: #7dd3fc; --accent-soft: rgba(243, 184, 72, 0.18);
-      --free: #2dd49f; --busy: #f4844b;
-      --nav-btn-a: #155e63; --nav-btn-b: #21858b;
-      --is-light-theme: 0;
     }
 
     body[data-theme="onyx"] {
@@ -934,10 +926,10 @@
       <div class="card-content">
         <div class="hero-row">
           <span id="topBadge" class="supreme-badge">SUPREME WIDGET</span>
-          <span id="curZonePill" class="tag-zone">รอโซน/พิกัด</span>
+          <span id="curZonePill" class="tag-zone">ท้องศาลา</span>
         </div>
         <div class="hero-main">
-          <div id="statusTxt" class="status-txt">รอข้อมูล</div>
+          <div id="statusTxt" class="status-txt">ว่าง</div>
           <div class="since-box">
             <div id="sinceLbl" class="since-lbl">ว่างมาแล้ว</div>
             <div id="sinceVal" class="since-val mono">00:00</div>
@@ -1173,6 +1165,7 @@
 
   <script>
     const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
+
     const LIGHT_THEMES = new Set(["paper"]);
 
     const ZONES = {
@@ -1203,14 +1196,28 @@
       return null;
     }
 
-    function parseValidCoords(obj) {
-      if (!obj || typeof obj !== "object") return null;
-      const lat = Number(obj.lat);
-      const lon = Number(obj.lon);
-      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-      if (lat === 0 && lon === 0) return null;
-      if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-      return { lat, lon };
+    function normalizeTsMs(rawTs) {
+      const n = Number(rawTs || 0);
+      if (!Number.isFinite(n) || n <= 0) return 0;
+      return n < 1e11 ? n * 1000 : n;
+    }
+
+    function findDriverRecord(mapObj, targetId) {
+      if (!mapObj || typeof mapObj !== "object" || !targetId) return null;
+      const clean = String(targetId).trim();
+      if (mapObj[clean] && typeof mapObj[clean] === "object") return mapObj[clean];
+
+      const lower = clean.toLowerCase();
+      for (const k of Object.keys(mapObj)) {
+        const item = mapObj[k];
+        if (!item || typeof item !== "object") continue;
+        if (String(k).trim().toLowerCase() === lower) return item;
+        const candidates = [item.id, item.deviceId, item.driverId, item.code, item.name];
+        if (candidates.some(v => v != null && String(v).trim().toLowerCase() === lower)) {
+          return item;
+        }
+      }
+      return null;
     }
 
     const COPY_PACK = {
@@ -1269,6 +1276,7 @@
 
     const qs = new URLSearchParams(location.search);
     let devId = (qs.get("id") || qs.get("device") || readStore("DRV_WIDGET_ID", "DRV-01")).trim() || "DRV-01";
+
     const legacyHue = clampHue(readStore("W_HUE", "-1"));
 
     let state = {
@@ -1299,20 +1307,6 @@
     let audioCtx = null;
     let clockTimer = null;
     let pollTimer = null;
-    let lastRatioData = { sortedHours: [], totalJobs: 0, hourTotals: {} };
-
-    const IDX_COLORS = {
-      line: "#38bdf8",
-      areaTop: "rgba(56, 189, 248, 0.24)",
-      areaBot: "rgba(56, 189, 248, 0.01)",
-      up: "#22c55e",
-      dn: "#ef4444",
-      peak: "#f59e0b",
-      avg: "#a855f7",
-      grid: "rgba(148, 163, 184, 0.16)",
-      tickText: "#94a3b8",
-      stroke: "#090d16"
-    };
 
     const $ = id => document.getElementById(id);
 
@@ -1398,6 +1392,7 @@
       const isLight = LIGHT_THEMES.has(state.theme);
       const bodyEl = document.body;
 
+      /* 1. Text colors */
       const hText = state.hues.text;
       if (hText < 0) {
         if (isLight) {
@@ -1422,6 +1417,7 @@
         }
       }
 
+      /* 2. Global border color across cards, slots, chart, buttons & pickers */
       const hBorder = state.hues.border;
       if (hBorder < 0) {
         bodyEl.style.setProperty("--border-custom", "var(--line)");
@@ -1432,6 +1428,7 @@
           : `hsla(${h}, 68%, 56%, 0.56)`);
       }
 
+      /* 3. Buttons background / border */
       const hBtn = state.hues.btn;
       if (hBtn < 0) {
         bodyEl.style.removeProperty("--btn-bg");
@@ -1447,14 +1444,20 @@
         }
       }
 
+      /* 4. Button text color */
       const hBtnText = state.hues.btnText;
       if (hBtnText < 0) {
         bodyEl.style.removeProperty("--btn-text");
       } else {
         const h = ((hBtnText % 360) + 360) % 360;
-        bodyEl.style.setProperty("--btn-text", isLight ? `hsl(${h}, 58%, 22%)` : `hsl(${h}, 68%, 78%)`);
+        if (isLight) {
+          bodyEl.style.setProperty("--btn-text", `hsl(${h}, 58%, 22%)`);
+        } else {
+          bodyEl.style.setProperty("--btn-text", `hsl(${h}, 68%, 78%)`);
+        }
       }
 
+      /* 5. Data slot background / border */
       const hSlot = state.hues.slot;
       if (hSlot < 0) {
         bodyEl.style.removeProperty("--slot-bg");
@@ -1470,6 +1473,7 @@
         }
       }
 
+      /* 6. Chart background / border */
       const hChart = state.hues.chart;
       if (hChart < 0) {
         bodyEl.style.removeProperty("--chart-bg");
@@ -1485,6 +1489,7 @@
         }
       }
 
+      /* 7. Picker / option containers background / border */
       const hPicker = state.hues.picker;
       if (hPicker < 0) {
         bodyEl.style.removeProperty("--picker-bg");
@@ -1696,6 +1701,47 @@
       $("eyeStatusTxt").textContent = state.eye ? "เปิดอยู่" : "ปิดอยู่";
     }
 
+    function applyAllState(save = true) {
+      document.body.dataset.theme = state.theme;
+      document.body.dataset.font = state.font;
+      document.body.dataset.frame = state.frame;
+      document.body.classList.toggle("eye-comfort", !!state.eye);
+
+      applyMultiLayerSpectrum();
+      updateArtwork();
+      updateEdgeDecorations();
+      applyCopy();
+      syncActiveButtons();
+      renderRatio(lastRatioData.sortedHours, lastRatioData.totalJobs, lastRatioData.hourTotals);
+
+      if (save) {
+        writeStore("W_THEME", state.theme);
+        writeStore("W_SPEC_TARGET", state.spectrumTarget);
+        writeStore("W_HUE_TEXT", String(state.hues.text));
+        writeStore("W_HUE_BORDER", String(state.hues.border));
+        writeStore("W_HUE_BTN", String(state.hues.btn));
+        writeStore("W_HUE_BTN_TEXT", String(state.hues.btnText));
+        writeStore("W_HUE_SLOT", String(state.hues.slot));
+        writeStore("W_HUE_CHART", String(state.hues.chart));
+        writeStore("W_HUE_PICKER", String(state.hues.picker));
+        writeStore("W_TEXT_3D", state.text3d);
+        writeStore("W_BOX_3D", state.box3d);
+        writeStore("W_ART", state.art);
+        writeStore("W_FRAME", state.frame);
+        writeStore("W_FONT", state.font);
+        writeStore("W_COPY", state.copy);
+        writeStore("W_SOUND", state.sound);
+        writeStore("W_EYE", state.eye ? "1" : "0");
+      }
+    }
+
+    function distKm(aLat, aLon, bLat, bLon) {
+      const R = 6371, r = d => d * Math.PI / 180;
+      const dLa = r(bLat - aLat), dLo = r(bLon - aLon);
+      const x = Math.sin(dLa / 2) ** 2 + Math.cos(r(aLat)) * Math.cos(r(bLat)) * Math.sin(dLo / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
     function fmtMMSS(ms) {
       if (!Number.isFinite(ms) || ms < 0) return "00:00";
       const s = Math.floor(ms / 1000);
@@ -1783,7 +1829,7 @@
       }
 
       if (total === 0 && typeof drv.jobs === "number" && drv.jobs > 0) {
-        const drvTs = Number(drv.ts || 0);
+        const drvTs = normalizeTsMs(drv.ts);
         if (isFreshInShift || drvTs >= getCurrentShiftStartMs(nowMs)) {
           total = Number(drv.jobs);
         }
@@ -1807,7 +1853,7 @@
         const drv = allObj[id];
         if (!drv || typeof drv !== "object") continue;
 
-        const drvTs = Number(drv.ts || 0);
+        const drvTs = normalizeTsMs(drv.ts || drv.updatedAt || drv.lastTs);
         const isFreshInShift = drvTs >= shiftStartMs && (nowMs - drvTs) < 15 * 60 * 1000;
 
         let drvShiftJobs = 0;
@@ -1859,20 +1905,20 @@
 
         if (isFreshInShift && drv.status !== "busy") {
           totalFreshFree++;
-          const resolvedActiveZ = resolveZoneKey(drv.activeZoneKey || drv.zone || drv.zoneName);
+          const resolvedActiveZ = resolveZoneKey(drv.activeZoneKey || drv.zoneKey || drv.zone);
           if (resolvedActiveZ && zoneFree[resolvedActiveZ] !== undefined) {
             zoneFree[resolvedActiveZ]++;
           }
         }
 
-        const hitTs = Number(drv.lastJobTs || 0);
+        const hitTs = normalizeTsMs(drv.lastJobTs);
         if (hitTs >= shiftStartMs && hitTs <= nowMs + 60000) {
-          let hitZ = resolveZoneKey(drv.activeZoneKey || drv.zone || drv.zoneName) || drv.activeZoneKey || null;
+          let hitZ = resolveZoneKey(drv.activeZoneKey || drv.zoneKey || drv.zone) || drv.activeZoneKey || null;
           if (drv.zoneLatestSeq && typeof drv.zoneLatestSeq === "object") {
             let bestTs = -1;
             for (const sk in drv.zoneLatestSeq) {
               const sq = drv.zoneLatestSeq[sk];
-              const sqTs = Number((sq && sq.atTs) || 0);
+              const sqTs = normalizeTsMs(sq && sq.atTs);
               if (sq && sqTs >= shiftStartMs && sqTs >= bestTs) {
                 bestTs = sqTs;
                 hitZ = resolveZoneKey(sq.toZone || sk) || sq.toZone || sk;
@@ -1896,18 +1942,24 @@
       return { ranked, latestHit, sortedHours, grandTotalJobs, totalFreshFree, hourTotals, shiftStartMs };
     }
 
+    let lastRatioData = { sortedHours: [], totalJobs: 0, hourTotals: {} };
+
+    const IDX_COLORS = {
+      line: "#38bdf8",
+      areaTop: "rgba(56, 189, 248, 0.24)",
+      areaBot: "rgba(56, 189, 248, 0.01)",
+      up: "#22c55e",
+      dn: "#ef4444",
+      peak: "#f59e0b",
+      avg: "#a855f7",
+      grid: "rgba(148, 163, 184, 0.16)",
+      tickText: "#94a3b8",
+      stroke: "#090d16"
+    };
+
     function renderRatio(sortedHours, totalJobs, hourTotals = {}) {
       lastRatioData = { sortedHours, totalJobs, hourTotals };
       $("ratioTitle").textContent = `กราฟดัชนีงานรายชั่วโมง (รวม ${totalJobs} งาน)`;
-
-      const cs = getComputedStyle(document.body);
-      const cLine = cs.getPropertyValue("--raw-mid").trim() || IDX_COLORS.line;
-      const cUp = cs.getPropertyValue("--raw-up").trim() || IDX_COLORS.up;
-      const cDn = cs.getPropertyValue("--raw-dn").trim() || IDX_COLORS.dn;
-      const cPeak = cs.getPropertyValue("--raw-peak").trim() || IDX_COLORS.peak;
-      const cGrid = cs.getPropertyValue("--raw-grid").trim() || IDX_COLORS.grid;
-      const cTick = cs.getPropertyValue("--raw-sub").trim() || IDX_COLORS.tickText;
-      const cStroke = cs.getPropertyValue("--marker-stroke").trim() || IDX_COLORS.stroke;
 
       const bkkHour = Number(
         new Date().toLocaleTimeString("en-GB", {
@@ -1979,24 +2031,24 @@
         const yPos = padTop + plotH * (1 - ratio);
         const valNum = Math.round(maxVal * ratio);
         return `
-          <line x1="${padLeft}" y1="${yPos.toFixed(1)}" x2="${(padLeft + plotW).toFixed(1)}" y2="${yPos.toFixed(1)}" stroke="${cGrid}" stroke-width="0.8" stroke-dasharray="2 3"/>
-          <text x="${padLeft - 4}" y="${(yPos + 3).toFixed(1)}" text-anchor="end" fill="${cTick}" font-size="8" font-family="Chakra Petch, monospace">${valNum}</text>
+          <line x1="${padLeft}" y1="${yPos.toFixed(1)}" x2="${(padLeft + plotW).toFixed(1)}" y2="${yPos.toFixed(1)}" stroke="${IDX_COLORS.grid}" stroke-width="0.8" stroke-dasharray="2 3"/>
+          <text x="${padLeft - 4}" y="${(yPos + 3).toFixed(1)}" text-anchor="end" fill="${IDX_COLORS.tickText}" font-size="8" font-family="Chakra Petch, monospace">${valNum}</text>
         `;
       }).join("");
 
       const xTicks = [0, 6, 12, 18, 23].map(hIdx => {
         const xPos = padLeft + (hIdx / 23) * plotW;
-        return `<line x1="${xPos.toFixed(1)}" y1="${padTop}" x2="${xPos.toFixed(1)}" y2="${(padTop + plotH).toFixed(1)}" stroke="${cGrid}" stroke-width="0.7" stroke-dasharray="1.5 3"/>`;
+        return `<line x1="${xPos.toFixed(1)}" y1="${padTop}" x2="${xPos.toFixed(1)}" y2="${(padTop + plotH).toFixed(1)}" stroke="${IDX_COLORS.grid}" stroke-width="0.7" stroke-dasharray="1.5 3"/>`;
       }).join("");
 
       const segLines = pts.slice(1).map((cur, idx) => {
         const prev = pts[idx];
-        const segColor = cur.val > prev.val ? cUp : (cur.val < prev.val ? cDn : cLine);
+        const segColor = cur.val > prev.val ? IDX_COLORS.up : (cur.val < prev.val ? IDX_COLORS.dn : IDX_COLORS.line);
         return `<line x1="${prev.x.toFixed(1)}" y1="${prev.y.toFixed(1)}" x2="${cur.x.toFixed(1)}" y2="${cur.y.toFixed(1)}" stroke="${segColor}" stroke-width="1.4" stroke-linecap="round"/>`;
       }).join("");
 
       const nodes = pts.map(p => {
-        const dotColor = p.val === 0 ? cTick : cLine;
+        const dotColor = p.val === 0 ? IDX_COLORS.tickText : IDX_COLORS.line;
         return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.9" fill="${dotColor}" opacity="0.85"/>`;
       }).join("");
 
@@ -2004,78 +2056,37 @@
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
           <defs>
             <linearGradient id="fixedIdxAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="${cLine}" stop-opacity="0.24"/>
-              <stop offset="100%" stop-color="${cLine}" stop-opacity="0.01"/>
+              <stop offset="0%" stop-color="${IDX_COLORS.areaTop}"/>
+              <stop offset="100%" stop-color="${IDX_COLORS.areaBot}"/>
             </linearGradient>
           </defs>
           ${yTicks}
           ${xTicks}
           <path d="${areaPath}" fill="url(#fixedIdxAreaGrad)"/>
           <line x1="${padLeft}" y1="${avgY.toFixed(1)}" x2="${(padLeft + plotW).toFixed(1)}" y2="${avgY.toFixed(1)}" stroke="${IDX_COLORS.avg}" stroke-width="0.9" stroke-dasharray="3 2" opacity="0.75"/>
-          <path d="${linePath}" fill="none" stroke="${cLine}" stroke-width="1.2" opacity="0.55"/>
+          <path d="${linePath}" fill="none" stroke="${IDX_COLORS.line}" stroke-width="1.2" opacity="0.55"/>
           ${segLines}
           ${nodes}
-          <line x1="${nowPt.x.toFixed(1)}" y1="${padTop}" x2="${nowPt.x.toFixed(1)}" y2="${(padTop + plotH).toFixed(1)}" stroke="${cUp}" stroke-width="1" stroke-dasharray="2 2"/>
-          <circle cx="${nowPt.x.toFixed(1)}" cy="${nowPt.y.toFixed(1)}" r="3.4" fill="${cUp}" stroke="${cStroke}" stroke-width="1"/>
-          <circle cx="${peakPt.x.toFixed(1)}" cy="${peakPt.y.toFixed(1)}" r="3.6" fill="${cPeak}" stroke="${cStroke}" stroke-width="1"/>
+          <line x1="${nowPt.x.toFixed(1)}" y1="${padTop}" x2="${nowPt.x.toFixed(1)}" y2="${(padTop + plotH).toFixed(1)}" stroke="${IDX_COLORS.up}" stroke-width="1" stroke-dasharray="2 2"/>
+          <circle cx="${nowPt.x.toFixed(1)}" cy="${nowPt.y.toFixed(1)}" r="3.4" fill="${IDX_COLORS.up}" stroke="${IDX_COLORS.stroke}" stroke-width="1"/>
+          <circle cx="${peakPt.x.toFixed(1)}" cy="${peakPt.y.toFixed(1)}" r="3.6" fill="${IDX_COLORS.peak}" stroke="${IDX_COLORS.stroke}" stroke-width="1"/>
         </svg>
       `;
 
       const top3 = sortedHours.slice(0, 3);
       $("legendWrap").innerHTML = [
-        `<span class="leg-chip mono"><span class="leg-dot" style="background:${cUp};"></span><span>${curKey}.00=${curVal}</span></span>`,
+        `<span class="leg-chip mono"><span class="leg-dot" style="background:${IDX_COLORS.up};"></span><span>${curKey}.00=${curVal}</span></span>`,
         `<span class="leg-chip mono"><span class="leg-dot" style="background:${IDX_COLORS.avg};"></span><span>AVG=${avgVal}</span></span>`,
         ...top3.map(item => {
           const pct = totalJobs > 0 ? ((item.count / totalJobs) * 100).toFixed(1) : "0.0";
           return `
             <span class="leg-chip mono">
-              <span class="leg-dot" style="background:${cPeak};"></span>
+              <span class="leg-dot" style="background:${IDX_COLORS.peak};"></span>
               <span>${item.label}:${item.count}(${pct}%)</span>
             </span>
           `;
         })
       ].join("");
-    }
-
-    function applyAllState(save = true) {
-      document.body.dataset.theme = state.theme;
-      document.body.dataset.font = state.font;
-      document.body.dataset.frame = state.frame;
-      document.body.classList.toggle("eye-comfort", !!state.eye);
-
-      applyMultiLayerSpectrum();
-      updateArtwork();
-      updateEdgeDecorations();
-      applyCopy();
-      syncActiveButtons();
-      renderRatio(lastRatioData.sortedHours, lastRatioData.totalJobs, lastRatioData.hourTotals);
-
-      if (save) {
-        writeStore("W_THEME", state.theme);
-        writeStore("W_SPEC_TARGET", state.spectrumTarget);
-        writeStore("W_HUE_TEXT", String(state.hues.text));
-        writeStore("W_HUE_BORDER", String(state.hues.border));
-        writeStore("W_HUE_BTN", String(state.hues.btn));
-        writeStore("W_HUE_BTN_TEXT", String(state.hues.btnText));
-        writeStore("W_HUE_SLOT", String(state.hues.slot));
-        writeStore("W_HUE_CHART", String(state.hues.chart));
-        writeStore("W_HUE_PICKER", String(state.hues.picker));
-        writeStore("W_TEXT_3D", state.text3d);
-        writeStore("W_BOX_3D", state.box3d);
-        writeStore("W_ART", state.art);
-        writeStore("W_FRAME", state.frame);
-        writeStore("W_FONT", state.font);
-        writeStore("W_COPY", state.copy);
-        writeStore("W_SOUND", state.sound);
-        writeStore("W_EYE", state.eye ? "1" : "0");
-      }
-    }
-
-    function distKm(aLat, aLon, bLat, bLon) {
-      const R = 6371, r = d => d * Math.PI / 180;
-      const dLa = r(bLat - aLat), dLo = r(bLon - aLon);
-      const x = Math.sin(dLa / 2) ** 2 + Math.cos(r(aLat)) * Math.cos(r(bLat)) * Math.sin(dLo / 2) ** 2;
-      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
     }
 
     function render() {
@@ -2103,58 +2114,55 @@
       $("rLowZone").textContent = rLow.name;
 
       const hero = $("hero");
-      const meTs = Number((me && (me.ts || me.lastSeen || me.updatedAt)) || 0);
-      const coords = parseValidCoords(me);
-      const hasAnyMeData = !!(me && (meTs > 0 || me.status || me.activeZoneKey || me.zone || me.zoneName || coords || typeof me.jobs === "number"));
-      const meFresh = !!(hasAnyMeData && meTs > 0 && (now - meTs) < 15 * 60 * 1000);
-      const busy = !!(hasAnyMeData && (me.status === "busy" || me.busy === true));
-      const stale = !!(hasAnyMeData && !meFresh);
+      const meTs = normalizeTsMs(me && (me.ts || me.updatedAt || me.lastTs));
+      const meFresh = !!(me && meTs >= shiftStartMs && (now - meTs) < 15 * 60 * 1000);
+      const busy = !!(me && (me.status === "busy" || me.isBusy === true || me.state === "busy"));
+      const stale = !!(me && !meFresh);
 
       hero.classList.toggle("is-busy", busy);
       hero.classList.toggle("is-stale", stale);
 
       let freeMins = 0;
-      const myShiftJobs = getDriverShiftJobs(me, now, meFresh || (meTs >= shiftStartMs));
-      const myResolvedZone = resolveZoneKey(me && (me.activeZoneKey || me.zone || me.zoneName));
+      const myShiftJobs = getDriverShiftJobs(me, now, meFresh || meTs >= shiftStartMs);
+      const myResolvedZone = resolveZoneKey(me && (me.activeZoneKey || me.zoneKey || me.zone));
 
-      if (!hasAnyMeData) {
+      if (!me) {
         $("statusTxt").textContent = "รอข้อมูล";
-        $("curZonePill").textContent = "รอโซน/พิกัด";
+        $("curZonePill").textContent = "รอพิกัด";
         $("sinceLbl").textContent = "ระยะเวลา";
         $("sinceVal").textContent = "00:00";
         $("myJobs").textContent = "0";
-        $("myJobsMin").textContent = `ไม่พบ ${devId} ในระบบ`;
+        $("myJobsMin").textContent = `ไม่พบ ${devId} ในฐานข้อมูล`;
       } else {
         $("statusTxt").textContent = busy ? "รับงานอยู่" : (meFresh ? "ว่าง" : "รออัปเดต");
         const zInfo = myResolvedZone ? ZONES[myResolvedZone] : null;
-        if (zInfo) {
-          $("curZonePill").textContent = zInfo.name;
-        } else if (coords) {
-          $("curZonePill").textContent = `${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}`;
-        } else {
-          $("curZonePill").textContent = "นอกโซน";
-        }
+        $("curZonePill").textContent = zInfo ? zInfo.name : (me.zoneName || me.zone || "นอกโซน");
 
-        const rawSince = Number(me.statusSinceTs || me.freeSinceTs || me.ts || now);
-        const clampedSince = rawSince > 0 ? Math.max(rawSince, shiftStartMs) : now;
-        const elapsed = Math.max(0, now - clampedSince);
+        const rawSince = normalizeTsMs(me.statusSinceTs || me.ts || me.updatedAt) || now;
+        const clampedSince = Math.max(rawSince, shiftStartMs);
+        const elapsed = Math.min(Math.max(0, now - clampedSince), 4 * 60 * 60 * 1000);
 
         if (meFresh) {
           $("sinceLbl").textContent = busy ? "รับงานมาแล้ว" : "ว่างมาแล้ว";
           $("sinceVal").textContent = fmtMMSS(elapsed);
-          freeMins = busy ? 0 : Math.floor(elapsed / 60000);
+          if (!busy) freeMins = Math.floor(elapsed / 60000);
           $("myJobsMin").textContent = busy ? "กำลังวิ่งส่งงาน" : `ว่าง ${freeMins} นาที`;
         } else {
-          $("sinceLbl").textContent = "ขาดอัปเดต";
-          $("sinceVal").textContent = meTs > 0 ? fmtMMSS(Math.max(0, now - meTs)) : "--:--";
-          freeMins = busy ? 0 : Math.floor(elapsed / 60000);
-          $("myJobsMin").textContent = meTs > 0 ? `ว่าง ${freeMins} นาที (อัปเดตล่าสุด ${fmtMMSS(now - meTs)})` : "รออัปเดตเวลา";
+          $("sinceLbl").textContent = busy ? "รับงานมาแล้ว" : "ว่างมาแล้ว";
+          $("sinceVal").textContent = fmtMMSS(elapsed);
+          if (!busy) freeMins = Math.floor(elapsed / 60000);
+          $("myJobsMin").textContent = meTs > 0
+            ? `อัปเดตล่าสุด ${fmtMMSS(Math.max(0, now - meTs))} ก่อน`
+            : "รออัปเดตเวลาล่าสุด";
         }
         $("myJobs").textContent = String(myShiftJobs);
       }
 
-      const baseLat = coords ? coords.lat : 9.7275;
-      const baseLon = coords ? coords.lon : 99.9845;
+      const latNum = me && Number(me.lat);
+      const lonNum = me && Number(me.lon);
+      const hasCoords = !!(me && Number.isFinite(latNum) && Number.isFinite(lonNum) && latNum !== 0 && lonNum !== 0);
+      const baseLat = hasCoords ? latNum : 9.7185;
+      const baseLon = hasCoords ? lonNum : 99.9845;
       const candidates = ranked.filter(z => z.k !== myResolvedZone);
       const pick =
         candidates.find(z => z.free <= 2 && z.jobs > 0) ||
@@ -2166,9 +2174,9 @@
       if (pick) {
         const dKm = distKm(baseLat, baseLon, pick.lat, pick.lon).toFixed(1);
         $("sugTitle").textContent = `ไปโซน${pick.name} (~${dKm} กม.)`;
-        const myStateTxt = !hasAnyMeData
-          ? `รอข้อมูล ${devId}`
-          : (!meFresh ? `รออัปเดต · ว่าง ${freeMins} นาที` : (busy ? "กำลังรับงาน" : `ว่าง ${freeMins} นาที`));
+        const myStateTxt = !me
+          ? "รอพิกัดเครื่อง"
+          : (!hasCoords ? "ใช้จุดอ้างอิงกลางเกาะ" : (busy ? "กำลังรับงาน" : `ว่าง ${freeMins} นาที`));
         $("sugMeta").textContent = `${myStateTxt} · โซนนี้เข้า ${pick.jobs} งาน (ว่าง ${pick.free}/${totalFreshFree}) · ห่าง ~${dKm} กม.`;
         targetNavUrl = `https://www.google.com/maps/dir/?api=1&destination=${pick.lat},${pick.lon}&travelmode=driving`;
       }
@@ -2193,7 +2201,18 @@
         if (!res.ok) throw new Error();
         const json = await res.json();
         driversMap = (json && typeof json === "object") ? json : {};
-        me = driversMap[devId] || driversMap[devId.toUpperCase()] || driversMap[devId.toLowerCase()] || null;
+        me = findDriverRecord(driversMap, devId);
+
+        if (!me) {
+          const singleRes = await fetch(`${DB_URL}/drivers/${encodeURIComponent(devId)}.json`, { cache: "no-store" });
+          if (singleRes.ok) {
+            const singleJson = await singleRes.json();
+            if (singleJson && typeof singleJson === "object") {
+              me = singleJson;
+              driversMap[devId] = singleJson;
+            }
+          }
+        }
         $("dot").classList.remove("off");
       } catch (e) {
         $("dot").classList.add("off");
