@@ -926,10 +926,10 @@
       <div class="card-content">
         <div class="hero-row">
           <span id="topBadge" class="supreme-badge">SUPREME WIDGET</span>
-          <span id="curZonePill" class="tag-zone">ท้องศาลา</span>
+          <span id="curZonePill" class="tag-zone">รอโซน/พิกัด</span>
         </div>
         <div class="hero-main">
-          <div id="statusTxt" class="status-txt">ว่าง</div>
+          <div id="statusTxt" class="status-txt">รอข้อมูล</div>
           <div class="since-box">
             <div id="sinceLbl" class="since-lbl">ว่างมาแล้ว</div>
             <div id="sinceVal" class="since-val mono">00:00</div>
@@ -1165,7 +1165,6 @@
 
   <script>
     const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
-
     const LIGHT_THEMES = new Set(["paper"]);
 
     const ZONES = {
@@ -1252,7 +1251,6 @@
 
     const qs = new URLSearchParams(location.search);
     let devId = (qs.get("id") || qs.get("device") || readStore("DRV_WIDGET_ID", "DRV-01")).trim() || "DRV-01";
-
     const legacyHue = clampHue(readStore("W_HUE", "-1"));
 
     let state = {
@@ -1368,7 +1366,6 @@
       const isLight = LIGHT_THEMES.has(state.theme);
       const bodyEl = document.body;
 
-      /* 1. Text colors */
       const hText = state.hues.text;
       if (hText < 0) {
         if (isLight) {
@@ -1393,7 +1390,6 @@
         }
       }
 
-      /* 2. Global border color across cards, slots, chart, buttons & pickers */
       const hBorder = state.hues.border;
       if (hBorder < 0) {
         bodyEl.style.setProperty("--border-custom", "var(--line)");
@@ -1404,7 +1400,6 @@
           : `hsla(${h}, 68%, 56%, 0.56)`);
       }
 
-      /* 3. Buttons background / border */
       const hBtn = state.hues.btn;
       if (hBtn < 0) {
         bodyEl.style.removeProperty("--btn-bg");
@@ -1420,7 +1415,6 @@
         }
       }
 
-      /* 4. Button text color */
       const hBtnText = state.hues.btnText;
       if (hBtnText < 0) {
         bodyEl.style.removeProperty("--btn-text");
@@ -1433,7 +1427,6 @@
         }
       }
 
-      /* 5. Data slot background / border */
       const hSlot = state.hues.slot;
       if (hSlot < 0) {
         bodyEl.style.removeProperty("--slot-bg");
@@ -1449,7 +1442,6 @@
         }
       }
 
-      /* 6. Chart background / border */
       const hChart = state.hues.chart;
       if (hChart < 0) {
         bodyEl.style.removeProperty("--chart-bg");
@@ -1465,7 +1457,6 @@
         }
       }
 
-      /* 7. Picker / option containers background / border */
       const hPicker = state.hues.picker;
       if (hPicker < 0) {
         bodyEl.style.removeProperty("--picker-bg");
@@ -1830,7 +1821,7 @@
         if (!drv || typeof drv !== "object") continue;
 
         const drvTs = Number(drv.ts || 0);
-        const isFreshInShift = drvTs >= shiftStartMs && (nowMs - drvTs) < 10 * 60 * 1000;
+        const isFreshInShift = drvTs >= shiftStartMs && (nowMs - drvTs) < 15 * 60 * 1000;
 
         let drvShiftJobs = 0;
         let countedFromHz = false;
@@ -1881,7 +1872,7 @@
 
         if (isFreshInShift && drv.status !== "busy") {
           totalFreshFree++;
-          const resolvedActiveZ = resolveZoneKey(drv.activeZoneKey);
+          const resolvedActiveZ = resolveZoneKey(drv.activeZoneKey || drv.zone || drv.zoneName);
           if (resolvedActiveZ && zoneFree[resolvedActiveZ] !== undefined) {
             zoneFree[resolvedActiveZ]++;
           }
@@ -1889,7 +1880,7 @@
 
         const hitTs = Number(drv.lastJobTs || 0);
         if (hitTs >= shiftStartMs && hitTs <= nowMs + 60000) {
-          let hitZ = resolveZoneKey(drv.activeZoneKey) || drv.activeZoneKey || null;
+          let hitZ = resolveZoneKey(drv.activeZoneKey || drv.zone || drv.zoneName) || drv.activeZoneKey || null;
           if (drv.zoneLatestSeq && typeof drv.zoneLatestSeq === "object") {
             let bestTs = -1;
             for (const sk in drv.zoneLatestSeq) {
@@ -2090,49 +2081,58 @@
       $("rLowZone").textContent = rLow.name;
 
       const hero = $("hero");
-      const meTs = Number((me && me.ts) || 0);
-      const meFresh = !!(me && meTs >= shiftStartMs && (now - meTs) < 10 * 60 * 1000);
-      const busy = !!(me && me.status === "busy");
-      const stale = !!(me && !meFresh);
+      const meTs = Number((me && (me.ts || me.lastSeen || me.updatedAt)) || 0);
+      const hasAnyMeData = !!(me && (meTs > 0 || me.status || me.activeZoneKey || me.zone || me.zoneName || typeof me.lat === "number" || typeof me.jobs === "number"));
+      const meFresh = !!(hasAnyMeData && meTs > 0 && (now - meTs) < 15 * 60 * 1000);
+      const busy = !!(hasAnyMeData && (me.status === "busy" || me.busy === true));
+      const stale = !!(hasAnyMeData && !meFresh);
 
       hero.classList.toggle("is-busy", busy);
       hero.classList.toggle("is-stale", stale);
 
       let freeMins = 0;
-      const myShiftJobs = getDriverShiftJobs(me, now, meFresh);
-      const myResolvedZone = resolveZoneKey(me && me.activeZoneKey);
+      const myShiftJobs = getDriverShiftJobs(me, now, meFresh || (meTs >= shiftStartMs));
+      const myResolvedZone = resolveZoneKey(me && (me.activeZoneKey || me.zone || me.zoneName));
+      const hasCoords = !!(me && typeof Number(me.lat) === "number" && typeof Number(me.lon) === "number" && Number.isFinite(Number(me.lat)) && Number.isFinite(Number(me.lon)) && (Number(me.lat) !== 0 || Number(me.lon) !== 0));
 
-      if (!me) {
+      if (!hasAnyMeData) {
         $("statusTxt").textContent = "รอข้อมูล";
-        $("curZonePill").textContent = "รอพิกัด";
+        $("curZonePill").textContent = "รอโซน/พิกัด";
         $("sinceLbl").textContent = "ระยะเวลา";
         $("sinceVal").textContent = "00:00";
         $("myJobs").textContent = "0";
-        $("myJobsMin").textContent = "รอข้อมูลเครื่อง";
+        $("myJobsMin").textContent = `ไม่พบ ${devId} ในระบบ`;
       } else {
         $("statusTxt").textContent = busy ? "รับงานอยู่" : (meFresh ? "ว่าง" : "รออัปเดต");
         const zInfo = myResolvedZone ? ZONES[myResolvedZone] : null;
-        $("curZonePill").textContent = zInfo ? zInfo.name : "นอกโซน";
+        if (zInfo) {
+          $("curZonePill").textContent = zInfo.name;
+        } else if (hasCoords) {
+          $("curZonePill").textContent = `${Number(me.lat).toFixed(4)}, ${Number(me.lon).toFixed(4)}`;
+        } else {
+          $("curZonePill").textContent = "นอกโซน";
+        }
 
-        const rawSince = Number(me.statusSinceTs || me.ts || now);
-        const clampedSince = Math.max(rawSince, shiftStartMs);
-        const elapsed = Math.min(Math.max(0, now - clampedSince), 4 * 60 * 60 * 1000);
+        const rawSince = Number(me.statusSinceTs || me.freeSinceTs || me.ts || now);
+        const clampedSince = rawSince > 0 ? Math.max(rawSince, shiftStartMs) : now;
+        const elapsed = Math.max(0, now - clampedSince);
 
         if (meFresh) {
           $("sinceLbl").textContent = busy ? "รับงานมาแล้ว" : "ว่างมาแล้ว";
           $("sinceVal").textContent = fmtMMSS(elapsed);
-          if (!busy) freeMins = Math.floor(elapsed / 60000);
+          freeMins = busy ? 0 : Math.floor(elapsed / 60000);
           $("myJobsMin").textContent = busy ? "กำลังวิ่งส่งงาน" : `ว่าง ${freeMins} นาที`;
         } else {
           $("sinceLbl").textContent = "ขาดอัปเดต";
           $("sinceVal").textContent = meTs > 0 ? fmtMMSS(Math.max(0, now - meTs)) : "--:--";
-          $("myJobsMin").textContent = "อัปเดตล่าสุดเกิน 10 นาที";
+          freeMins = busy ? 0 : Math.floor(elapsed / 60000);
+          $("myJobsMin").textContent = meTs > 0 ? `ว่าง ${freeMins} นาที (อัปเดตล่าสุด ${fmtMMSS(now - meTs)})` : "รออัปเดตเวลา";
         }
         $("myJobs").textContent = String(myShiftJobs);
       }
 
-      const baseLat = (me && typeof me.lat === "number") ? me.lat : 9.7185;
-      const baseLon = (me && typeof me.lon === "number") ? me.lon : 99.9845;
+      const baseLat = hasCoords ? Number(me.lat) : 9.7275;
+      const baseLon = hasCoords ? Number(me.lon) : 99.9845;
       const candidates = ranked.filter(z => z.k !== myResolvedZone);
       const pick =
         candidates.find(z => z.free <= 2 && z.jobs > 0) ||
@@ -2144,9 +2144,9 @@
       if (pick) {
         const dKm = distKm(baseLat, baseLon, pick.lat, pick.lon).toFixed(1);
         $("sugTitle").textContent = `ไปโซน${pick.name} (~${dKm} กม.)`;
-        const myStateTxt = !me
-          ? "รอพิกัดเครื่อง"
-          : (!meFresh ? "เครื่องรออัปเดต" : (busy ? "กำลังรับงาน" : `ว่าง ${freeMins} นาที`));
+        const myStateTxt = !hasAnyMeData
+          ? `รอข้อมูล ${devId}`
+          : (!meFresh ? `รออัปเดต · ว่าง ${freeMins} นาที` : (busy ? "กำลังรับงาน" : `ว่าง ${freeMins} นาที`));
         $("sugMeta").textContent = `${myStateTxt} · โซนนี้เข้า ${pick.jobs} งาน (ว่าง ${pick.free}/${totalFreshFree}) · ห่าง ~${dKm} กม.`;
         targetNavUrl = `https://www.google.com/maps/dir/?api=1&destination=${pick.lat},${pick.lon}&travelmode=driving`;
       }
@@ -2171,7 +2171,7 @@
         if (!res.ok) throw new Error();
         const json = await res.json();
         driversMap = (json && typeof json === "object") ? json : {};
-        me = driversMap[devId] || null;
+        me = driversMap[devId] || driversMap[devId.toUpperCase()] || driversMap[devId.toLowerCase()] || null;
         $("dot").classList.remove("off");
       } catch (e) {
         $("dot").classList.add("off");
