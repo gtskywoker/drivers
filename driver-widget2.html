@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SUPREME WIDGET · Customizable Border Spectrum</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@300;400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-a: #090b10;
+      --bg-b: #141925;
+      --surface: rgba(21, 27, 40, 0.94);
+      --surface-2: rgba(10, 14, 22, 0.90);
+      --line: rgba(235, 200, 130, 0.24);
+      --accent: #f3b848;
+      --accent-2: #7dd3fc;
+      --accent-soft: rgba(243, 184, 72, 0.18);
+      --free: #2dd49f;
+      --busy: #f4844b;
+      --nav-btn-a: #155e63;
+      --nav-btn-b: #21858b;
+      --is-light-theme: 0;
+
+      /* Customizable layer colors (defaults sync with theme) */
+      --raw-text: #b6c2d2;
+      --raw-num: #cfd8e3;
+      --raw-sub: #7b899d;
+      --raw-up: #22c55e;
+      --raw-dn: #ef4444;
+      --raw-mid: #38bdf8;
+      --raw-peak: #f59e0b;
+      --raw-grid: rgba(148, 163, 184, 0.16);
+      --marker-stroke: #090d16;
+
+      --border-custom: var(--line);
+      --btn-bg: var(--surface-2);
+      --btn-border: var(--border-custom);
+      --btn-text: var(--raw-text);
+      --slot-bg: var(--surface-2);
+      --slot-border: var(--border-custom);
+      --chart-bg: var(--surface-2);
+      --chart-border: var(--border-custom);
+      --picker-bg: var(--surface-2);
+      --picker-border: var(--border-custom);
+
+      /* 3D depth defaults */
+      --text-3d: none;
+      --btn-text-3d: none;
+      --card-3d-shadow: 0 12px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --slot-3d-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      --chart-3d-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+      --btn-3d-shadow: 0 3px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
+      --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-num: 'Chakra Petch', system-ui, monospace;
+      --card-radius: 20px;
+      --card-border: 1.5px solid var(--border-custom);
+      --card-shadow: var(--card-3d-shadow);
+    }
+
+    body[data-theme="onyx"] {
+      --bg-a: #050608; --bg-b: #0d1016;
+      --surface: #121720; --surface-2: #080b10;
+      --line: rgba(218, 175, 86, 0.22);
+      --accent: #dfb04a; --accent-2: #38bdf8; --accent-soft: rgba(223, 176, 74, 0.16);
+      --free: #2ac48e; --busy: #ea7a42;
+      --nav-btn-a: #114e4a; --nav-btn-b: #196b65;
+      --is-light-theme: 0;
+    }
+
+    body[data-theme="paper"] {
+      --bg-a: #e6ebf2; --bg-b: #d9e1ec;
+      --surface: #f8fafd; --surface-2: #e9eef5;
+      --line: rgba(27, 79, 128, 0.22);
+      --accent: #1967a8; --accent-2: #b45309; --accent-soft: rgba(25, 103, 168, 0.14);
+      --free: #137d5b; --busy: #c85623;
+      --nav-btn-a: #16324f; --nav-btn-b: #244c75;
+      --is-light-theme: 1;
+    }
+
+    body[data-theme="sakura"] {
+      --bg-a: #170d14; --bg-b: #261521;
+      --surface: rgba(41, 24, 36, 0.94); --surface-2: rgba(22, 12, 19, 0.90);
+      --line: rgba(245, 178, 204, 0.24);
+      --accent: #ec99b8; --accent-2: #fde68a; --accent-soft: rgba(236, 153, 184, 0.18);
+      --free: #57c99e; --busy: #eb8a54;
+      --nav-btn-a: #8a2e54; --nav-btn-b: #b33e6f;
+      --is-light-theme: 0;
+    }
+
+    body[data-theme="peach"] {
+      --bg-a: #18100b; --bg-b: #291a12;
+      --surface: rgba(44, 29, 21, 0.94); --surface-2: rgba(23, 15, 10, 0.90);
+      --line: rgba(244, 188, 142, 0.24);
+      --accent: #e89e5d; --accent-2: #67e8f9; --accent-soft: rgba(232, 158, 93, 0.18);
+      --free: #56c790; --busy: #e06753;
+      --nav-btn-a: #8c4219; --nav-btn-b: #b85823;
+      --is-light-theme: 0;
+    }
+
+    body[data-theme="macaron"] {
+      --bg-a: #08151a; --bg-b: #0f242b;
+      --surface: rgba(18, 41, 49, 0.94); --surface-2: rgba(9, 22, 27, 0.90);
+      --line: rgba(116, 218, 235, 0.24);
+      --accent: #54c8de; --accent-2: #fcd34d; --accent-soft: rgba(84, 200, 222, 0.18);
+      --free: #4ac996; --busy: #e8b34b;
+      --nav-btn-a: #115e73; --nav-btn-b: #197e99;
+      --is-light-theme: 0;
+    }
+
+    body[data-theme="sage"] {
+      --bg-a: #0d1410; --bg-b: #16221b;
+      --surface: rgba(26, 39, 32, 0.94); --surface-2: rgba(14, 22, 18, 0.90);
+      --line: rgba(176, 214, 186, 0.22);
+      --accent: #98c758; --accent-2: #f9a8d4; --accent-soft: rgba(152, 199, 88, 0.17);
+      --free: #46c284; --busy: #e3a744;
+      --nav-btn-a: #355417; --nav-btn-b: #497320;
+      --is-light-theme: 0;
+    }
+
+    body[data-theme="nordic"] {
+      --bg-a: #0b121e; --bg-b: #131f33;
+      --surface: rgba(22, 35, 56, 0.94); --surface-2: rgba(11, 18, 30, 0.90);
+      --line: rgba(154, 194, 240, 0.24);
+      --accent: #79abf0; --accent-2: #f5b942; --accent-soft: rgba(121, 171, 240, 0.18);
+      --free: #43c292; --busy: #e6824e;
+      --nav-btn-a: #1b477d; --nav-btn-b: #2660a8;
+      --is-light-theme: 0;
+    }
+
+    body[data-theme="cyber"] {
+      --bg-a: #05110e; --bg-b: #0a1f1b;
+      --surface: rgba(13, 34, 30, 0.94); --surface-2: rgba(6, 18, 16, 0.90);
+      --line: rgba(94, 224, 174, 0.24);
+      --accent: #38cf96; --accent-2: #fbbf24; --accent-soft: rgba(56, 207, 150, 0.18);
+      --free: #94cf55; --busy: #e6677c;
+      --nav-btn-a: #105c43; --nav-btn-b: #177d5c;
+      --is-light-theme: 0;
+    }
+
+    body[data-theme="coral"] {
+      --bg-a: #190c0e; --bg-b: #2b1317;
+      --surface: rgba(45, 22, 26, 0.94); --surface-2: rgba(24, 11, 13, 0.90);
+      --line: rgba(245, 165, 148, 0.24);
+      --accent: #eb7e67; --accent-2: #7dd3fc; --accent-soft: rgba(235, 126, 103, 0.18);
+      --free: #49c492; --busy: #e8b548;
+      --nav-btn-a: #8a2c22; --nav-btn-b: #b33b2e;
+      --is-light-theme: 0;
+    }
+
+    body[data-theme="plum"] {
+      --bg-a: #120b1c; --bg-b: #1e132e;
+      --surface: rgba(34, 22, 51, 0.94); --surface-2: rgba(17, 10, 27, 0.90);
+      --line: rgba(196, 166, 240, 0.24);
+      --accent: #b288f0; --accent-2: #6ee7b7; --accent-soft: rgba(178, 136, 240, 0.18);
+      --free: #47c496; --busy: #eb8454;
+      --nav-btn-a: #4f2685; --nav-btn-b: #6834ad;
+      --is-light-theme: 0;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: radial-gradient(circle at top, var(--bg-b), var(--bg-a) 72%);
+      color: var(--raw-text);
+      font-family: var(--font-main);
+      font-size: 13.5px;
+      line-height: 1.38;
+      overflow-x: hidden;
+    }
+
+    .num-font {
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 8px 10px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 2px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .back-map-btn {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border: 1px solid var(--btn-border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: var(--btn-3d-shadow);
+      text-shadow: var(--btn-text-3d);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .back-map-btn:active { transform: scale(0.96); }
+
+    .brand { display: flex; align-items: center; gap: 7px; }
+
+    .brand-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .brand-title {
+      font-size: 12px; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--raw-sub); text-shadow: var(--text-3d);
+    }
+
+    .theme-select, .style-select {
+      background: var(--btn-bg); color: var(--btn-text);
+      border: 1px solid var(--btn-border); border-radius: 999px;
+      padding: 5px 10px; font-size: 11px; font-family: inherit;
+      outline: none; cursor: pointer; max-width: 150px;
+      box-shadow: var(--btn-3d-shadow); text-shadow: var(--btn-text-3d);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+
+    .card {
+      background: var(--surface); border: var(--card-border);
+      border-radius: var(--card-radius); padding: 11px 12px;
+      box-shadow: var(--card-shadow); position: relative;
+      transition: border-radius 0.2s ease, border 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card-label {
+      font-size: 11px; color: var(--raw-sub);
+      margin-bottom: 4px; font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; text-shadow: var(--text-3d);
+    }
+
+    .live-badge {
+      font-size: 9.5px; padding: 1px 6px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 600;
+    }
+
+    .zone-card { display: flex; flex-direction: column; gap: 8px; }
+
+    .zone-main {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    .zone-name {
+      font-size: 21px; font-weight: 600;
+      color: var(--raw-text); line-height: 1.15; text-shadow: var(--text-3d);
+    }
+
+    .zone-counts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .count-pill {
+      padding: 4px 8px; border-radius: 10px;
+      font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--slot-bg); border: 1px solid var(--slot-border);
+      box-shadow: var(--slot-3d-shadow); text-shadow: var(--text-3d);
+    }
+
+    .count-pill.free { color: var(--free); }
+    .count-pill.busy { color: var(--busy); }
+
+    .zone-sub {
+      font-size: 11.5px; color: var(--raw-sub);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; text-shadow: var(--text-3d);
+    }
+
+    .kpi-value {
+      font-size: 24px; font-weight: 600;
+      color: var(--raw-num); line-height: 1.1; text-shadow: var(--text-3d);
+    }
+
+    .kpi-meta {
+      font-size: 11px; color: var(--raw-sub);
+      margin-top: 3px; text-shadow: var(--text-3d);
+    }
+
+    .ai-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 6px;
+    }
+
+    .ai-spot-title {
+      font-size: 18px; font-weight: 600;
+      color: var(--raw-text); line-height: 1.2; text-shadow: var(--text-3d);
+    }
+
+    .ai-reason {
+      font-size: 12px; color: var(--raw-sub);
+      margin-top: 3px; text-shadow: var(--text-3d);
+    }
+
+    .nav-btn {
+      background: linear-gradient(135deg, var(--nav-btn-a), var(--nav-btn-b));
+      color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px; padding: 8px 12px;
+      font-size: 12px; font-weight: 600; font-family: inherit;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      box-shadow: var(--btn-3d-shadow);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .nav-btn:active { transform: scale(0.96); }
+    .nav-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .ai-actions {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 6px; margin-top: 9px;
+    }
+
+    .act-btn {
+      background: var(--btn-bg); color: var(--btn-text);
+      border: 1px solid var(--btn-border); border-radius: 10px;
+      padding: 7px 6px; font-size: 11.5px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+      box-shadow: var(--btn-3d-shadow); text-shadow: var(--btn-text-3d);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .act-btn:active { transform: scale(0.96); }
+    .act-btn.active-choice {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ai-reply {
+      margin-top: 7px; font-size: 11.5px;
+      color: var(--accent); min-height: 16px; font-weight: 500;
+      text-shadow: var(--text-3d);
+    }
+
+    .panel-toggle {
+      width: 100%; background: var(--btn-bg);
+      border: 1px solid var(--btn-border); border-radius: 12px;
+      padding: 8px 11px; color: var(--btn-text);
+      font-size: 12px; font-weight: 600; font-family: inherit;
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; box-shadow: var(--btn-3d-shadow);
+      text-shadow: var(--btn-text-3d);
+    }
+
+    .panel-body { margin-top: 8px; display: none; }
+    .panel-body.open { display: block; }
+
+    .slot-box {
+      background: var(--slot-bg); border: 1px solid var(--slot-border);
+      border-radius: 10px; padding: 6px 4px; text-align: center;
+      box-shadow: var(--slot-3d-shadow);
+    }
+
+    .slot-box.is-now {
+      border-color: var(--accent); background: var(--accent-soft);
+    }
+
+    .slot-hr { font-size: 10px; color: var(--raw-sub); text-shadow: var(--text-3d); }
+    .slot-val {
+      font-size: 14px; font-weight: 600;
+      color: var(--raw-num); margin-top: 1px; text-shadow: var(--text-3d);
+    }
+
+    .chart-wrap {
+      background: var(--chart-bg); border: 1px solid var(--chart-border);
+      border-radius: 14px; padding: 8px;
+      box-shadow: var(--chart-3d-shadow);
+    }
+
+    .chart-title {
+      font-size: 11px; font-weight: 600; color: var(--raw-sub);
+      margin-bottom: 6px; display: flex; justify-content: space-between;
+      align-items: center; text-shadow: var(--text-3d);
+    }
+
+    .chart-legend { display: flex; gap: 8px; font-size: 10px; }
+    .leg-up { color: var(--raw-up); font-weight: 600; }
+    .leg-dn { color: var(--raw-dn); font-weight: 600; }
+    .leg-mid { color: var(--raw-mid); font-weight: 600; }
+    .leg-peak { color: var(--raw-peak); font-weight: 600; }
+
+    canvas { width: 100%; height: 148px; display: block; border-radius: 8px; }
+
+    .custom-section {
+      margin-top: 10px; padding-top: 10px;
+      border-top: 1px dashed var(--border-custom);
+    }
+
+    .custom-section-title {
+      font-size: 11px; font-weight: 600; color: var(--accent);
+      margin-bottom: 7px; display: flex; align-items: center;
+      justify-content: space-between; text-shadow: var(--text-3d);
+    }
+
+    .reset-link {
+      background: none; border: none; color: var(--raw-sub);
+      font-size: 10.5px; text-decoration: underline;
+      cursor: pointer; font-family: inherit;
+    }
+
+    .color-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+
+    .color-item {
+      background: var(--picker-bg); border: 1px solid var(--picker-border);
+      border-radius: 10px; padding: 5px 7px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 4px; font-size: 10.5px; color: var(--raw-text);
+      box-shadow: var(--slot-3d-shadow); text-shadow: var(--text-3d);
+    }
+
+    .color-item input[type="color"] {
+      width: 22px; height: 22px; border: none;
+      background: transparent; cursor: pointer; padding: 0; flex-shrink: 0;
+    }
+
+    .color-item.is-default { opacity: 0.78; }
+    .color-item:not(.is-default) {
+      border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    .mini-reset {
+      background: none; border: none; color: var(--raw-sub);
+      font-size: 10px; padding: 0 2px; cursor: pointer;
+      line-height: 1; display: none;
+    }
+
+    .color-item:not(.is-default) .mini-reset { display: inline; }
+
+    .hint-note {
+      font-size: 10.5px; color: var(--raw-sub);
+      margin-top: 6px; text-shadow: var(--text-3d);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-theme="midnight">
+  <div class="shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <a href="index.html" class="back-map-btn" aria-label="กลับหน้าแผนที่">
+          <span>←</span>
+          <span>หน้าแผนที่</span>
+        </a>
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-title">SUPREME WIDGET</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:5px; align-items:center;">
+        <select id="styleSelect" class="style-select" title="เลือกสไตล์หน้าปัด & ฟอนต์">
+          <option value="classic3d">3D Classic (System)</option>
+          <option value="glass3d">3D Glass (Noto Thai)</option>
+          <option value="neon3d">3D Neon (Chakra)</option>
+          <option value="soft3d">3D Soft (Kanit)</option>
+          <option value="flatPro">Flat Pro (IBM Plex)</option>
+          <option value="brutal">Brutal Edge (Prompt)</option>
+          <option value="minimal">Minimal Line (Sarabun)</option>
+        </select>
+        <select id="themeSelect" class="theme-select" title="เลือกธีมสี">
+          <option value="midnight">Midnight Gold</option>
+          <option value="onyx">Onyx Pro</option>
+          <option value="paper">Paper Light</option>
+          <option value="sakura">Sakura Night</option>
+          <option value="peach">Peach Warm</option>
+          <option value="macaron">Macaron Mint</option>
+          <option value="sage">Sage Forest</option>
+          <option value="nordic">Nordic Slate</option>
+          <option value="cyber">Cyber Emerald</option>
+          <option value="coral">Coral Sunset</option>
+          <option value="plum">Plum Velvet</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card zone-card">
+      <div class="card-label">
+        <span>โซนปัจจุบัน</span>
+        <span id="liveBadge" class="live-badge">LIVE</span>
+      </div>
+      <div class="zone-main">
+        <div id="zoneName" class="zone-name">กำลังโหลด...</div>
+        <div class="zone-counts">
+          <span class="count-pill free num-font">ว่าง <span id="freeCount">0</span></span>
+          <span class="count-pill busy num-font">รับงาน <span id="busyCount">0</span></span>
+        </div>
+      </div>
+      <div class="zone-sub">
+        <span id="zoneSubText">รอข้อมูลพิกัด...</span>
+        <span id="clockText" class="num-font">--:--:--</span>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="card">
+        <div class="card-label">งานวันนี้ของคุณ</div>
+        <div id="myJobs" class="kpi-value num-font">0</div>
+        <div id="myJobsMeta" class="kpi-meta">งานแรก --:--</div>
+      </div>
+      <div class="card">
+        <div class="card-label">รวมงานทั้งระบบวันนี้</div>
+        <div id="totalJobs" class="kpi-value num-font">0</div>
+        <div id="totalJobsMeta" class="kpi-meta">ช่วงพีค --:--</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ai-header">
+        <span class="card-label" style="margin:0;">AI แนะนำจุดรองาน</span>
+        <span id="aiConfidence" class="live-badge">SMART</span>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div>
+          <div id="aiSpotTitle" class="ai-spot-title">กำลังวิเคราะห์...</div>
+          <div id="aiSpotReason" class="ai-reason">คำนวณจากจำนวนคนว่างและสถิติย้อนหลัง</div>
+        </div>
+        <button id="navBtn" class="nav-btn" disabled>นำทางไป</button>
+      </div>
+      <div class="ai-actions">
+        <button class="act-btn" data-reply="ได้งานแล้ว">ได้งานแล้ว</button>
+        <button class="act-btn" data-reply="ไม่ได้งาน">ไม่ได้งาน</button>
+        <button class="act-btn" data-reply="ขอเปลี่ยนจุด">ขอเปลี่ยนจุด</button>
+      </div>
+      <div id="aiReplyText" class="ai-reply"></div>
+    </div>
+
+    <div class="card">
+      <button id="toggleStatsBtn" class="panel-toggle">
+        <span>ดูสถิติรายชั่วโมง &amp; กราฟแนวโน้ม</span>
+        <span id="toggleStatsIcon">▼</span>
+      </button>
+      <div id="statsPanel" class="panel-body">
+        <div class="row-5" style="margin-bottom:8px;">
+          <div class="slot-box" data-hr="08"><div class="slot-hr">08:00</div><div class="slot-val num-font" id="hr08">0</div></div>
+          <div class="slot-box" data-hr="11"><div class="slot-hr">11:00</div><div class="slot-val num-font" id="hr11">0</div></div>
+          <div class="slot-box" data-hr="14"><div class="slot-hr">14:00</div><div class="slot-val num-font" id="hr14">0</div></div>
+          <div class="slot-box" data-hr="17"><div class="slot-hr">17:00</div><div class="slot-val num-font" id="hr17">0</div></div>
+          <div class="slot-box" data-hr="20"><div class="slot-hr">20:00</div><div class="slot-val num-font" id="hr20">0</div></div>
+        </div>
+
+        <div class="chart-wrap" style="margin-bottom:8px;">
+          <div class="chart-title">
+            <span>กราฟแนวโน้มงานรวม (ขึ้น / ลง / คงที่ / พีค)</span>
+            <span class="chart-legend">
+              <span class="leg-up">▲ ขึ้น</span>
+              <span class="leg-dn">▼ ลง</span>
+              <span class="leg-mid">● คงที่</span>
+              <span class="leg-peak">★ พีค</span>
+            </span>
+          </div>
+          <canvas id="trendChart"></canvas>
+        </div>
+
+        <div class="chart-wrap">
+          <div class="chart-title">
+            <span>กราฟเทียบงาน: ของฉัน vs ทั้งระบบ</span>
+            <span class="chart-legend">
+              <span class="leg-mid">● ฉัน</span>
+              <span class="leg-peak">★ ระบบ</span>
+            </span>
+          </div>
+          <canvas id="compareChart"></canvas>
+        </div>
+
+        <div class="custom-section">
+          <div class="custom-section-title">
+            <span>ปรับแต่งสีรายเลเยอร์ (แยกอิสระจากธีม)</span>
+            <button id="resetAllColorsBtn" class="reset-link">รีเซ็ตทุกสี</button>
+          </div>
+
+          <div class="color-grid">
+            <div class="color-item" data-var="--raw-text">
+              <span>ตัวอักษร</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--raw-text" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--raw-num">
+              <span>ตัวเลข</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--raw-num" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--raw-sub">
+              <span>คำอธิบาย</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--raw-sub" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--border-custom">
+              <span>ขอบการ์ด</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--border-custom" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--btn-bg">
+              <span>พื้นปุ่ม</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--btn-bg" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--btn-border">
+              <span>ขอบปุ่ม</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--btn-border" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--btn-text">
+              <span>อักษรปุ่ม</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--btn-text" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--slot-bg">
+              <span>พื้นช่อง</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--slot-bg" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--slot-border">
+              <span>ขอบช่อง</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--slot-border" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--chart-bg">
+              <span>พื้นกราฟ</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--chart-bg" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--chart-border">
+              <span>ขอบกราฟ</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--chart-border" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--picker-bg">
+              <span>พื้นช่องสี</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--picker-bg" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--picker-border">
+              <span>ขอบช่องสี</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--picker-border" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--raw-up">
+              <span>กราฟขึ้น</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--raw-up" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--raw-dn">
+              <span>กราฟลง</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--raw-dn" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--raw-mid">
+              <span>กราฟคงที่</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--raw-mid" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--raw-peak">
+              <span>จุดพีค</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--raw-peak" />
+              </div>
+            </div>
+            <div class="color-item" data-var="--raw-grid">
+              <span>เส้นกราฟ</span>
+              <div style="display:flex; align-items:center; gap:2px;">
+                <button class="mini-reset" title="คืนค่าธีม">↺</button>
+                <input type="color" data-target="--raw-grid" />
+              </div>
+            </div>
+          </div>
+
+          <div class="hint-note">
+            เคล็ดลับ: ปรับสีไหนค้างไว้ สีนั้นจะไม่ถูกธีมทับอัตโนมัติ กด ↺ ที่ช่องสีเพื่อคืนค่าเริ่มต้นของธีม
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const DRV_STORAGE_KEY = "drvId_v7";
+    const THEME_STORAGE_KEY = "widget_theme_v1";
+    const STYLE_STORAGE_KEY = "widget_style_v1";
+    const CUSTOM_COLORS_KEY = "widget_custom_colors_v1";
+
+    const STYLE_PRESETS = {
+      classic3d: {
+        fontMain: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        fontNum: "'Chakra Petch', system-ui, monospace",
+        radius: "20px",
+        border: "1.5px solid var(--border-custom)",
+        text3d: "0 1px 0 rgba(0, 0, 0, 0.55)",
+        btnText3d: "0 1px 0 rgba(0, 0, 0, 0.45)",
+        card3d: "0 12px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.10)",
+        slot3d: "inset 0 2px 4px rgba(0, 0, 0, 0.40), 0 1px 0 rgba(255, 255, 255, 0.06)",
+        chart3d: "inset 0 2px 6px rgba(0, 0, 0, 0.50)",
+        btn3d: "0 4px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14)"
+      },
+      glass3d: {
+        fontMain: "'Noto Sans Thai', system-ui, sans-serif",
+        fontNum: "'Chakra Petch', monospace",
+        radius: "24px",
+        border: "1px solid var(--border-custom)",
+        text3d: "0 1px 2px rgba(0, 0, 0, 0.35)",
+        btnText3d: "0 1px 1px rgba(0, 0, 0, 0.3)",
+        card3d: "0 14px 30px rgba(0, 0, 0, 0.38), inset 0 1.5px 0 rgba(255, 255, 255, 0.18)",
+        slot3d: "inset 0 1px 3px rgba(0, 0, 0, 0.28), 0 1px 0 rgba(255, 255, 255, 0.10)",
+        chart3d: "inset 0 1px 4px rgba(0, 0, 0, 0.32)",
+        btn3d: "0 3px 8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.20)"
+      },
+      neon3d: {
+        fontMain: "'Chakra Petch', 'Noto Sans Thai', sans-serif",
+        fontNum: "'Chakra Petch', monospace",
+        radius: "16px",
+        border: "1.5px solid var(--accent)",
+        text3d: "0 0 8px rgba(243, 184, 72, 0.22)",
+        btnText3d: "0 0 6px rgba(0, 0, 0, 0.5)",
+        card3d: "0 10px 24px rgba(0, 0, 0, 0.55), 0 0 14px var(--accent-soft)",
+        slot3d: "inset 0 0 8px rgba(0, 0, 0, 0.5), 0 0 6px var(--accent-soft)",
+        chart3d: "inset 0 0 10px rgba(0, 0, 0, 0.6)",
+        btn3d: "0 0 10px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,0.12)"
+      },
+      soft3d: {
+        fontMain: "'Kanit', system-ui, sans-serif",
+        fontNum: "'Kanit', monospace",
+        radius: "26px",
+        border: "2px solid var(--border-custom)",
+        text3d: "none",
+        btnText3d: "none",
+        card3d: "0 8px 20px rgba(0, 0, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.12)",
+        slot3d: "0 2px 5px rgba(0, 0, 0, 0.18)",
+        chart3d: "inset 0 2px 5px rgba(0, 0, 0, 0.25)",
+        btn3d: "0 3px 6px rgba(0, 0, 0, 0.22)"
+      },
+      flatPro: {
+        fontMain: "'IBM Plex Sans Thai', system-ui, sans-serif",
+        fontNum: "'IBM Plex Sans Thai', monospace",
+        radius: "12px",
+        border: "1px solid var(--border-custom)",
+        text3d: "none",
+        btnText3d: "none",
+        card3d: "0 2px 6px rgba(0, 0, 0, 0.18)",
+        slot3d: "none",
+        chart3d: "none",
+        btn3d: "none"
+      },
+      brutal: {
+        fontMain: "'Prompt', system-ui, sans-serif",
+        fontNum: "'Chakra Petch', monospace",
+        radius: "4px",
+        border: "2.5px solid var(--accent)",
+        text3d: "none",
+        btnText3d: "none",
+        card3d: "5px 5px 0px var(--accent)",
+        slot3d: "2px 2px 0px var(--border-custom)",
+        chart3d: "3px 3px 0px var(--border-custom)",
+        btn3d: "3px 3px 0px var(--accent)"
+      },
+      minimal: {
+        fontMain: "'Sarabun', system-ui, sans-serif",
+        fontNum: "'Sarabun', monospace",
+        radius: "14px",
+        border: "1px solid var(--border-custom)",
+        text3d: "none",
+        btnText3d: "none",
+        card3d: "none",
+        slot3d: "none",
+        chart3d: "none",
+        btn3d: "none"
+      }
+    };
+
+    const THEME_DEFAULTS = {
+      midnight: {
+        rawText: "#d8e2ef", rawNum: "#f8fafc", rawSub: "#8b9bb4",
+        up: "#22c55e", dn: "#ef4444", mid: "#38bdf8", peak: "#f59e0b",
+        grid: "#334155", stroke: "#090d16",
+        border: "#5c4b28", btnBg: "#111724", btnBorder: "#4a3c20", btnText: "#e2e8f0",
+        slotBg: "#0f1522", slotBorder: "#334155", chartBg: "#0d131f", chartBorder: "#334155",
+        pickerBg: "#121826", pickerBorder: "#334155"
+      },
+      onyx: {
+        rawText: "#cbd5e1", rawNum: "#f1f5f9", rawSub: "#64748b",
+        up: "#10b981", dn: "#f43f5e", mid: "#0ea5e9", peak: "#eab308",
+        grid: "#1e293b", stroke: "#050608",
+        border: "#4d3b18", btnBg: "#0b0f17", btnBorder: "#3d2f13", btnText: "#cbd5e1",
+        slotBg: "#0a0e16", slotBorder: "#1e293b", chartBg: "#080c13", chartBorder: "#1e293b",
+        pickerBg: "#0e131d", pickerBorder: "#1e293b"
+      },
+      paper: {
+        rawText: "#1e293b", rawNum: "#0f172a", rawSub: "#475569",
+        up: "#059669", dn: "#dc2626", mid: "#0284c7", peak: "#d97706",
+        grid: "#cbd5e1", stroke: "#ffffff",
+        border: "#94a3b8", btnBg: "#e2e8f0", btnBorder: "#94a3b8", btnText: "#0f172a",
+        slotBg: "#f1f5f9", slotBorder: "#cbd5e1", chartBg: "#f8fafc", chartBorder: "#cbd5e1",
+        pickerBg: "#e2e8f0", pickerBorder: "#94a3b8"
+      },
+      sakura: {
+        rawText: "#f5dce6", rawNum: "#fff1f6", rawSub: "#b88d9f",
+        up: "#34d399", dn: "#fb7185", mid: "#f472b6", peak: "#fbbf24",
+        grid: "#4a2c3e", stroke: "#170d14",
+        border: "#7a3e58", btnBg: "#261420", btnBorder: "#69344b", btnText: "#f5dce6",
+        slotBg: "#1e1019", slotBorder: "#4a2c3e", chartBg: "#1a0e16", chartBorder: "#4a2c3e",
+        pickerBg: "#291623", pickerBorder: "#4a2c3e"
+      },
+      peach: {
+        rawText: "#f7e3d4", rawNum: "#fff7ed", rawSub: "#b5937b",
+        up: "#4ade80", dn: "#f87171", mid: "#fb923c", peak: "#facc15",
+        grid: "#4d3426", stroke: "#18100b",
+        border: "#7d4e2d", btnBg: "#291911", btnBorder: "#694125", btnText: "#f7e3d4",
+        slotBg: "#21140d", slotBorder: "#4d3426", chartBg: "#1c110b", chartBorder: "#4d3426",
+        pickerBg: "#2c1b12", pickerBorder: "#4d3426"
+      },
+      macaron: {
+        rawText: "#d4f1f6", rawNum: "#ecfeff", rawSub: "#7baab3",
+        up: "#2dd4bf", dn: "#fb7185", mid: "#38bdf8", peak: "#fde047",
+        grid: "#1e424d", stroke: "#08151a",
+        border: "#2a6f80", btnBg: "#0e2229", btnBorder: "#225c6b", btnText: "#d4f1f6",
+        slotBg: "#0b1c22", slotBorder: "#1e424d", chartBg: "#09171c", chartBorder: "#1e424d",
+        pickerBg: "#102730", pickerBorder: "#1e424d"
+      },
+      sage: {
+        rawText: "#dce8df", rawNum: "#f0fdf4", rawSub: "#7f9685",
+        up: "#22c55e", dn: "#ef4444", mid: "#84cc16", peak: "#f59e0b",
+        grid: "#283d30", stroke: "#0d1410",
+        border: "#446950", btnBg: "#142119", btnBorder: "#375742", btnText: "#dce8df",
+        slotBg: "#101b14", slotBorder: "#283d30", chartBg: "#0d1711", chartBorder: "#283d30",
+        pickerBg: "#17261d", pickerBorder: "#283d30"
+      },
+      nordic: {
+        rawText: "#d8e4f2", rawNum: "#f0f9ff", rawSub: "#7d93b0",
+        up: "#34d399", dn: "#f87171", mid: "#60a5fa", peak: "#fbbf24",
+        grid: "#233654", stroke: "#0b121e",
+        border: "#3b5d8c", btnBg: "#111c2e", btnBorder: "#2f4c73", btnText: "#d8e4f2",
+        slotBg: "#0d1726", slotBorder: "#233654", chartBg: "#0b1320", chartBorder: "#233654",
+        pickerBg: "#142136", pickerBorder: "#233654"
+      },
+      cyber: {
+        rawText: "#d1fae5", rawNum: "#ecfdf5", rawSub: "#6ee7b7",
+        up: "#10b981", dn: "#f43f5e", mid: "#2dd4bf", peak: "#f59e0b",
+        grid: "#133b33", stroke: "#05110e",
+        border: "#1f6b5b", btnBg: "#081c18", btnBorder: "#175447", btnText: "#d1fae5",
+        slotBg: "#061714", slotBorder: "#133b33", chartBg: "#051310", chartBorder: "#133b33",
+        pickerBg: "#0a211c", pickerBorder: "#133b33"
+      },
+      coral: {
+        rawText: "#f7dcd7", rawNum: "#fff1f0", rawSub: "#b88a82",
+        up: "#34d399", dn: "#fb7185", mid: "#fb923c", peak: "#fbbf24",
+        grid: "#4f272e", stroke: "#190c0e",
+        border: "#7d3c33", btnBg: "#291317", btnBorder: "#663029", btnText: "#f7dcd7",
+        slotBg: "#210f12", slotBorder: "#4f272e", chartBg: "#1c0d0f", chartBorder: "#4f272e",
+        pickerBg: "#2e161a", pickerBorder: "#4f272e"
+      },
+      plum: {
+        rawText: "#e6daf7", rawNum: "#faf5ff", rawSub: "#9682b5",
+        up: "#34d399", dn: "#fb7185", mid: "#c084fc", peak: "#fbbf24",
+        grid: "#362352", stroke: "#120b1c",
+        border: "#5e3d8c", btnBg: "#1c112b", btnBorder: "#4b3070", btnText: "#e6daf7",
+        slotBg: "#160d22", slotBorder: "#362352", chartBg: "#120b1c", chartBorder: "#362352",
+        pickerBg: "#201430", pickerBorder: "#362352"
+      }
+    };
+
+    const ZONES = [
+      { key: "z0", name: "ท้องศาลา", lat: 9.7115, lon: 99.9895 },
+      { key: "z1", name: "หินกอง", lat: 9.7445, lon: 99.9725 },
+      { key: "z2", name: "มะเดื่อหวาน", lat: 9.7345, lon: 100.0055 },
+      { key: "z3", name: "ศรีธนู/หาดยาว", lat: 9.7660, lon: 99.9765 },
+      { key: "z4", name: "โฉลกหลำ/หาดขอม", lat: 9.7785, lon: 99.9985 },
+      { key: "z5", name: "บ้านใต้", lat: 9.7050, lon: 100.0175 },
+      { key: "z6", name: "บ้านในสวน", lat: 9.7185, lon: 100.0005 },
+      { key: "z7", name: "หาดริ้น", lat: 9.6772, lon: 100.0480 },
+      { key: "z8", name: "ท้องนายปาน", lat: 9.7660, lon: 100.0485 },
+      { key: "z9", name: "วกตุ่ม", lat: 9.7275, lon: 99.9845 },
+      { key: "z10", name: "สมัยคงคา", lat: 9.7525, lon: 99.9860 }
+    ];
+
+    let driversData = {};
+    let myId = localStorage.getItem(DRV_STORAGE_KEY) || "";
+    let myPos = null;
+    let currentAiTarget = null;
+    let customColors = {};
+
+    try {
+      customColors = JSON.parse(localStorage.getItem(CUSTOM_COLORS_KEY) || "{}") || {};
+    } catch (e) { customColors = {}; }
+
+    function getThemePalette() {
+      const t = document.body.getAttribute("data-theme") || "midnight";
+      return THEME_DEFAULTS[t] || THEME_DEFAULTS.midnight;
+    }
+
+    function getDefaultHexForVar(varName) {
+      const p = getThemePalette();
+      const map = {
+        "--raw-text": p.rawText, "--raw-num": p.rawNum, "--raw-sub": p.rawSub,
+        "--border-custom": p.border, "--btn-bg": p.btnBg, "--btn-border": p.btnBorder,
+        "--btn-text": p.btnText, "--slot-bg": p.slotBg, "--slot-border": p.slotBorder,
+        "--chart-bg": p.chartBg, "--chart-border": p.chartBorder, "--picker-bg": p.pickerBg,
+        "--picker-border": p.pickerBorder, "--raw-up": p.up, "--raw-dn": p.dn,
+        "--raw-mid": p.mid, "--raw-peak": p.peak, "--raw-grid": p.grid
+      };
+      return map[varName] || "#38bdf8";
+    }
+
+    function applyColorsAndStyle() {
+      const root = document.documentElement;
+      const styleKey = localStorage.getItem(STYLE_STORAGE_KEY) || "classic3d";
+      const sp = STYLE_PRESETS[styleKey] || STYLE_PRESETS.classic3d;
+
+      root.style.setProperty("--font-main", sp.fontMain);
+      root.style.setProperty("--font-num", sp.fontNum);
+      root.style.setProperty("--card-radius", sp.radius);
+      root.style.setProperty("--card-border", sp.border);
+      root.style.setProperty("--text-3d", sp.text3d);
+      root.style.setProperty("--btn-text-3d", sp.btnText3d);
+      root.style.setProperty("--card-3d-shadow", sp.card3d);
+      root.style.setProperty("--slot-3d-shadow", sp.slot3d);
+      root.style.setProperty("--chart-3d-shadow", sp.chart3d);
+      root.style.setProperty("--btn-3d-shadow", sp.btn3d);
+
+      const p = getThemePalette();
+      root.style.setProperty("--marker-stroke", p.stroke);
+
+      document.querySelectorAll(".color-item").forEach(item => {
+        const varName = item.getAttribute("data-var");
+        const input = item.querySelector('input[type="color"]');
+        const defHex = getDefaultHexForVar(varName);
+        const hasCustom = !!customColors[varName];
+        const activeHex = hasCustom ? customColors[varName] : defHex;
+
+        root.style.setProperty(varName, activeHex);
+        if (input) input.value = activeHex;
+        item.classList.toggle("is-default", !hasCustom);
+      });
+
+      renderAll();
+    }
+
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "midnight";
+    document.body.setAttribute("data-theme", savedTheme);
+    document.getElementById("themeSelect").value = savedTheme;
+
+    const savedStyle = localStorage.getItem(STYLE_STORAGE_KEY) || "classic3d";
+    document.getElementById("styleSelect").value = savedStyle;
+
+    document.getElementById("themeSelect").addEventListener("change", (e) => {
+      const val = e.target.value;
+      document.body.setAttribute("data-theme", val);
+      localStorage.setItem(THEME_STORAGE_KEY, val);
+      applyColorsAndStyle();
+    });
+
+    document.getElementById("styleSelect").addEventListener("change", (e) => {
+      const val = e.target.value;
+      localStorage.setItem(STYLE_STORAGE_KEY, val);
+      applyColorsAndStyle();
+    });
+
+    document.querySelectorAll('.color-item input[type="color"]').forEach(input => {
+      input.addEventListener("input", (e) => {
+        const varName = e.target.getAttribute("data-target");
+        customColors[varName] = e.target.value;
+        localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(customColors));
+        applyColorsAndStyle();
+      });
+    });
+
+    document.querySelectorAll(".color-item .mini-reset").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const item = btn.closest(".color-item");
+        const varName = item && item.getAttribute("data-var");
+        if (varName && customColors[varName]) {
+          delete customColors[varName];
+          localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(customColors));
+          applyColorsAndStyle();
+        }
+      });
+    });
+
+    document.getElementById("resetAllColorsBtn").addEventListener("click", () => {
+      customColors = {};
+      localStorage.removeItem(CUSTOM_COLORS_KEY);
+      applyColorsAndStyle();
+    });
+
+    document.getElementById("toggleStatsBtn").addEventListener("click", () => {
+      const panel = document.getElementById("statsPanel");
+      const icon = document.getElementById("toggleStatsIcon");
+      const isOpen = panel.classList.toggle("open");
+      icon.textContent = isOpen ? "▲" : "▼";
+      if (isOpen) renderCharts();
+    });
+
+    function distMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function findNearestZone(lat, lon) {
+      if (typeof lat !== "number" || typeof lon !== "number") return ZONES[0];
+      let best = ZONES[0];
+      let bestD = Infinity;
+      for (const z of ZONES) {
+        const d = distMeters(lat, lon, z.lat, z.lon);
+        if (d < bestD) { bestD = d; best = z; }
+      }
+      return best;
+    }
+
+    function todayBkkKey() {
+      const now = new Date(Date.now() + 7 * 3600 * 1000);
+      const cutoff = new Date(now.getTime() - 5 * 3600 * 1000);
+      return cutoff.toISOString().slice(0, 10);
+    }
+
+    function formatBkkTime(ts) {
+      if (!ts) return "--:--";
+      const d = new Date(Number(ts) + 7 * 3600 * 1000);
+      return d.toISOString().slice(11, 16);
+    }
+
+    function updateClock() {
+      const now = new Date(Date.now() + 7 * 3600 * 1000);
+      document.getElementById("clockText").textContent = now.toISOString().slice(11, 19);
+      const curHr = now.toISOString().slice(11, 13);
+      document.querySelectorAll(".slot-box").forEach(box => {
+        box.classList.toggle("is-now", box.getAttribute("data-hr") === curHr);
+      });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function computeStats() {
+      const now = Date.now();
+      const today = todayBkkKey();
+      const zoneCounts = {};
+      ZONES.forEach(z => { zoneCounts[z.key] = { free: 0, busy: 0 }; });
+
+      let totalJobsToday = 0;
+      let myJobsToday = 0;
+      let firstJobTs = null;
+      let lastJobTs = null;
+      const hourlyTotal = Array(24).fill(0);
+      const hourlyMine = Array(24).fill(0);
+
+      for (const [id, d] of Object.entries(driversData || {})) {
+        if (!d || typeof d.lat !== "number" || typeof d.lon !== "number") continue;
+        const age = now - (Number(d.ts) || 0);
+        if (age <= 15 * 60 * 1000) {
+          const z = findNearestZone(d.lat, d.lon);
+          if (d.status === "busy") zoneCounts[z.key].busy++;
+          else zoneCounts[z.key].free++;
+        }
+
+        if (d.jobsDay === today) {
+          const j = Number(d.jobs) || 0;
+          totalJobsToday += j;
+          if (id === myId) myJobsToday = j;
+
+          if (d.firstJobTs && (!firstJobTs || Number(d.firstJobTs) < firstJobTs)) firstJobTs = Number(d.firstJobTs);
+          if (d.lastJobTs && (!lastJobTs || Number(d.lastJobTs) > lastJobTs)) lastJobTs = Number(d.lastJobTs);
+
+          if (d.hz && typeof d.hz === "object") {
+            for (const [hrStr, zMap] of Object.entries(d.hz)) {
+              const hrIdx = parseInt(hrStr, 10);
+              if (hrIdx >= 0 && hrIdx < 24 && zMap && typeof zMap === "object") {
+                const sumHr = Object.values(zMap).reduce((a, b) => a + (Number(b) || 0), 0);
+                hourlyTotal[hrIdx] += sumHr;
+                if (id === myId) hourlyMine[hrIdx] += sumHr;
+              }
+            }
+          }
+        }
+      }
+
+      let peakHr = 0;
+      let peakVal = 0;
+      hourlyTotal.forEach((v, idx) => {
+        if (v > peakVal) { peakVal = v; peakHr = idx; }
+      });
+
+      return { zoneCounts, totalJobsToday, myJobsToday, firstJobTs, lastJobTs, peakHr, peakVal, hourlyTotal, hourlyMine };
+    }
+
+    function computeAiSpot(st) {
+      const refLat = myPos ? myPos.lat : 9.7115;
+      const refLon = myPos ? myPos.lon : 99.9895;
+
+      let bestZone = ZONES[0];
+      let bestScore = -Infinity;
+      let bestReason = "";
+
+      for (const z of ZONES) {
+        const c = st.zoneCounts[z.key] || { free: 0, busy: 0 };
+        const distKm = distMeters(refLat, refLon, z.lat, z.lon) / 1000;
+        const score = (c.busy * 2.4) - (c.free * 1.6) - (distKm * 2.2);
+        if (score > bestScore) {
+          bestScore = score;
+          bestZone = z;
+          bestReason = `รับงาน ${c.busy} · ว่าง ${c.free} · ห่าง ~${distKm.toFixed(1)} กม.`;
+        }
+      }
+
+      currentAiTarget = bestZone;
+      document.getElementById("aiSpotTitle").textContent = bestZone.name;
+      document.getElementById("aiSpotReason").textContent = bestReason;
+      document.getElementById("navBtn").disabled = false;
+    }
+
+    document.getElementById("navBtn").addEventListener("click", () => {
+      if (!currentAiTarget) return;
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${currentAiTarget.lat},${currentAiTarget.lon}&travelmode=driving`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    document.querySelectorAll(".act-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".act-btn").forEach(b => b.classList.remove("active-choice"));
+        btn.classList.add("active-choice");
+        const reply = btn.getAttribute("data-reply");
+        const spotName = currentAiTarget ? currentAiTarget.name : "จุดนี้";
+        document.getElementById("aiReplyText").textContent = `บันทึก "${reply}" ที่ ${spotName} แล้ว`;
+      });
+    });
+
+    function renderCharts() {
+      const st = computeStats();
+      const p = getThemePalette();
+      const upColor = customColors["--raw-up"] || p.up;
+      const dnColor = customColors["--raw-dn"] || p.dn;
+      const midColor = customColors["--raw-mid"] || p.mid;
+      const peakColor = customColors["--raw-peak"] || p.peak;
+      const gridColor = customColors["--raw-grid"] || p.grid;
+      const strokeColor = p.stroke;
+
+      const c1 = document.getElementById("trendChart");
+      const ctx1 = c1.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const w1 = c1.clientWidth || 320;
+      const h1 = c1.clientHeight || 148;
+      c1.width = w1 * dpr; c1.height = h1 * dpr;
+      ctx1.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx1.clearRect(0, 0, w1, h1);
+
+      const vals = st.hourlyTotal;
+      const maxV = Math.max(1, ...vals);
+      const padL = 24, padR = 12, padT = 16, padB = 22;
+      const plotW = w1 - padL - padR;
+      const plotH = h1 - padT - padB;
+
+      ctx1.strokeStyle = gridColor; ctx1.lineWidth = 1;
+      for (let i = 0; i <= 2; i++) {
+        const y = padT + (plotH / 2) * i;
+        ctx1.beginPath(); ctx1.moveTo(padL, y); ctx1.lineTo(w1 - padR, y); ctx1.stroke();
+      }
+
+      const pts = vals.map((v, idx) => ({
+        x: padL + (plotW * idx) / Math.max(1, vals.length - 1),
+        y: padT + plotH - (v / maxV) * plotH,
+        v
+      }));
+
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        ctx1.beginPath(); ctx1.moveTo(a.x, a.y); ctx1.lineTo(b.x, b.y);
+        ctx1.lineWidth = 2.2;
+        ctx1.strokeStyle = b.v > a.v ? upColor : (b.v < a.v ? dnColor : midColor);
+        ctx1.stroke();
+      }
+
+      pts.forEach((pt, idx) => {
+        if (idx % 3 !== 0 && pt.v !== maxV) return;
+        const isPeak = pt.v === maxV && maxV > 0;
+        ctx1.beginPath();
+        ctx1.arc(pt.x, pt.y, isPeak ? 4.5 : 3, 0, Math.PI * 2);
+        ctx1.fillStyle = isPeak ? peakColor : midColor;
+        ctx1.fill();
+        ctx1.lineWidth = 1.5; ctx1.strokeStyle = strokeColor; ctx1.stroke();
+      });
+
+      const c2 = document.getElementById("compareChart");
+      const ctx2 = c2.getContext("2d");
+      const w2 = c2.clientWidth || 320;
+      const h2 = c2.clientHeight || 148;
+      c2.width = w2 * dpr; c2.height = h2 * dpr;
+      ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx2.clearRect(0, 0, w2, h2);
+
+      const maxC = Math.max(1, ...st.hourlyTotal, ...st.hourlyMine);
+      const padL2 = 24, padR2 = 12, padT2 = 14, padB2 = 22;
+      const pw2 = w2 - padL2 - padR2;
+      const ph2 = h2 - padT2 - padB2;
+
+      ctx2.strokeStyle = gridColor; ctx2.lineWidth = 1;
+      ctx2.beginPath(); ctx2.moveTo(padL2, padT2 + ph2); ctx2.lineTo(w2 - padR2, padT2 + ph2); ctx2.stroke();
+
+      ctx2.beginPath();
+      st.hourlyTotal.forEach((v, i) => {
+        const x = padL2 + (pw2 * i) / 23;
+        const y = padT2 + ph2 - (v / maxC) * ph2;
+        if (i === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
+      });
+      ctx2.strokeStyle = peakColor; ctx2.lineWidth = 2; ctx2.stroke();
+
+      ctx2.beginPath();
+      st.hourlyMine.forEach((v, i) => {
+        const x = padL2 + (pw2 * i) / 23;
+        const y = padT2 + ph2 - (v / maxC) * ph2;
+        if (i === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
+      });
+      ctx2.strokeStyle = midColor; ctx2.lineWidth = 2.2; ctx2.stroke();
+    }
+
+    function renderAll() {
+      const st = computeStats();
+      const curZone = myPos ? findNearestZone(myPos.lat, myPos.lon) : ZONES[0];
+      const zc = st.zoneCounts[curZone.key] || { free: 0, busy: 0 };
+
+      document.getElementById("zoneName").textContent = curZone.name;
+      document.getElementById("freeCount").textContent = zc.free;
+      document.getElementById("busyCount").textContent = zc.busy;
+      document.getElementById("zoneSubText").textContent = myPos
+        ? `พิกัด ${myPos.lat.toFixed(4)}, ${myPos.lon.toFixed(4)}`
+        : "กำลังรอ GPS...";
+
+      document.getElementById("myJobs").textContent = st.myJobsToday;
+      document.getElementById("myJobsMeta").textContent = `งานแรก ${formatBkkTime(st.firstJobTs)} · ล่าสุด ${formatBkkTime(st.lastJobTs)}`;
+
+      document.getElementById("totalJobs").textContent = st.totalJobsToday;
+      document.getElementById("totalJobsMeta").textContent = st.peakVal > 0
+        ? `พีคสุด ${String(st.peakHr).padStart(2, "0")}:00 (${st.peakVal} งาน)`
+        : "ยังไม่มีข้อมูลพีค";
+
+      ["08", "11", "14", "17", "20"].forEach(hr => {
+        const el = document.getElementById("hr" + hr);
+        if (el) el.textContent = st.hourlyTotal[parseInt(hr, 10)] || 0;
+      });
+
+      computeAiSpot(st);
+      if (document.getElementById("statsPanel").classList.contains("open")) {
+        renderCharts();
+      }
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          myPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          renderAll();
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 10000 }
+      );
+    }
+
+    function connectStream() {
+      fetch(`${DB_URL}/drivers.json`).then(r => r.json()).then(d => {
+        if (d) { driversData = d; renderAll(); }
+      }).catch(() => {});
+
+      const es = new EventSource(`${DB_URL}/drivers.json`);
+      es.addEventListener("put", (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.path === "/") driversData = msg.data || {};
+          else {
+            const parts = msg.path.split("/").filter(Boolean);
+            let cur = driversData;
+            for (let i = 0; i < parts.length - 1; i++) {
+              if (!cur[parts[i]]) cur[parts[i]] = {};
+              cur = cur[parts[i]];
+            }
+            cur[parts[parts.length - 1]] = msg.data;
+          }
+          renderAll();
+        } catch (err) {}
+      });
+      es.addEventListener("patch", (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.data && typeof msg.data === "object") {
+            Object.assign(driversData, msg.data);
+            renderAll();
+          }
+        } catch (err) {}
+      });
+    }
+
+    applyColorsAndStyle();
+    connectStream();
+  </script>
+</body>
+</html>
+
