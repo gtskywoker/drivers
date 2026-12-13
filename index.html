@@ -3451,6 +3451,18 @@ document.getElementById("miniDockBtn").onclick = () => {
   applyUiMinimizedState(true);
 };
 
+document.getElementById("driveWidgetBtn").onclick = () => {
+  playButtonSound("alert");
+  isUiMinimized = true;
+  miniHudPage = 0;
+  try { localStorage.setItem(MINIMIZED_KEY, "1"); } catch (e) {}
+  applyUiMinimizedState(true);
+  if (unlocked) {
+    syncAiWithTraccarStatus_(Date.now());
+    renderMiniHudClock(Date.now());
+  }
+};
+
 document.getElementById("miniHudClock").onclick = () => {
   playButtonSound("alert");
   miniHudPage = (miniHudPage + 1) % 3;
@@ -4790,6 +4802,7 @@ function lockToGate(msg) {
   layer.clearLayers();
   document.getElementById("alertFab").style.display = "none";
   document.getElementById("miniDockBtn").style.display = "none";
+  document.getElementById("driveWidgetBtn").style.display = "none";
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
@@ -5236,6 +5249,7 @@ function unlockView() {
   syncGateClearBtn();
   document.getElementById("alertFab").style.display = "inline-flex";
   document.getElementById("miniDockBtn").style.display = "flex";
+  document.getElementById("driveWidgetBtn").style.display = "flex";
   document.getElementById("switchBtn").style.display = "inline-flex";
   applyUiMinimizedState(false);
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
@@ -5327,81 +5341,138 @@ document.getElementById("switchBtn").onclick = () => {
     .then(([gpsRes]) => {
       const now = Date.now();
       const pos = gpsRes && gpsRes.pos ? gpsRes.pos : myPos;
-      const acc = (gpsRes && typeof gpsRes.acc === "number") ? gpsRes.acc : lastAcc;
-
-      if (pos && typeof pos.lat === "number" && typeof pos.lon === "number") {
-        const gpsReliable = (typeof acc === "number" && acc <= SOLO_CONFIRM_ACC_M);
-
-        if (myId && store[myId]) {
-          const cur = store[myId];
-          if (!isTrackcarActive(cur, now)) {
-            clearSavedMyId();
-          }
-        }
-
-        if (gpsReliable) {
-          tryBindOrRebindMyId(now, true);
-        } else if (!myId) {
-          pairHint = "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
-        }
+      if (pos) {
+        setMeDot(pos.lat, pos.lon);
+        updateMeBox(pos.lat, pos.lon, gpsRes && typeof gpsRes.acc === "number" ? gpsRes.acc : (lastAcc || 0));
       }
 
-      lastTraccarLiveState = isTraccarLiveForMe_(now);
+      if (!liveOk(now)) {
+        lockToGate("ตรวจพบว่า Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
+        st.textContent = "Traccar ปิดอยู่";
+        done();
+        return;
+      }
+
+      staleSince = 0;
+      rechecking = false;
+      tryBindOrRebindMyId(now, true);
       lastAutoAiSyncTs = now;
-      syncServerAiSpot_("", "กำลังรีเฟรสจุดรองานกับ AI…");
-      fitMapAwayFromInfo(true);
+      syncServerAiSpot_("", "รีเฟรสข้อมูลและอัปเดตจุดรองานจาก AI แล้ว");
       load();
-      if (st) {
-        st.textContent = "รีเฟรสแล้ว " + new Date().toLocaleTimeString("th-TH");
-      }
+      renderMine();
+      renderMiniHudClock(now);
+      renderAlertBanner();
+      st.textContent = "รีเฟรสข้อมูลแล้ว " + new Date().toLocaleTimeString("th-TH");
       done();
     })
     .catch(() => {
-      load();
+      st.textContent = "รีเฟรสข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง";
       done();
     });
-
-  setTimeout(done, 7000);
 };
 
 document.getElementById("gobtn").onclick = () => {
   playButtonSound("refresh");
-  if (gateRetryTimer) {
-    clearInterval(gateRetryTimer);
-    gateRetryTimer = null;
+  if (!navigator.geolocation) {
+    setGateError("เบราว์เซอร์ไม่รองรับ GPS");
+    syncGateClearBtn();
+    return;
   }
-  const btn = document.getElementById("gobtn");
-  setGateError("");
-  btn.disabled = true;
-  btn.textContent = "กำลังตรวจตำแหน่งและ Traccar…";
+  setGateError("กำลังขอตำแหน่ง…");
+  syncGateClearBtn();
   connect();
   fetchSnapshot();
   fetchAlertsAndGroups();
   fetchSharedAiStats();
-  if (!navigator.geolocation) {
-    setGateError("เบราว์เซอร์นี้ไม่รองรับ GPS");
-    btn.disabled = false;
-    btn.textContent = "แชร์ตำแหน่งแล้วเข้าดู";
-    syncGateClearBtn();
-    return;
-  }
-  navigator.geolocation.getCurrentPosition(p => {
-    onPosition(p);
-    startWatch();
-    btn.disabled = false;
-    btn.textContent = "แชร์ตำแหน่งแล้วเข้าดู";
-    if (!unlocked) {
-      setGateError("ตรวจพบว่า Traccar ปิดอยู่หรือไม่พบเครื่องของคุณ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
+  startWatch();
+
+  let settled = false;
+  let pollTimer = null;
+  let hardTimer = null;
+
+  const cleanup = () => {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
+  };
+
+  const evaluateGateNow = () => {
+    if (settled || unlocked) return true;
+    if (!myPos || !gotData) return false;
+
+    const now = Date.now();
+    if (myId && store[myId]) {
+      if (isLive(store[myId], now)) {
+        settled = true;
+        cleanup();
+        unlockView();
+        return true;
+      }
+      settled = true;
+      cleanup();
+      setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
       syncGateClearBtn();
+      return true;
     }
-  }, err => {
-    btn.disabled = false;
-    btn.textContent = "แชร์ตำแหน่งแล้วเข้าดู";
-    setGateError((err.code === 1 ? "กรุณาอนุญาตตำแหน่ง" : "จับตำแหน่งไม่ได้") + " — ตรวจว่าเปิด GPS และเปิด Traccar ค้างไว้" + REFRESH_HINT);
-    syncGateClearBtn();
-  }, {enableHighAccuracy: true, timeout: 15000});
+
+    const r = checkSolo(now);
+    if (r.state === "none") {
+      settled = true;
+      cleanup();
+      setGateError("Traccar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
+      syncGateClearBtn();
+      return true;
+    }
+    if (!hasLiveNear(now)) {
+      settled = true;
+      cleanup();
+      setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
+      syncGateClearBtn();
+      return true;
+    }
+
+    settled = true;
+    cleanup();
+    tryBindOrRebindMyId(now, false);
+    unlockView();
+    return true;
+  };
+
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      onPosition(p);
+      if (!evaluateGateNow()) {
+        setGateError("ได้ตำแหน่งแล้ว กำลังตรวจสอบข้อมูล Traccar…");
+        syncGateClearBtn();
+        pollTimer = setInterval(() => {
+          if (!gotData) fetchSnapshot();
+          evaluateGateNow();
+        }, 400);
+        hardTimer = setTimeout(() => {
+          if (!settled && !unlocked) {
+            settled = true;
+            cleanup();
+            setGateError("ตรวจสอบพิกัดนานเกินไป กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
+            syncGateClearBtn();
+          }
+        }, 8000);
+      }
+    },
+    err => {
+      cleanup();
+      settled = true;
+      setGateError("ต้องอนุญาตตำแหน่งก่อน (" + err.message + ")");
+      syncGateClearBtn();
+    },
+    {enableHighAccuracy: true, timeout: 15000, maximumAge: 30000}
+  );
 };
+
+fetchSnapshot();
+fetchAlertsAndGroups();
+fetchSharedAiStats();
+connect();
+syncGateClearBtn();
+syncDockIcon();
 </script>
 </body>
 </html>
-
