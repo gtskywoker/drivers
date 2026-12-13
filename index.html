@@ -1415,8 +1415,56 @@ let serverAiBusy = false;
 let serverAiFeedback = "";
 let currentBalanceNavTarget = null;
 let sharedAiStats = { globalSpots: {}, driverSpots: {} };
-let prevTraccarLiveForAi = null;
-let aiSyncInFlight = false;
+let lastAutoAiSyncTs = 0;
+let lastTraccarLiveState = null;
+
+function isTraccarLiveForMe_(nowMs = Date.now()) {
+  if (myId && store && Object.prototype.hasOwnProperty.call(store, myId)) {
+    const meObj = store[myId];
+    return !!(meObj && isTrackcarActive(meObj, nowMs) && isLive(meObj, nowMs));
+  }
+  return hasLiveNear(nowMs);
+}
+
+function buildTraccarOffAiState_() {
+  return {
+    ok: true,
+    aiEnabled: false,
+    needLocation: true,
+    locationAlert: {
+      show: true,
+      title: "Traccar ปิดอยู่ — ปิด AI ชั่วคราว",
+      message: "ไม่พบพิกัดสดจาก Traccar ของเครื่องคุณ จึงหยุด AI แนะนำจุดชั่วคราว กรุณาเปิด Traccar แล้วกดรีเฟรสหรือลองใหม่"
+    },
+    modeLabel: "ปิด AI ชั่วคราว",
+    greeting: "",
+    title: "",
+    reason: "",
+    question: "",
+    showButtons: false,
+    actions: [],
+    navUrl: "#"
+  };
+}
+
+function syncAiWithTraccarStatus_(nowMs = Date.now()) {
+  if (!unlocked) return;
+  const traccarLive = isTraccarLiveForMe_(nowMs);
+  if (!traccarLive) {
+    currentBalanceNavTarget = null;
+    serverAiData = buildTraccarOffAiState_();
+    serverAiFeedback = "";
+    lastTraccarLiveState = false;
+    return;
+  }
+  if (lastTraccarLiveState === false && !serverAiBusy && (nowMs - lastAutoAiSyncTs) > 4000) {
+    lastTraccarLiveState = true;
+    lastAutoAiSyncTs = nowMs;
+    syncServerAiSpot_("", "Traccar กลับมาออนไลน์แล้ว กำลังดึงจุดรองานจาก AI…");
+    return;
+  }
+  lastTraccarLiveState = true;
+}
 
 const driverMotionTrack = {};
 
@@ -1618,71 +1666,6 @@ function callGasAiApi_(paramsObj) {
     .catch(() => null);
 }
 
-function isTraccarLiveForMe_(nowMs = Date.now()) {
-  if (myId && store && Object.prototype.hasOwnProperty.call(store, myId)) {
-    return isTrackcarActive(store[myId], nowMs);
-  }
-  if (!myPos || typeof myPos.lat !== "number" || typeof myPos.lon !== "number") return false;
-  for (const id in store) {
-    const d = store[id];
-    if (!isTrackcarActive(d, nowMs)) continue;
-    if (distM(myPos.lat, myPos.lon, d.lat, d.lon) <= SOLO_RADIUS_M) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function applyTraccarOffAiState_() {
-  currentBalanceNavTarget = null;
-  lockedAiRec = null;
-  lockedAiRecTs = 0;
-  serverAiData = {
-    ok: true,
-    aiEnabled: false,
-    needLocation: true,
-    locationAlert: {
-      show: true,
-      title: "Traccar ปิดอยู่ — ปิด AI ชั่วคราว",
-      message: "ไม่พบพิกัดสดจาก Traccar ของเครื่องคุณ กรุณาเปิดแอป Traccar ให้ส่งพิกัดเพื่อใช้งาน AI ต่อ"
-    },
-    modeLabel: "ปิด AI ชั่วคราว",
-    greeting: "",
-    title: "",
-    reason: "",
-    question: "",
-    showButtons: false,
-    actions: [],
-    navUrl: "#"
-  };
-}
-
-function syncAiTraccarLifecycle_(nowMs = Date.now(), allowAutoFetch = true) {
-  if (!unlocked) return false;
-  const live = isTraccarLiveForMe_(nowMs);
-  if (!live) {
-    if (prevTraccarLiveForAi !== false || (serverAiData && serverAiData.aiEnabled !== false)) {
-      applyTraccarOffAiState_();
-      serverAiFeedback = "";
-    }
-    prevTraccarLiveForAi = false;
-    return false;
-  }
-
-  const cameBackLive = (prevTraccarLiveForAi === false) ||
-    (serverAiData && (serverAiData.aiEnabled === false || serverAiData.needLocation));
-  prevTraccarLiveForAi = true;
-
-  if (cameBackLive && serverAiData && (serverAiData.aiEnabled === false || serverAiData.needLocation)) {
-    serverAiData = null;
-    serverAiFeedback = "";
-    if (allowAutoFetch) {
-      syncServerAiSpot_("");
-    }
-  }
-  return true;
-}
-
 function getCurrentDriverCoords_() {
   const meObj = (myId && store[myId]) ? store[myId] : null;
   const curLat = (myPos && typeof myPos.lat === "number")
@@ -1696,11 +1679,6 @@ function getCurrentDriverCoords_() {
 
 async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   if (!res || !res.ok) return false;
-
-  if (!isTraccarLiveForMe_(Date.now())) {
-    applyTraccarOffAiState_();
-    return true;
-  }
 
   const aiEnabled = res.aiEnabled !== false;
   const needLocation = !!(res.needLocation || (res.locationAlert && res.locationAlert.show));
@@ -1805,30 +1783,32 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   return true;
 }
 
-function syncServerAiSpot_(modeOverride = "") {
+function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
   const nowMs = Date.now();
   if (!isTraccarLiveForMe_(nowMs)) {
-    applyTraccarOffAiState_();
+    currentBalanceNavTarget = null;
+    serverAiData = buildTraccarOffAiState_();
     serverAiFeedback = "";
+    lastTraccarLiveState = false;
     renderMiniHudClock(nowMs);
     return Promise.resolve(false);
   }
+  lastTraccarLiveState = true;
 
   const driverId = myId || "guest_gps";
-  const meObj = (myId && store[myId]) ? store[myId] : null;
   const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
-  const useLat = (meObj && typeof meObj.lat === "number") ? meObj.lat : curLat;
-  const useLon = (meObj && typeof meObj.lon === "number") ? meObj.lon : curLon;
 
   if (!String(GAS_EXEC_URL || "").trim()) {
     const localRec = computeDriverAiRecommendation(nowMs, modeOverride === "switch");
     if (!localRec.ready) {
-      applyTraccarOffAiState_();
+      currentBalanceNavTarget = null;
+      serverAiData = buildTraccarOffAiState_();
       serverAiFeedback = "";
-      renderMiniHudClock(Date.now());
-      return Promise.resolve(true);
+      renderMiniHudClock(nowMs);
+      return Promise.resolve(false);
     }
-    if (localRec.ready && typeof localRec.lat === "number" && typeof localRec.lon === "number") {
+
+    if (typeof localRec.lat === "number" && typeof localRec.lon === "number") {
       currentBalanceNavTarget = {
         spotId: localRec.spotId,
         lat: localRec.lat,
@@ -1837,6 +1817,7 @@ function syncServerAiSpot_(modeOverride = "") {
         url: safeMapsDirUrl(localRec.lat, localRec.lon)
       };
     }
+
     serverAiData = {
       ok: true,
       aiEnabled: true,
@@ -1855,28 +1836,28 @@ function syncServerAiSpot_(modeOverride = "") {
       ],
       navUrl: localRec.navUrl
     };
-    serverAiFeedback = "อัปเดตจุดรองานจากสถิติจริงแล้ว";
+    serverAiFeedback = customStatusText || "อัปเดตจุดรองานจากสถิติจริงแล้ว";
     renderMiniHudClock(Date.now());
     return Promise.resolve(true);
   }
 
-  if (aiSyncInFlight) return Promise.resolve(false);
-  aiSyncInFlight = true;
+  if (serverAiBusy) return Promise.resolve(false);
+
   serverAiBusy = true;
-  serverAiFeedback = "กำลังวิเคราะห์จุดจอดรอและชวนคุยกับ AI…";
-  renderMiniHudClock(nowMs);
+  serverAiFeedback = customStatusText || "กำลังคุยกับ AI เพื่อหาจุดรองาน…";
+  renderMiniHudClock(Date.now());
 
   return callGasAiApi_({
     action: "aispot",
     id: driverId,
-    lat: useLat !== null ? useLat.toFixed(6) : "",
-    lon: useLon !== null ? useLon.toFixed(6) : "",
+    lat: curLat !== null ? curLat.toFixed(6) : "",
+    lon: curLon !== null ? curLon.toFixed(6) : "",
     mode: modeOverride || ""
   }).then(async res => {
-    aiSyncInFlight = false;
     serverAiBusy = false;
     if (!isTraccarLiveForMe_(Date.now())) {
-      applyTraccarOffAiState_();
+      currentBalanceNavTarget = null;
+      serverAiData = buildTraccarOffAiState_();
       serverAiFeedback = "";
       renderMiniHudClock(Date.now());
       return false;
@@ -1885,15 +1866,15 @@ function syncServerAiSpot_(modeOverride = "") {
     if (applied) {
       serverAiFeedback = (serverAiData && serverAiData.needLocation)
         ? ""
-        : "อัปเดตจุดรองานและลิงก์นำทางใหม่แล้ว";
+        : (customStatusText || "อัปเดตบทสนทนาและจุดรองานแล้ว");
     } else {
-      serverAiFeedback = "AI ยังไม่ตอบ ลองกดใหม่อีกครั้ง";
+      serverAiFeedback = "AI ยังไม่ตอบ ลองกดอีกครั้งได้เลย";
     }
     renderMiniHudClock(Date.now());
     return applied;
   }).catch(() => {
-    aiSyncInFlight = false;
     serverAiBusy = false;
+    serverAiFeedback = "เชื่อมต่อ AI ไม่สำเร็จ ลองกดอีกครั้ง";
     renderMiniHudClock(Date.now());
     return false;
   });
@@ -1901,27 +1882,22 @@ function syncServerAiSpot_(modeOverride = "") {
 
 window.triggerServerAiAsk = function(ev, modeOverride = "") {
   if (ev && ev.stopPropagation) ev.stopPropagation();
-  const nowMs = Date.now();
-  if (!isTraccarLiveForMe_(nowMs)) {
-    applyTraccarOffAiState_();
-    serverAiFeedback = "";
-    renderMiniHudClock(nowMs);
-    return;
-  }
+  if (serverAiBusy) return;
   playButtonSound("alert");
-  syncServerAiSpot_(modeOverride || "");
+  const statusMsg = modeOverride === "retry_loc"
+    ? "กำลังเช็กพิกัด Traccar ใหม่เพื่อเปิด AI…"
+    : (modeOverride === "switch" ? "กำลังขอจุดใหม่จาก AI…" : "กำลังชวน AI คุยเรื่องจุดรองาน…");
+  syncServerAiSpot_(modeOverride, statusMsg);
 };
 
 window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
-  const nowMs = Date.now();
-  if (!isTraccarLiveForMe_(nowMs)) {
-    applyTraccarOffAiState_();
-    serverAiFeedback = "";
-    renderMiniHudClock(nowMs);
+  if (serverAiBusy) return;
+  if (!isTraccarLiveForMe_(Date.now()) || (serverAiData && (serverAiData.aiEnabled === false || serverAiData.needLocation))) {
+    syncAiWithTraccarStatus_(Date.now());
+    renderMiniHudClock(Date.now());
     return;
   }
-  if (serverAiData && (serverAiData.aiEnabled === false || serverAiData.needLocation)) return;
 
   const cleanId = sanitizeDisplayText_(actionId, "");
   const cleanLabel = sanitizeDisplayText_(actionLabel, cleanId || "ตอบกลับ");
@@ -1931,6 +1907,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   playButtonSound(isWin ? "refresh" : "alert");
 
   const brainKey = myId || "guest_gps";
+  const nowMs = Date.now();
   const hh = bkkParts(nowMs).hh;
   const brain = loadAiBrain_();
   brain.globalSpots = brain.globalSpots || {};
@@ -1957,15 +1934,14 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   }
 
   const driverId = myId || "guest_gps";
-  const meObj = (myId && store[myId]) ? store[myId] : null;
   const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
-  const useLat = (meObj && typeof meObj.lat === "number") ? meObj.lat : curLat;
-  const useLon = (meObj && typeof meObj.lon === "number") ? meObj.lon : curLon;
 
   if (!String(GAS_EXEC_URL || "").trim()) {
-    serverAiFeedback = 'บันทึกผล "' + cleanLabel + '" เพื่อนำไปคัดจุดรอบถัดไป';
+    serverAiFeedback = isWin
+      ? 'ยินดีด้วยครับ บันทึกว่า "' + cleanLabel + '" แล้ว'
+      : 'รับทราบ "' + cleanLabel + '" แล้ว กำลังปรับจุดรองานให้';
     if (isSwitchOrMiss) {
-      window.triggerServerAiAsk(ev, "switch");
+      syncServerAiSpot_("switch", "กำลังหาจุดรองานใหม่ตามคำตอบของคุณ…");
       return;
     }
     if (isWin && serverAiData) {
@@ -1983,13 +1959,14 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   callGasAiApi_({
     action: "aifeedback",
     id: driverId,
-    lat: useLat !== null ? useLat.toFixed(6) : "",
-    lon: useLon !== null ? useLon.toFixed(6) : "",
+    lat: curLat !== null ? curLat.toFixed(6) : "",
+    lon: curLon !== null ? curLon.toFixed(6) : "",
     reply: cleanId || cleanLabel
   }).then(async res => {
     serverAiBusy = false;
     if (!isTraccarLiveForMe_(Date.now())) {
-      applyTraccarOffAiState_();
+      currentBalanceNavTarget = null;
+      serverAiData = buildTraccarOffAiState_();
       serverAiFeedback = "";
       renderMiniHudClock(Date.now());
       return;
@@ -1998,22 +1975,31 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     if (applied) {
       serverAiFeedback = (serverAiData && serverAiData.needLocation)
         ? ""
-        : "AI เรียนรู้และอัปเดตจุดรองานใหม่แล้ว";
+        : (isWin
+            ? 'บันทึกผล "' + cleanLabel + '" แล้ว กดคุยรอบถัดไปได้ต่อเลย'
+            : "AI อัปเดตบทสนทนาและจุดรองานตามคำตอบแล้ว");
+      if (isWin && serverAiData) {
+        serverAiData.showButtons = false;
+        serverAiData.actions = [];
+      }
     } else {
-      serverAiFeedback = "ส่งคำตอบไม่สำเร็จ ลองใหม่อีกครั้ง";
+      serverAiFeedback = "ส่งคำตอบไม่สำเร็จ ลองกดใหม่อีกครั้ง";
     }
+    renderMiniHudClock(Date.now());
+  }).catch(() => {
+    serverAiBusy = false;
+    serverAiFeedback = "ส่งคำตอบไม่สำเร็จ ลองใหม่อีกครั้ง";
     renderMiniHudClock(Date.now());
   });
 };
 
 window.triggerOpenBalanceNav = function(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
-  if (!isTraccarLiveForMe_(Date.now())) {
-    applyTraccarOffAiState_();
+  if (!isTraccarLiveForMe_(Date.now()) || (serverAiData && (serverAiData.aiEnabled === false || serverAiData.needLocation))) {
+    syncAiWithTraccarStatus_(Date.now());
     renderMiniHudClock(Date.now());
     return;
   }
-  if (serverAiData && (serverAiData.aiEnabled === false || serverAiData.needLocation)) return;
   playButtonSound("refresh");
   let targetUrl = null;
   if (currentBalanceNavTarget && currentBalanceNavTarget.url) {
@@ -2317,12 +2303,12 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
   }
 
   const meObj = (myId && store[myId]) ? store[myId] : null;
-  const baseLat = (meObj && typeof meObj.lat === "number")
-    ? meObj.lat
-    : ((myPos && typeof myPos.lat === "number") ? myPos.lat : null);
-  const baseLon = (meObj && typeof meObj.lon === "number")
-    ? meObj.lon
-    : ((myPos && typeof myPos.lon === "number") ? myPos.lon : null);
+  const baseLat = (myPos && typeof myPos.lat === "number")
+    ? myPos.lat
+    : (meObj && typeof meObj.lat === "number" ? meObj.lat : null);
+  const baseLon = (myPos && typeof myPos.lon === "number")
+    ? myPos.lon
+    : (meObj && typeof meObj.lon === "number" ? meObj.lon : null);
 
   if (typeof baseLat !== "number" || typeof baseLon !== "number") {
     return {
@@ -2524,29 +2510,19 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
 
 function buildAiSpotWidgetHtml(nowMs) {
   const traccarLive = isTraccarLiveForMe_(nowMs);
-  if (!traccarLive) {
-    applyTraccarOffAiState_();
-  }
-
-  const localRec = traccarLive
-    ? computeDriverAiRecommendation(nowMs, false)
-    : { ready: false, modeLabel: "ปิด AI ชั่วคราว", title: "", reason: "", navUrl: "#" };
+  const localRec = computeDriverAiRecommendation(nowMs, false);
   const active = (serverAiData && serverAiData.ok) ? serverAiData : null;
 
   const isDisabledOrNoLoc = !traccarLive || (active
     ? (active.aiEnabled === false || !!active.needLocation || !!(active.locationAlert && active.locationAlert.show))
     : !localRec.ready);
 
-  const locAlertObj = (active && active.locationAlert) ? active.locationAlert : {};
-  const alertTitle = !traccarLive
-    ? "Traccar ปิดอยู่ — ปิด AI ชั่วคราว"
-    : sanitizeDisplayText_(locAlertObj.title, "กรุณาเปิด GPS และส่งพิกัด");
-  const alertMsg = !traccarLive
-    ? "ไม่พบพิกัดสดจาก Traccar ของเครื่องคุณ กรุณาเปิดแอป Traccar ให้ส่งพิกัดเพื่อใช้งาน AI ต่อ"
-    : sanitizeDisplayText_(
-        locAlertObj.message,
-        "ยังไม่ได้รับพิกัดจาก Traccar Client หรือเครื่องของคุณ จึงปิด AI แนะนำจุดชั่วคราว"
-      );
+  const offState = buildTraccarOffAiState_();
+  const locAlertObj = (!traccarLive)
+    ? offState.locationAlert
+    : ((active && active.locationAlert) ? active.locationAlert : offState.locationAlert);
+  const alertTitle = sanitizeDisplayText_(locAlertObj.title, offState.locationAlert.title);
+  const alertMsg = sanitizeDisplayText_(locAlertObj.message, offState.locationAlert.message);
 
   const badgeText = isDisabledOrNoLoc
     ? "ปิด AI ชั่วคราว"
@@ -2683,8 +2659,6 @@ function renderMiniHudClock(nowMs = Date.now()) {
   if (!hudEl) return;
   if (!unlocked || !isUiMinimized) return;
 
-  syncAiTraccarLifecycle_(nowMs, true);
-
   if (miniHudPage === 0) {
     const parts = bkkParts(nowMs);
     const activeDay = stats.today || parts.day;
@@ -2767,6 +2741,7 @@ function startMiniHudClockTimer() {
       stopMiniHudClockTimer();
       return;
     }
+    syncAiWithTraccarStatus_(Date.now());
     renderMiniHudClock(Date.now());
   }, CLOCK_TICK_MS);
 }
@@ -3519,7 +3494,8 @@ function clearAllSiteData() {
   serverAiFeedback = "";
   currentBalanceNavTarget = null;
   sharedAiStats = { globalSpots: {}, driverSpots: {} };
-  prevTraccarLiveForAi = null;
+  lastAutoAiSyncTs = 0;
+  lastTraccarLiveState = null;
   resetSoloStreak();
   try { localStorage.removeItem(DRV_STORAGE_KEY); } catch (e) {}
   try { localStorage.clear(); } catch (e) {}
@@ -4321,6 +4297,7 @@ document.addEventListener("visibilitychange", () => {
         if (hasActiveUnackedAlert()) playAlertChime(true);
       });
       fetchSharedAiStats();
+      syncAiWithTraccarStatus_(Date.now());
       renderMine();
       renderMiniHudClock(Date.now());
       renderAlertBanner();
@@ -4336,6 +4313,7 @@ window.addEventListener("focus", () => {
   if (unlocked) {
     if (hasActiveUnackedAlert()) playAlertChime(true);
     fetchSharedAiStats();
+    syncAiWithTraccarStatus_(Date.now());
     renderMine();
     renderMiniHudClock(Date.now());
     renderAlertBanner();
@@ -4795,11 +4773,14 @@ function renderMine() {
 function lockToGate(msg) {
   const wasUnlocked = unlocked;
   unlocked = false;
-  prevTraccarLiveForAi = null;
   document.body.classList.remove("is-unlocked");
   stopMiniHudClockTimer();
   if (wasUnlocked) kickedFromMap = true;
   staleSince = 0;
+  lastTraccarLiveState = null;
+  currentBalanceNavTarget = null;
+  serverAiData = null;
+  serverAiFeedback = "";
   activeDrawerZoneKey = null;
   lastZoneMarkersSig = "";
   lastMineRenderHtml = "";
@@ -4848,9 +4829,9 @@ function load() {
         fetchSnapshot().finally(() => { rechecking = false; });
       }
       if (now - staleSince < LOCK_GRACE_MS) {
-        syncAiTraccarLifecycle_(now, false);
-        st.textContent = "กำลังรอพิกัดล่าสุดจาก Traccar…";
+        syncAiWithTraccarStatus_(now);
         renderMiniHudClock(now);
+        st.textContent = "กำลังรอพิกัดล่าสุดจาก Traccar…";
         return;
       }
       lockToGate("ตรวจพบว่า Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
@@ -4860,9 +4841,9 @@ function load() {
 
     staleSince = 0;
     rechecking = false;
-    syncAiTraccarLifecycle_(now, true);
 
     computeStats(now);
+    syncAiWithTraccarStatus_(now);
 
     let nf = 0, nb = 0;
     ZONES.forEach(z => { z.f = 0; z.b = 0; });
@@ -4976,6 +4957,7 @@ setInterval(() => {
     }
   }
   if (unlocked) {
+    syncAiWithTraccarStatus_(Date.now());
     renderMine();
     renderMiniHudClock(Date.now());
     renderAlertBanner();
@@ -5038,6 +5020,7 @@ function onPosition(p) {
   if (unlocked) {
     if (!myId || !store[myId]) autoConfirm(nowMs);
     updateMeBox(myPos.lat, myPos.lon, lastAcc);
+    syncAiWithTraccarStatus_(nowMs);
     renderMine();
     renderMiniHudClock(nowMs);
   }
@@ -5245,7 +5228,6 @@ function unlockView() {
     gateRetryTimer = null;
   }
   unlocked = true;
-  prevTraccarLiveForAi = isTraccarLiveForMe_(Date.now());
   document.body.classList.add("is-unlocked");
   kickedFromMap = false;
   staleSince = 0;
@@ -5261,14 +5243,10 @@ function unlockView() {
   fetchAlertsAndGroups().then(() => {
     if (hasActiveUnackedAlert()) playAlertChime(true);
   });
-  fetchSharedAiStats().then(() => {
-    if (unlocked && isTraccarLiveForMe_(Date.now())) {
-      syncServerAiSpot_("");
-    } else if (unlocked) {
-      applyTraccarOffAiState_();
-      renderMiniHudClock(Date.now());
-    }
-  });
+  fetchSharedAiStats();
+  lastTraccarLiveState = isTraccarLiveForMe_(Date.now());
+  lastAutoAiSyncTs = Date.now();
+  syncServerAiSpot_("", "กำลังดึงบทสนทนาและจุดรองานจาก AI…");
   load();
   setTimeout(() => fitMapAwayFromInfo(false), 60);
 }
@@ -5358,186 +5336,71 @@ document.getElementById("switchBtn").onclick = () => {
           const cur = store[myId];
           if (!isTrackcarActive(cur, now)) {
             clearSavedMyId();
-          } else if (gpsReliable) {
-            const curDist = distM(pos.lat, pos.lon, cur.lat, cur.lon);
-            if (curDist > SOLO_CLEAR_M) {
-              clearSavedMyId();
-            }
           }
         }
 
-        const cand = gpsReliable ? findBestCandidate(now) : null;
-        if (cand && cand.score >= CANDIDATE_MIN_SCORE && (cand.nearCount === 1 || cand.score >= 70)) {
-          if (myId !== cand.id) {
-            setMyId(cand.id);
-          }
-          pairHint = null;
-          resetSoloStreak();
+        if (gpsReliable) {
+          tryBindOrRebindMyId(now, true);
         } else if (!myId) {
-          pairHint = hintFor(checkSolo(now));
+          pairHint = "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
         }
-
-        updateMeBox(pos.lat, pos.lon, acc || 0);
       }
 
-      if (!liveOk(now)) {
-        applyTraccarOffAiState_();
-        serverAiFeedback = "";
-        lockToGate("Traccar ปิดอยู่หรือไม่พบพิกัดสดของเครื่องคุณ กรุณาเปิด Traccar แล้วลองใหม่" + REFRESH_HINT);
-        st.textContent = "Traccar ปิดอยู่";
-        done();
-        return;
-      }
-
-      staleSince = 0;
-      rechecking = false;
-      prevTraccarLiveForAi = true;
+      lastTraccarLiveState = isTraccarLiveForMe_(now);
+      lastAutoAiSyncTs = now;
+      syncServerAiSpot_("", "กำลังรีเฟรสจุดรองานกับ AI…");
+      fitMapAwayFromInfo(true);
       load();
-      renderMine();
-      syncServerAiSpot_("");
-      st.textContent = "อัปเดตล่าสุด " + new Date().toLocaleTimeString("th-TH");
+      if (st) {
+        st.textContent = "รีเฟรสแล้ว " + new Date().toLocaleTimeString("th-TH");
+      }
       done();
     })
     .catch(() => {
       load();
-      renderMine();
-      renderMiniHudClock(Date.now());
-      st.textContent = "รีเฟรสแล้ว";
       done();
     });
+
+  setTimeout(done, 7000);
 };
 
 document.getElementById("gobtn").onclick = () => {
-  playButtonSound("alert");
-  const err = document.getElementById("gerr"), btn = document.getElementById("gobtn");
-  err.textContent = "";
-  if (!navigator.geolocation) {
-    err.textContent = "เบราว์เซอร์นี้ไม่รองรับ GPS" + REFRESH_HINT;
-    syncGateClearBtn();
-    return;
+  playButtonSound("refresh");
+  if (gateRetryTimer) {
+    clearInterval(gateRetryTimer);
+    gateRetryTimer = null;
   }
-  btn.disabled = true; btn.textContent = "กำลังตรวจสอบตำแหน่ง…";
+  const btn = document.getElementById("gobtn");
+  setGateError("");
+  btn.disabled = true;
+  btn.textContent = "กำลังตรวจตำแหน่งและ Traccar…";
   connect();
   fetchSnapshot();
   fetchAlertsAndGroups();
-
-  let settled = false;
-  const finishAttempt = (lat, lon, acc) => {
-    if (settled) return;
-    settled = true;
-    btn.disabled = false; btn.textContent = "แชร์ตำแหน่งแล้วเข้าดู";
-
-    if (typeof lat === "number" && typeof lon === "number" && !isSuspiciousGpsJump(lat, lon, acc, Date.now())) {
-      myPos = {lat: lat, lon: lon};
-      lastAcc = acc;
-      prevValidPos = {lat: lat, lon: lon, acc: acc};
-      prevValidPosTs = Date.now();
-      setMeDot(lat, lon);
-      startWatch();
-      if (!gotData) {
-        err.textContent = "กำลังโหลดข้อมูลจากระบบ…";
-        syncGateClearBtn();
-        let retries = 0;
-        if (gateRetryTimer) clearInterval(gateRetryTimer);
-        gateRetryTimer = setInterval(() => {
-          retries++;
-          fetchSnapshot();
-          if (gotData) {
-            clearInterval(gateRetryTimer);
-            gateRetryTimer = null;
-            tryPair();
-            if (!unlocked) {
-              err.textContent = "Traccar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
-              syncGateClearBtn();
-            }
-          } else if (retries >= 5) {
-            clearInterval(gateRetryTimer);
-            gateRetryTimer = null;
-            err.textContent = "ยังเชื่อมต่อฐานข้อมูลไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่" + REFRESH_HINT;
-            syncGateClearBtn();
-          }
-        }, 1000);
-        return;
-      }
-      tryPair();
-      if (!unlocked) {
-        err.textContent = "Traccar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
-        syncGateClearBtn();
-      }
-    } else {
-      err.textContent = "กรุณาเปิด GPS แล้วกดลองใหม่อีกครั้ง" + REFRESH_HINT;
-      syncGateClearBtn();
-    }
-  };
-
-  const hardTimeout = setTimeout(() => {
-    if (myPos) {
-      finishAttempt(myPos.lat, myPos.lon, lastAcc);
-    } else {
-      finishAttempt(null, null, null);
-    }
-  }, 12000);
-
-  navigator.geolocation.getCurrentPosition(p => {
-    clearTimeout(hardTimeout);
-    finishAttempt(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
-  }, e => {
-    clearTimeout(hardTimeout);
-    if (myPos) {
-      finishAttempt(myPos.lat, myPos.lon, lastAcc);
-      return;
-    }
-    err.textContent = (e.code === 1 ? "ถูกปฏิเสธสิทธิ์ตำแหน่ง — เปิดในตั้งค่าเบราว์เซอร์" : "จับตำแหน่งไม่ได้ ลองออกที่โล่ง") + REFRESH_HINT;
+  fetchSharedAiStats();
+  if (!navigator.geolocation) {
+    setGateError("เบราว์เซอร์นี้ไม่รองรับ GPS");
+    btn.disabled = false;
+    btn.textContent = "แชร์ตำแหน่งแล้วเข้าดู";
     syncGateClearBtn();
-  }, {enableHighAccuracy: true, timeout: 10000, maximumAge: 10000});
-};
-
-const tg = document.getElementById("tg");
-tg.onclick = () => {
-  if (!myId || !store[myId]) {
-    alert("รอระบบจับคู่เครื่องของคุณก่อน หรือกดปุ่มรีเฟรสข้อมูล");
     return;
   }
-  playButtonSound("alert");
-  const next = store[myId].status === "busy" ? "free" : "busy";
-  const nowTs = Date.now();
-  const patchObj = {status: next, statusSinceTs: nowTs};
-  if (next === "busy") {
-    patchObj.lastJobTs = nowTs;
-    const prevStart = normalizeTsMs(store[myId].statusSinceTs || null);
-    const prevLast = normalizeTsMs(store[myId].lastJobTs || null);
-    const prevCandidate = (prevStart && prevStart < nowTs) ? prevStart : ((prevLast && prevLast < nowTs) ? prevLast : null);
-    if (prevCandidate) {
-      patchObj.prevJobTs = prevCandidate;
-    }
-  }
-  fetch(dbNodeUrl("drivers/" + myId + ".json"), {
-    method: "PATCH",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(patchObj)
-  }).then(r => {
-    if (r.ok) {
-      store[myId] = Object.assign({}, store[myId], patchObj);
-      load();
-    }
-  });
-};
-
-setInterval(() => {
-  if (unlocked && document.visibilityState === "visible") fetchSnapshot();
-}, 25000);
-
-syncDockIcon();
-syncGateClearBtn();
-connect();
-fetchSnapshot();
-fetchAlertsAndGroups();
-if (navigator.geolocation) {
   navigator.geolocation.getCurrentPosition(p => {
-    if (p.coords.accuracy <= 500) onPosition(p);
+    onPosition(p);
     startWatch();
-  }, () => startWatch(), {enableHighAccuracy: true, maximumAge: 30000});
-}
+    btn.disabled = false;
+    btn.textContent = "แชร์ตำแหน่งแล้วเข้าดู";
+    if (!unlocked) {
+      setGateError("ตรวจพบว่า Traccar ปิดอยู่หรือไม่พบเครื่องของคุณ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
+      syncGateClearBtn();
+    }
+  }, err => {
+    btn.disabled = false;
+    btn.textContent = "แชร์ตำแหน่งแล้วเข้าดู";
+    setGateError((err.code === 1 ? "กรุณาอนุญาตตำแหน่ง" : "จับตำแหน่งไม่ได้") + " — ตรวจว่าเปิด GPS และเปิด Traccar ค้างไว้" + REFRESH_HINT);
+    syncGateClearBtn();
+  }, {enableHighAccuracy: true, timeout: 15000});
+};
 </script>
 </body>
 </html>
