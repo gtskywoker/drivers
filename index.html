@@ -229,7 +229,6 @@
   #alertFab:active{transform:scale(.97)}
   #alertFab svg{width:17px;height:17px;flex-shrink:0}
 
-  /* ปุ่มไอคอนล้วน 2 ปุ่มด้านขวา */
   #miniDockBtn{
     display:none;
     position:fixed;
@@ -330,6 +329,26 @@
     background:linear-gradient(135deg, rgba(15,118,110,.14), rgba(37,99,235,.10));
     border:1px solid rgba(15,118,110,.28);
   }
+  .ai-gps-alert{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    padding:7px 9px;
+    border-radius:10px;
+    background:#fef3c7;
+    border:1px solid #f59e0b;
+    color:#78350f;
+  }
+  .ai-gps-alert-title{
+    font-size:12px;
+    font-weight:800;
+    line-height:1.3;
+  }
+  .ai-gps-alert-msg{
+    font-size:11px;
+    font-weight:600;
+    line-height:1.35;
+  }
   .ai-widget-top{
     display:flex;
     align-items:center;
@@ -347,6 +366,11 @@
     border:1px solid rgba(15,118,110,.25);
     padding:2px 8px;
     border-radius:999px;
+  }
+  .ai-mode-pill.is-off{
+    color:#991b1b;
+    background:#fee2e2;
+    border-color:#fca5a5;
   }
   .ai-page-hint{
     font-size:10px;
@@ -1013,7 +1037,6 @@
 
 <div id="miniHudClock" role="button" tabindex="0" aria-label="แตะเพื่อสลับหน้าจอ AI ชี้พิกัดและนาฬิกาเข็ม"></div>
 
-<!-- ปุ่ม 1: ย่อ/ขยาย (ไอคอนล้วน) -->
 <button id="miniDockBtn" type="button" aria-label="ย่อหรือขยายแผงข้อมูล" title="ย่อ / ขยายแผงข้อมูล">
   <svg id="miniDockIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <polyline points="15 18 9 12 15 6"/>
@@ -1021,7 +1044,6 @@
   </svg>
 </button>
 
-<!-- ปุ่ม 2: โหมดขับรถ (ไอคอนล้วน) -->
 <button id="driveWidgetBtn" type="button" aria-label="เปิดโหมดขับรถ" title="เปิดโหมดขับรถ">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="12" r="9"/>
@@ -1607,6 +1629,11 @@ function getCurrentDriverCoords_() {
 
 async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   if (!res || !res.ok) return false;
+
+  const aiEnabled = res.aiEnabled !== false;
+  const needLocation = !!(res.needLocation || (res.locationAlert && res.locationAlert.show));
+  const locAlertObj = res.locationAlert || {};
+
   const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
   const spot = res.balanceSpot || res.spot || {};
   const convo = res.conversation || {};
@@ -1618,7 +1645,7 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   let finalDistM = typeof spot.distM === "number" ? spot.distM : null;
   let durMinText = "";
 
-  if (hasCoords && curLat !== null && curLon !== null) {
+  if (aiEnabled && !needLocation && hasCoords && curLat !== null && curLon !== null) {
     const road = await fetchRoadRouteInfo_(curLat, curLon, spotLat, spotLon);
     if (road && road.distM > 0) {
       finalDistM = road.distM;
@@ -1631,13 +1658,15 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const spotName = sanitizeDisplayText_(spot.name, "");
   const zLabel = spot.zoneKey ? zoneNameByKey(spot.zoneKey) : "";
   const greetingText = sanitizeDisplayText_(convo.greeting, "");
-  const titleText = spotName
-    ? ("จุดรองาน: " + spotName + (zLabel ? " (" + zLabel + ")" : "") + distTxt)
-    : sanitizeDisplayText_(greetingText, fallbackLabel);
+  const titleText = (!aiEnabled || needLocation)
+    ? ""
+    : (spotName
+        ? ("จุดรองาน: " + spotName + (zLabel ? " (" + zLabel + ")" : "") + distTxt)
+        : sanitizeDisplayText_(greetingText, fallbackLabel));
 
   const rawMsg = sanitizeDisplayText_(convo.message || res.hint || res.replyText || "", "");
-  const cleanMsg = stripMapsUrlFromText_(rawMsg) + durMinText;
-  const rawQuestion = sanitizeDisplayText_(convo.question || "", "");
+  const cleanMsg = (!aiEnabled || needLocation) ? "" : (stripMapsUrlFromText_(rawMsg) + durMinText);
+  const rawQuestion = (!aiEnabled || needLocation) ? "" : sanitizeDisplayText_(convo.question || "", "");
 
   const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
   const parsedFromLink = parseLatLonFromAnyUrl_(res.mapLink || "") || parseLatLonFromAnyUrl_(rawMsg);
@@ -1646,7 +1675,7 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const linkUrl = spotDirUrl || parsedDirUrl || fallbackUrl || null;
 
   const cleanSpotId = sanitizeDisplayText_(spot.id || spot.spotId || spotName, "server_spot");
-  if (hasCoords) {
+  if (aiEnabled && !needLocation && hasCoords) {
     currentBalanceNavTarget = {
       spotId: cleanSpotId,
       lat: spotLat,
@@ -1654,7 +1683,7 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
       name: spotName || "จุดรองาน",
       url: spotDirUrl || linkUrl
     };
-  } else if (linkUrl) {
+  } else if (aiEnabled && !needLocation && linkUrl) {
     currentBalanceNavTarget = {
       spotId: cleanSpotId,
       lat: null,
@@ -1662,6 +1691,8 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
       name: spotName || "จุดรองาน",
       url: linkUrl
     };
+  } else {
+    currentBalanceNavTarget = null;
   }
 
   const rawActions = Array.isArray(convo.actions) ? convo.actions : (Array.isArray(res.actions) ? res.actions : []);
@@ -1672,20 +1703,32 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
     }))
     .filter(a => a.label);
 
-  const showButtons = (convo.showButtons !== undefined)
-    ? !!convo.showButtons
-    : (res.showButtons !== undefined ? !!res.showButtons : true);
+  const showButtons = (!aiEnabled || needLocation)
+    ? false
+    : ((convo.showButtons !== undefined)
+        ? !!convo.showButtons
+        : (res.showButtons !== undefined ? !!res.showButtons : true));
 
   serverAiData = {
     ok: true,
-    modeLabel: sanitizeDisplayText_(fallbackLabel, "AI คู่หู"),
-    greeting: greetingText,
+    aiEnabled: aiEnabled,
+    needLocation: needLocation,
+    locationAlert: {
+      show: needLocation,
+      title: sanitizeDisplayText_(locAlertObj.title, "กรุณาเปิด GPS และส่งพิกัด"),
+      message: sanitizeDisplayText_(
+        locAlertObj.message,
+        "ยังไม่ได้รับพิกัดจาก Traccar Client หรือเครื่องของคุณ จึงปิด AI แนะนำจุดชั่วคราว"
+      )
+    },
+    modeLabel: (!aiEnabled || needLocation) ? "ปิด AI ชั่วคราว" : sanitizeDisplayText_(fallbackLabel, "AI คู่หู"),
+    greeting: (!aiEnabled || needLocation) ? "" : greetingText,
     title: titleText,
     reason: cleanMsg,
     question: rawQuestion,
     showButtons: showButtons,
     actions: cleanActions,
-    navUrl: (currentBalanceNavTarget && currentBalanceNavTarget.url) || linkUrl || "#"
+    navUrl: (!aiEnabled || needLocation) ? "#" : ((currentBalanceNavTarget && currentBalanceNavTarget.url) || linkUrl || "#")
   };
   return true;
 }
@@ -1698,6 +1741,29 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
 
   if (!String(GAS_EXEC_URL || "").trim()) {
     const localRec = computeDriverAiRecommendation(Date.now(), modeOverride === "switch");
+    if (!localRec.ready) {
+      serverAiData = {
+        ok: true,
+        aiEnabled: false,
+        needLocation: true,
+        locationAlert: {
+          show: true,
+          title: "กรุณาเปิด GPS และส่งพิกัด",
+          message: "ยังไม่ได้รับพิกัดจาก Traccar Client หรือเครื่องของคุณ จึงปิด AI แนะนำจุดชั่วคราว"
+        },
+        modeLabel: "ปิด AI ชั่วคราว",
+        greeting: "",
+        title: "",
+        reason: "",
+        question: "",
+        showButtons: false,
+        actions: [],
+        navUrl: "#"
+      };
+      serverAiFeedback = "";
+      renderMiniHudClock(Date.now());
+      return;
+    }
     if (localRec.ready && typeof localRec.lat === "number" && typeof localRec.lon === "number") {
       currentBalanceNavTarget = {
         spotId: localRec.spotId,
@@ -1709,7 +1775,10 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
     }
     serverAiData = {
       ok: true,
-      modeLabel: localRec.modeLabel || "🎯 AI วิเคราะห์จุดรอ",
+      aiEnabled: true,
+      needLocation: false,
+      locationAlert: { show: false, title: "", message: "" },
+      modeLabel: localRec.modeLabel || "AI วิเคราะห์จุดรอ",
       greeting: "สวัสดีครับ",
       title: localRec.title,
       reason: localRec.reason + " (เรียนรู้จากสถิติจอดรอจริง)",
@@ -1739,9 +1808,11 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
     mode: modeOverride || ""
   }).then(async res => {
     serverAiBusy = false;
-    const applied = await applyGasAiResponse_(res, "🤖 AI คู่หู");
+    const applied = await applyGasAiResponse_(res, "AI คู่หู");
     if (applied) {
-      serverAiFeedback = "อัปเดตจุดรองานและลิงก์นำทางใหม่แล้ว";
+      serverAiFeedback = (serverAiData && serverAiData.needLocation)
+        ? ""
+        : "อัปเดตจุดรองานและลิงก์นำทางใหม่แล้ว";
     } else {
       serverAiFeedback = "AI ยังไม่ตอบ ลองกดใหม่อีกครั้ง";
     }
@@ -1751,6 +1822,8 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
 
 window.triggerServerAiReply = function(ev, actionId, actionLabel) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (serverAiData && (serverAiData.aiEnabled === false || serverAiData.needLocation)) return;
+
   const cleanId = sanitizeDisplayText_(actionId, "");
   const cleanLabel = sanitizeDisplayText_(actionLabel, cleanId || "ตอบกลับ");
   const idLower = (cleanId + " " + cleanLabel).toLowerCase();
@@ -1814,9 +1887,11 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     reply: cleanId || cleanLabel
   }).then(async res => {
     serverAiBusy = false;
-    const applied = await applyGasAiResponse_(res, "🤖 AI คู่หู");
+    const applied = await applyGasAiResponse_(res, "AI คู่หู");
     if (applied) {
-      serverAiFeedback = "AI เรียนรู้และอัปเดตจุดรองานใหม่แล้ว";
+      serverAiFeedback = (serverAiData && serverAiData.needLocation)
+        ? ""
+        : "AI เรียนรู้และอัปเดตจุดรองานใหม่แล้ว";
     } else {
       serverAiFeedback = "ส่งคำตอบไม่สำเร็จ ลองใหม่อีกครั้ง";
     }
@@ -1826,6 +1901,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
 
 window.triggerOpenBalanceNav = function(ev) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (serverAiData && (serverAiData.aiEnabled === false || serverAiData.needLocation)) return;
   playButtonSound("refresh");
   let targetUrl = null;
   if (currentBalanceNavTarget && currentBalanceNavTarget.url) {
@@ -1971,10 +2047,10 @@ function buildRankStripHtml(scoresList, myScore, scopeShort) {
 
   return (
     `<div class="hud-rank-strip" title="อันดับ 1 · 2 · 3 และน้อยที่สุด (${safeScope})">` +
-      `<div class="hud-rank-cell r1${hit1}"><span class="hud-rank-tag">🥇 ที่ 1</span><span class="hud-rank-val">${r1}</span></div>` +
-      `<div class="hud-rank-cell r2${hit2}"><span class="hud-rank-tag">🥈 ที่ 2</span><span class="hud-rank-val">${r2}</span></div>` +
-      `<div class="hud-rank-cell r3${hit3}"><span class="hud-rank-tag">🥉 ที่ 3</span><span class="hud-rank-val">${r3}</span></div>` +
-      `<div class="hud-rank-cell rlow${hitMin}"><span class="hud-rank-tag">📉 น้อยสุด</span><span class="hud-rank-val">${minVal}</span></div>` +
+      `<div class="hud-rank-cell r1${hit1}"><span class="hud-rank-tag">ที่ 1</span><span class="hud-rank-val">${r1}</span></div>` +
+      `<div class="hud-rank-cell r2${hit2}"><span class="hud-rank-tag">ที่ 2</span><span class="hud-rank-val">${r2}</span></div>` +
+      `<div class="hud-rank-cell r3${hit3}"><span class="hud-rank-tag">ที่ 3</span><span class="hud-rank-val">${r3}</span></div>` +
+      `<div class="hud-rank-cell rlow${hitMin}"><span class="hud-rank-tag">น้อยสุด</span><span class="hud-rank-val">${minVal}</span></div>` +
     `</div>`
   );
 }
@@ -2129,9 +2205,9 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
   if (typeof baseLat !== "number" || typeof baseLon !== "number") {
     return {
       ready: false,
-      modeLabel: "รอพิกัด",
-      title: "กำลังรอพิกัดของคุณ...",
-      reason: "เปิด GPS / Traccar เพื่อให้ AI เลือกจุดรองานที่จอดได้จริง",
+      modeLabel: "ปิด AI ชั่วคราว",
+      title: "",
+      reason: "",
       navUrl: "#"
     };
   }
@@ -2281,7 +2357,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
         ready: !!dirUrl,
         spotId: c.id,
         spotName: c.name,
-        modeLabel: mySpotCount > 0 ? "⭐ จุดประจำได้งานจริง" : (dwellWins > 0 ? "🧠 จุดจอดรอได้งานจริง" : "🎯 จุดจอดรอแนะนำ"),
+        modeLabel: mySpotCount > 0 ? "จุดประจำได้งานจริง" : (dwellWins > 0 ? "จุดจอดรอได้งานจริง" : "จุดจอดรอแนะนำ"),
         zoneKey: zk,
         zoneName: zoneNameByKey(zk),
         lat: c.lat,
@@ -2299,8 +2375,8 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     return {
       ready: false,
       modeLabel: "AI ชี้พิกัด",
-      title: "ยังไม่มีจุดแนะนำ",
-      reason: "รอข้อมูลพิกัดและสถิติการรองาน",
+      title: "",
+      reason: "",
       navUrl: "#"
     };
   }
@@ -2326,8 +2402,49 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
 
 function buildAiSpotWidgetHtml(nowMs) {
   const localRec = computeDriverAiRecommendation(nowMs, false);
-  const active = (serverAiData && serverAiData.ok) ? serverAiData : localRec;
+  const active = (serverAiData && serverAiData.ok) ? serverAiData : null;
 
+  const isDisabledOrNoLoc = active
+    ? (active.aiEnabled === false || !!active.needLocation || !!(active.locationAlert && active.locationAlert.show))
+    : !localRec.ready;
+
+  const locAlertObj = (active && active.locationAlert) ? active.locationAlert : {};
+  const alertTitle = sanitizeDisplayText_(locAlertObj.title, "กรุณาเปิด GPS และส่งพิกัด");
+  const alertMsg = sanitizeDisplayText_(
+    locAlertObj.message,
+    "ยังไม่ได้รับพิกัดจาก Traccar Client หรือเครื่องของคุณ จึงปิด AI แนะนำจุดชั่วคราว"
+  );
+
+  const badgeText = isDisabledOrNoLoc
+    ? "ปิด AI ชั่วคราว"
+    : sanitizeDisplayText_((active && active.modeLabel) || localRec.modeLabel, "AI คู่หู");
+
+  const gpsAlertHtml = isDisabledOrNoLoc
+    ? (
+      `<div id="gpsAlertBox" class="ai-gps-alert js-ai-stop-prop" role="alert">` +
+        `<div class="ai-gps-alert-title">${escapeHtml(alertTitle)}</div>` +
+        `<div class="ai-gps-alert-msg">${escapeHtml(alertMsg)}</div>` +
+      `</div>`
+    )
+    : "";
+
+  if (isDisabledOrNoLoc) {
+    const disabledAttr = serverAiBusy ? " disabled" : "";
+    return (
+      `<div class="ai-widget-card">` +
+        `<div class="ai-widget-top">` +
+          `<span class="ai-mode-pill is-off">${escapeHtml(badgeText)}</span>` +
+          `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
+        `</div>` +
+        gpsAlertHtml +
+        `<div class="ai-action-bar js-ai-stop-prop">` +
+          `<button type="button" class="ai-act-btn primary-opt js-ai-ask-btn"${disabledAttr} data-ai-mode="retry_loc">เปิดพิกัดแล้วลองใหม่</button>` +
+        `</div>` +
+      `</div>`
+    );
+  }
+
+  const displayData = active || localRec;
   if (!currentBalanceNavTarget && localRec.ready && typeof localRec.lat === "number" && typeof localRec.lon === "number") {
     currentBalanceNavTarget = {
       spotId: localRec.spotId,
@@ -2340,15 +2457,15 @@ function buildAiSpotWidgetHtml(nowMs) {
 
   const hasNavTarget = !!(
     (currentBalanceNavTarget && (currentBalanceNavTarget.url || (typeof currentBalanceNavTarget.lat === "number" && typeof currentBalanceNavTarget.lon === "number"))) ||
-    (active.navUrl && active.navUrl !== "#") ||
+    (displayData.navUrl && displayData.navUrl !== "#") ||
     localRec.ready
   );
   const goBtnCls = hasNavTarget ? "ai-go-btn" : "ai-go-btn is-disabled";
   const disabledAttr = serverAiBusy ? " disabled" : "";
 
-  const showButtons = (active.showButtons !== undefined) ? !!active.showButtons : true;
-  const actionsList = Array.isArray(active.actions) && active.actions.length
-    ? active.actions
+  const showButtons = (displayData.showButtons !== undefined) ? !!displayData.showButtons : true;
+  const actionsList = Array.isArray(displayData.actions) && displayData.actions.length
+    ? displayData.actions
     : [
         { id: "switch_spot", label: "ขอเปลี่ยนจุด" },
         { id: "got_job", label: "ได้งานแล้ว" },
@@ -2378,17 +2495,16 @@ function buildAiSpotWidgetHtml(nowMs) {
       `</div>`;
   }
 
-  const cleanMode = sanitizeDisplayText_(active.modeLabel || localRec.modeLabel, "AI คู่หู");
-  const cleanGreeting = sanitizeDisplayText_(active.greeting, "");
-  const cleanTitle = sanitizeDisplayText_(active.title, "กำลังหาจุดรองาน...");
-  const cleanReason = sanitizeDisplayText_(active.reason, "");
-  const cleanQuestion = sanitizeDisplayText_(active.question, "");
+  const cleanGreeting = sanitizeDisplayText_(displayData.greeting, "");
+  const cleanTitle = sanitizeDisplayText_(displayData.title, "กำลังหาจุดรองาน...");
+  const cleanReason = sanitizeDisplayText_(displayData.reason, "");
+  const cleanQuestion = sanitizeDisplayText_(displayData.question, "");
   const cleanFeedback = sanitizeDisplayText_(serverAiFeedback, "");
 
   return (
     `<div class="ai-widget-card">` +
       `<div class="ai-widget-top">` +
-        `<span class="ai-mode-pill">${escapeHtml(cleanMode)}</span>` +
+        `<span class="ai-mode-pill">${escapeHtml(badgeText)}</span>` +
         `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
       `</div>` +
       (cleanGreeting ? `<div class="ai-greeting-line">${escapeHtml(cleanGreeting)}</div>` : "") +
@@ -2524,10 +2640,8 @@ function syncDockIcon() {
   const iconEl = document.getElementById("miniDockIcon");
   if (!iconEl) return;
   if (isUiMinimized) {
-    // ไอคอนกางออก (ลูกศรชี้ขวาออกจากขอบ)
     iconEl.innerHTML = `<polyline points="9 18 15 12 9 6"/><line x1="4" y1="6" x2="4" y2="18"/>`;
   } else {
-    // ไอคอนย่อเข้าขอบ (ลูกศรชี้ซ้ายเข้าขอบ)
     iconEl.innerHTML = `<polyline points="15 18 9 12 15 6"/><line x1="20" y1="6" x2="20" y2="18"/>`;
   }
 }
@@ -4468,7 +4582,7 @@ function renderMine() {
         (mine > 0 ? Math.min(100, Math.round(stats.myTopZone.count / mine * 100)) + "%" : "0%") + ")"
       : "ยังไม่มี");
   } else {
-    secMe += "<span style='color:#9a3412'>🔒 กำลังผูก ID เครื่องของคุณ</span><br>" +
+    secMe += "<span style='color:#9a3412'>กำลังผูก ID เครื่องของคุณ</span><br>" +
       "<span style='font-weight:400'>" + escapeHtml(sanitizeDisplayText_(pairHint, "รอพิกัด GPS ชัดเจนเพื่อจับคู่ ID ของคุณโดยไม่ปนคนอื่น…")) + "</span>";
   }
 
@@ -5207,5 +5321,3 @@ startWatch();
 </script>
 </body>
 </html>
-
-
