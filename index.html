@@ -212,7 +212,7 @@
   #alertFab{
     display:none;
     position:fixed;
-    z-index:1100;
+    z-index:3100;
     right:12px;
     bottom:14px;
     align-items:center;
@@ -637,7 +637,7 @@
   #alertBanner{
     display:none;
     position:fixed;
-    z-index:2400;
+    z-index:3200;
     top:68px;
     left:10px;
     right:10px;
@@ -693,7 +693,7 @@
     display:none;
     position:fixed;
     inset:0;
-    z-index:2500;
+    z-index:3300;
     background:rgba(15,23,42,.48);
     align-items:flex-end;
     justify-content:center;
@@ -1250,13 +1250,14 @@ function isValidGroupId(gid) {
   return typeof gid === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(gid);
 }
 
+// [จุดแก้ที่ 1] เปลี่ยนโหมดนำทาง Google Maps เป็น motorcycle
 function safeMapsDirUrl(lat, lon) {
   const la = Number(lat);
   const lo = Number(lon);
   if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
   if (la < -90 || la > 90 || lo < -180 || lo > 180) return null;
   const url = "https://www.google.com/maps/dir/?api=1&destination=" +
-    encodeURIComponent(la.toFixed(6) + "," + lo.toFixed(6)) + "&travelmode=driving";
+    encodeURIComponent(la.toFixed(6) + "," + lo.toFixed(6)) + "&travelmode=motorcycle";
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:") return null;
@@ -2524,10 +2525,8 @@ function syncDockIcon() {
   const iconEl = document.getElementById("miniDockIcon");
   if (!iconEl) return;
   if (isUiMinimized) {
-    // ไอคอนกางออก (ลูกศรชี้ขวาออกจากขอบ)
     iconEl.innerHTML = `<polyline points="9 18 15 12 9 6"/><line x1="4" y1="6" x2="4" y2="18"/>`;
   } else {
-    // ไอคอนย่อเข้าขอบ (ลูกศรชี้ซ้ายเข้าขอบ)
     iconEl.innerHTML = `<polyline points="15 18 9 12 15 6"/><line x1="20" y1="6" x2="20" y2="18"/>`;
   }
 }
@@ -3116,8 +3115,8 @@ function alertSignature(raw) {
   return ch + "|" + txt + "|" + ts;
 }
 
+// [จุดแก้ที่ 2] ให้เลือกข้อความแจ้งเตือนได้แม้ตอนปิด Traccar (unlocked === false)
 function pickActiveAlert(nowMs = Date.now()) {
-  if (!unlocked) return null;
   const candidates = [];
 
   if (latestAllAlert && typeof latestAllAlert.text === "string" && latestAllAlert.text.trim()) {
@@ -4066,16 +4065,16 @@ function disconnect() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     connect(true);
+    fetchAlertsAndGroups().then(() => {
+      if (hasActiveUnackedAlert()) playAlertChime(true);
+    });
     if (unlocked) {
-      fetchAlertsAndGroups().then(() => {
-        if (hasActiveUnackedAlert()) playAlertChime(true);
-      });
       fetchSharedAiStats();
       renderMine();
       renderMiniHudClock(Date.now());
-      renderAlertBanner();
-      load();
     }
+    renderAlertBanner();
+    load();
   } else {
     stopMiniHudClockTimer();
     disconnect();
@@ -4083,13 +4082,13 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("focus", () => {
+  if (hasActiveUnackedAlert()) playAlertChime(true);
   if (unlocked) {
-    if (hasActiveUnackedAlert()) playAlertChime(true);
     fetchSharedAiStats();
     renderMine();
     renderMiniHudClock(Date.now());
-    renderAlertBanner();
   }
+  renderAlertBanner();
 });
 
 function readPrevJobTimeMap_() {
@@ -4556,7 +4555,7 @@ function lockToGate(msg) {
   renderAlertBanner();
   document.getElementById("alertModal").style.display = "none";
   layer.clearLayers();
-  document.getElementById("alertFab").style.display = "none";
+  document.getElementById("alertFab").style.display = "inline-flex";
   document.getElementById("miniDockBtn").style.display = "none";
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
@@ -4568,7 +4567,9 @@ function lockToGate(msg) {
   syncGateClearBtn();
 }
 
+// [จุดแก้ที่ 3] อัปเดตแบนเนอร์แจ้งเตือนเสมอ แม้ตอนปิด Traccar / รอเข้าหน้าหลัก
 function load() {
+  renderAlertBanner();
   if (!unlocked) return;
   const st = document.getElementById("status");
   try {
@@ -4719,13 +4720,15 @@ setInterval(() => {
     if (unlocked && loopTick % 6 === 0) {
       fetchAlertsAndGroups();
       fetchSharedAiStats();
+    } else if (!unlocked && loopTick % 6 === 0) {
+      fetchAlertsAndGroups();
     }
   }
   if (unlocked) {
     renderMine();
     renderMiniHudClock(Date.now());
-    renderAlertBanner();
   }
+  renderAlertBanner();
   load();
 }, LOOP_INTERVAL_MS);
 
@@ -5183,6 +5186,10 @@ document.getElementById("gobtn").onclick = () => {
 
 syncGateClearBtn();
 startWatch();
+connectAlertStreams();
+fetchAlertsAndGroups().then(() => {
+  if (hasActiveUnackedAlert()) playAlertChime(true);
+});
 
 (function(){
   const driveBtn = document.getElementById("driveWidgetBtn");
@@ -5207,4 +5214,3 @@ startWatch();
 </script>
 </body>
 </html>
-
