@@ -1177,6 +1177,7 @@
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
 const SECRET = "";
 const GAS_EXEC_URL = "https://script.google.com/macros/s/AKfycbzWM6vxuQHgN86DICynNHdlA26xNQ3h16mBsAdr6A5WpYXzjCmHf9B5u_EluGdDRS2o/exec";
+const USE_GAS_FOR_ALERTS_AND_GROUPS = true;
 // =============================
 const OFFLINE_MS = 15 * 60 * 1000;
 const PAIR_FRESH_MS = 6 * 60 * 1000;
@@ -1278,7 +1279,7 @@ function safeMapsDirUrl(lat, lon) {
   if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
   if (la < -90 || la > 90 || lo < -180 || lo > 180) return null;
   const url = "https://www.google.com/maps/dir/?api=1&destination=" +
-    encodeURIComponent(la.toFixed(6) + "," + lo.toFixed(6)) + "&travelmode=driving";
+    encodeURIComponent(la.toFixed(6) + "," + lo.toFixed(6)) + "&travelmode=motorcycle";
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:") return null;
@@ -1651,7 +1652,7 @@ function fetchSharedAiStats() {
   });
 }
 
-function callGasAiApi_(paramsObj) {
+function callGasApi_(paramsObj) {
   const base = String(GAS_EXEC_URL || "").trim();
   if (!base) return Promise.resolve(null);
   const q = new URLSearchParams();
@@ -1664,6 +1665,10 @@ function callGasAiApi_(paramsObj) {
   return fetch(base + sep + q.toString(), { method: "GET" })
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null);
+}
+
+function callGasAiApi_(paramsObj) {
+  return callGasApi_(paramsObj);
 }
 
 function getCurrentDriverCoords_() {
@@ -1961,7 +1966,8 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     id: driverId,
     lat: curLat !== null ? curLat.toFixed(6) : "",
     lon: curLon !== null ? curLon.toFixed(6) : "",
-    reply: cleanId || cleanLabel
+    reply: cleanId || cleanLabel,
+    mode: isSwitchOrMiss ? "switch" : ""
   }).then(async res => {
     serverAiBusy = false;
     if (!isTraccarLiveForMe_(Date.now())) {
@@ -3451,18 +3457,6 @@ document.getElementById("miniDockBtn").onclick = () => {
   applyUiMinimizedState(true);
 };
 
-document.getElementById("driveWidgetBtn").onclick = () => {
-  playButtonSound("alert");
-  isUiMinimized = true;
-  miniHudPage = 0;
-  try { localStorage.setItem(MINIMIZED_KEY, "1"); } catch (e) {}
-  applyUiMinimizedState(true);
-  if (unlocked) {
-    syncAiWithTraccarStatus_(Date.now());
-    renderMiniHudClock(Date.now());
-  }
-};
-
 document.getElementById("miniHudClock").onclick = () => {
   playButtonSound("alert");
   miniHudPage = (miniHudPage + 1) % 3;
@@ -4037,6 +4031,33 @@ document.getElementById("saveGroupBtn").onclick = () => {
   };
 
   statusEl.textContent = "กำลังบันทึกกลุ่ม…";
+
+  if (USE_GAS_FOR_ALERTS_AND_GROUPS && String(GAS_EXEC_URL || "").trim()) {
+    callGasApi_({
+      action: "savegroup",
+      groupId: gid,
+      name: cleanName,
+      ownerId: grpPayload.ownerId || "",
+      members: JSON.stringify(membersObj)
+    }).then(res => {
+      if (!res || !res.ok) {
+        statusEl.textContent = "บันทึกกลุ่มไม่สำเร็จ (" + ((res && res.error) || "ERR") + ")";
+        return;
+      }
+      const savedGrp = res.group || grpPayload;
+      const savedGid = res.groupId || gid;
+      alertGroups[savedGid] = savedGrp;
+      editingGroupId = savedGid;
+      selectedTargetValue = "GRP:" + savedGid;
+      renderTargetSelect();
+      renderGroupManager();
+      statusEl.textContent = 'บันทึกกลุ่ม "' + cleanName + '" แล้ว';
+    }).catch(() => {
+      statusEl.textContent = "บันทึกกลุ่มไม่สำเร็จ ลองใหม่อีกครั้ง";
+    });
+    return;
+  }
+
   fetch(dbNodeUrl("alertGroups/" + gid + ".json"), {
     method: "PUT",
     headers: {"Content-Type": "application/json"},
@@ -4067,6 +4088,33 @@ document.getElementById("deleteGroupBtn").onclick = () => {
   }
   const gName = String(grpObj.name || gid).slice(0, MAX_GROUP_NAME_LEN);
   statusEl.textContent = "กำลังลบกลุ่ม…";
+
+  if (USE_GAS_FOR_ALERTS_AND_GROUPS && String(GAS_EXEC_URL || "").trim()) {
+    callGasApi_({
+      action: "deletegroup",
+      groupId: gid,
+      ownerId: myId || ""
+    }).then(res => {
+      if (!res || !res.ok) {
+        statusEl.textContent = "ลบกลุ่มไม่สำเร็จ (" + ((res && res.error) || "ERR") + ")";
+        return;
+      }
+      delete alertGroups[gid];
+      delete groupAlertsMap[gid];
+      if (selectedTargetValue === "GRP:" + gid) selectedTargetValue = "ALL";
+      editingGroupId = null;
+      document.getElementById("groupNameInput").value = "";
+      draftMemberSet = new Set(myId ? [myId] : []);
+      renderTargetSelect();
+      renderGroupManager();
+      renderAlertBanner();
+      statusEl.textContent = 'ลบกลุ่ม "' + gName + '" แล้ว';
+    }).catch(() => {
+      statusEl.textContent = "ลบกลุ่มไม่สำเร็จ ลองใหม่อีกครั้ง";
+    });
+    return;
+  }
+
   fetch(dbNodeUrl("alertGroups/" + gid + ".json"), { method: "DELETE" })
     .then(r => {
       if (!r.ok) throw new Error("HTTP " + r.status);
@@ -4131,6 +4179,7 @@ function sendBroadcastAlert(msgText) {
 
   const coords = getAlertCoordinates();
   const nowTs = Date.now();
+  const zoneStr = (coords.lat !== null && coords.lon !== null) ? zoneOf(coords.lat, coords.lon) : "";
   const payload = {
     text: clean,
     scope: isGroup ? "group" : "all",
@@ -4138,11 +4187,44 @@ function sendBroadcastAlert(msgText) {
     groupName: isGroup ? String(grpObj.name || grpId).slice(0, MAX_GROUP_NAME_LEN) : null,
     targetIds: isGroup ? targetIds : null,
     senderId: myId || null,
-    zone: (coords.lat !== null && coords.lon !== null) ? zoneOf(coords.lat, coords.lon) : null,
+    zone: zoneStr || null,
     lat: coords.lat,
     lon: coords.lon,
     ts: nowTs
   };
+
+  if (USE_GAS_FOR_ALERTS_AND_GROUPS && String(GAS_EXEC_URL || "").trim()) {
+    callGasApi_({
+      action: "sendalert",
+      text: clean,
+      scope: isGroup ? "group" : "all",
+      groupId: isGroup ? grpId : "",
+      senderId: myId || "",
+      zone: zoneStr,
+      lat: coords.lat !== null ? coords.lat : "",
+      lon: coords.lon !== null ? coords.lon : ""
+    }).then(res => {
+      if (!res || !res.ok) {
+        statusEl.textContent = "ส่งไม่สำเร็จ (" + ((res && res.error) || "ERR") + ")";
+        return;
+      }
+      const sentAlert = res.alert || payload;
+      if (isGroup) groupAlertsMap[grpId] = sentAlert;
+      else latestAllAlert = sentAlert;
+      statusEl.textContent = isGroup
+        ? ('ส่งแจ้งเตือนถึงกลุ่ม "' + String(grpObj.name || grpId).slice(0, MAX_GROUP_NAME_LEN) + '" แล้ว')
+        : "ส่งแจ้งเตือนถึงทุกคนแล้ว";
+      document.getElementById("customAlertInput").value = "";
+      renderAlertBanner();
+      setTimeout(() => {
+        document.getElementById("alertModal").style.display = "none";
+        statusEl.textContent = "";
+      }, 500);
+    }).catch(() => {
+      statusEl.textContent = "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง";
+    });
+    return;
+  }
 
   const targetPath = isGroup
     ? ("alerts/byGroup/" + grpId + ".json")
@@ -4802,7 +4884,6 @@ function lockToGate(msg) {
   layer.clearLayers();
   document.getElementById("alertFab").style.display = "none";
   document.getElementById("miniDockBtn").style.display = "none";
-  document.getElementById("driveWidgetBtn").style.display = "none";
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
@@ -4978,501 +5059,4 @@ setInterval(() => {
   load();
 }, LOOP_INTERVAL_MS);
 
-function setMeDot(lat, lon) {
-  if (!meDot) {
-    meDot = L.circleMarker([lat, lon], {
-      radius: 8,
-      color: "#fff",
-      weight: 3,
-      fillColor: "#2563eb",
-      fillOpacity: 1,
-      interactive: false
-    }).addTo(map);
-  } else {
-    meDot.setLatLng([lat, lon]);
-  }
-}
-
-function updateMeBox(lat, lon, acc) {
-  const me = document.getElementById("me");
-  me.style.display = "block";
-  me.textContent = "คุณอยู่โซน: " + zoneOf(lat, lon) +
-    "  (±" + Math.round(acc) + " ม.  " + lat.toFixed(4) + ", " + lon.toFixed(4) + ")";
-}
-
-let lastAcc = null;
-function isSuspiciousGpsJump(lat, lon, acc, nowMs = Date.now()) {
-  if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon)) return true;
-  if (!onIsland(lat, lon)) return true;
-  if (typeof acc === "number" && acc > 500) return true;
-  if (prevValidPos && prevValidPosTs > 0) {
-    const dtSec = Math.max(0.25, (nowMs - prevValidPosTs) / 1000);
-    const jumpM = distM(prevValidPos.lat, prevValidPos.lon, lat, lon);
-    const impliedSpeed = jumpM / dtSec;
-    const accAllowance = (typeof acc === "number" ? acc : 0) + (typeof prevValidPos.acc === "number" ? prevValidPos.acc : 0);
-    if (jumpM > MAX_GPS_JUMP_M + accAllowance && impliedSpeed > MAX_IMPLIED_SPEED_MPS) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function onPosition(p) {
-  const nowMs = Date.now();
-  const lat = p.coords.latitude;
-  const lon = p.coords.longitude;
-  const acc = p.coords.accuracy;
-  if (isSuspiciousGpsJump(lat, lon, acc, nowMs)) return;
-
-  myPos = {lat: lat, lon: lon};
-  lastAcc = acc;
-  prevValidPos = {lat: lat, lon: lon, acc: acc};
-  prevValidPosTs = nowMs;
-
-  setMeDot(myPos.lat, myPos.lon);
-  if (unlocked) {
-    if (!myId || !store[myId]) autoConfirm(nowMs);
-    updateMeBox(myPos.lat, myPos.lon, lastAcc);
-    syncAiWithTraccarStatus_(nowMs);
-    renderMine();
-    renderMiniHudClock(nowMs);
-  }
-  if (!unlocked && gotData) tryPair();
-}
-
-function startWatch() {
-  if (watching || !navigator.geolocation) return;
-  watching = true;
-  navigator.geolocation.watchPosition(q => {
-    if (q.coords.accuracy > 500) return;
-    onPosition(q);
-  }, () => {}, {enableHighAccuracy: true, maximumAge: 15000});
-}
-
-function setMyId(id) {
-  const cleanId = String(id || "").trim();
-  if (!cleanId || cleanId.length > 80) return;
-  myId = cleanId;
-  try { localStorage.setItem(DRV_STORAGE_KEY, cleanId); } catch (e) {}
-  fetchSharedAiStats();
-}
-
-function checkSolo(now) {
-  if (!myPos) return {state: "gps"};
-  const near = [];
-  let anyActive = false;
-  for (const id in store) {
-    const d = store[id];
-    if (!isTrackcarActive(d, now)) continue;
-    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
-    if (dist <= 2000) anyActive = true;
-    if (dist <= SOLO_CLEAR_M) near.push({id: id, dist: dist});
-  }
-  if (!anyActive) return {state: "none"};
-  if (lastAcc === null || lastAcc > SOLO_MAX_ACC_M) return {state: "gps"};
-  if (near.length === 1 && near[0].dist <= SOLO_RADIUS_M && isLive(store[near[0].id], now)) {
-    return {state: "solo", id: near[0].id, dist: near[0].dist};
-  }
-  if (near.length > 1) return {state: "crowd", n: near.length};
-  return {state: "far"};
-}
-
-function scoreCandidate(id, d, dist, nearCount, allNearList, now) {
-  let score = 0;
-
-  if (dist <= 8) score += 50;
-  else if (dist <= 14) score += 40;
-  else if (dist <= SOLO_CONFIRM_RADIUS_M) score += 28;
-  else return -1;
-
-  if (typeof lastAcc === "number") {
-    if (lastAcc <= 10) score += 22;
-    else if (lastAcc <= 20) score += 15;
-    else if (lastAcc <= SOLO_CONFIRM_ACC_M) score += 8;
-  }
-
-  const dTs = tsOf(d);
-  const ageMs = dTs ? Math.max(0, now - dTs) : Infinity;
-  if (ageMs <= 20000) score += 15;
-  else if (ageMs <= 60000) score += 10;
-  else if (ageMs <= LIVE_MS) score += 4;
-
-  if (nearCount > 1) {
-    score -= (nearCount - 1) * 40;
-    const secondClosest = allNearList.find(x => x.id !== id);
-    if (secondClosest && (secondClosest.dist - dist) < 12) {
-      score -= 20;
-    }
-  }
-
-  const hist = candidateHistory[id];
-  if (hist && typeof hist.phoneLat === "number" && typeof hist.carLat === "number" && myPos) {
-    const myMoveM = distM(hist.phoneLat, hist.phoneLon, myPos.lat, myPos.lon);
-    const carMoveM = distM(hist.carLat, hist.carLon, d.lat, d.lon);
-    if (myMoveM >= MOVEMENT_CHECK_MIN_MOVE_M) {
-      const distDelta = Math.abs(myMoveM - carMoveM);
-      if (carMoveM >= MOVEMENT_CHECK_MIN_MOVE_M * 0.45 && distDelta <= Math.max(25, myMoveM * 0.7)) {
-        score += 25;
-      } else if (carMoveM < 5) {
-        score -= 35;
-      } else {
-        score -= 20;
-      }
-    }
-  }
-
-  if (soloStreakId === id && soloStreakCount > 0) {
-    score += Math.min(20, soloStreakCount * 8);
-  }
-
-  return score;
-}
-
-function findBestCandidate(now) {
-  if (!myPos || lastAcc === null || lastAcc > SOLO_CONFIRM_ACC_M) return null;
-
-  const allNear = [];
-  for (const id in store) {
-    const d = store[id];
-    if (!isTrackcarActive(d, now)) continue;
-    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
-    if (dist <= SOLO_CLEAR_M) {
-      allNear.push({ id: id, dist: dist, d: d });
-    }
-  }
-  allNear.sort((a, b) => a.dist - b.dist);
-  const nearCount = allNear.length;
-
-  let best = null;
-  for (const item of allNear) {
-    const { id, dist, d } = item;
-    if (dist > SOLO_CONFIRM_RADIUS_M || !isLive(d, now)) continue;
-    const sc = scoreCandidate(id, d, dist, nearCount, allNear, now);
-    if (sc < CANDIDATE_MIN_SCORE) continue;
-    if (!best || sc > best.score || (sc === best.score && dist < best.dist)) {
-      best = { id: id, dist: dist, nearCount: nearCount, score: sc };
-    }
-  }
-
-  if (best && store[best.id]) {
-    candidateHistory[best.id] = {
-      phoneLat: myPos.lat,
-      phoneLon: myPos.lon,
-      carLat: store[best.id].lat,
-      carLon: store[best.id].lon,
-      ts: now
-    };
-  }
-
-  return best;
-}
-
-function tryBindOrRebindMyId(now, forceRebind = false) {
-  if (!myPos) return false;
-  const cand = findBestCandidate(now);
-
-  if (myId) {
-    const cur = store[myId];
-    if (cur && isTrackcarActive(cur, now)) {
-      const curDist = distM(myPos.lat, myPos.lon, cur.lat, cur.lon);
-      const hist = candidateHistory[myId];
-      let movedApart = false;
-      if (hist && typeof hist.phoneLat === "number" && typeof hist.carLat === "number") {
-        const myMoveM = distM(hist.phoneLat, hist.phoneLon, myPos.lat, myPos.lon);
-        const carMoveM = distM(hist.carLat, hist.carLon, cur.lat, cur.lon);
-        if (myMoveM >= 35 && carMoveM < 4 && curDist > 80) {
-          movedApart = true;
-        }
-      }
-      if (!movedApart) {
-        if (cand && cand.id === myId) {
-          pairHint = null;
-          resetSoloStreak();
-        }
-        return true;
-      }
-      clearSavedMyId();
-    } else if (!cur && Object.keys(store).length > 0) {
-      clearSavedMyId();
-    }
-  }
-
-  if (cand && cand.score >= CANDIDATE_MIN_SCORE) {
-    if (cand.nearCount === 1 || cand.score >= 70) {
-      if (soloStreakId === cand.id) {
-        soloStreakCount++;
-      } else {
-        soloStreakId = cand.id;
-        soloStreakCount = 1;
-      }
-      if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
-        if (myId !== cand.id) {
-          setMyId(cand.id);
-        }
-        pairHint = null;
-        resetSoloStreak();
-        return true;
-      }
-      pairHint = "กำลังยืนยันเครื่องของคุณ (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
-      return false;
-    }
-  }
-
-  resetSoloStreak();
-  if (!myId || forceRebind) {
-    pairHint = hintFor(checkSolo(now));
-  }
-  return false;
-}
-
-function hintFor(r) {
-  if (r.state === "crowd") return "มีรถจอดใกล้คุณ " + r.n + " คัน ระบบกำลังแยกคันของคุณให้แม่นขึ้น<br>👉 รอสักครู่หรือกด «รีเฟรสข้อมูล» เมื่อสัญญาณ GPS นิ่ง";
-  if (r.state === "gps") return "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
-  return "ยังหาเครื่องของคุณไม่เจอ ตรวจว่าเปิด Traccar แล้วกด «รีเฟรสข้อมูล»";
-}
-
-function autoConfirm(now) {
-  tryBindOrRebindMyId(now, false);
-}
-
-function unlockView() {
-  if (gateRetryTimer) {
-    clearInterval(gateRetryTimer);
-    gateRetryTimer = null;
-  }
-  unlocked = true;
-  document.body.classList.add("is-unlocked");
-  kickedFromMap = false;
-  staleSince = 0;
-  document.getElementById("gate").style.display = "none";
-  setGateError("");
-  syncGateClearBtn();
-  document.getElementById("alertFab").style.display = "inline-flex";
-  document.getElementById("miniDockBtn").style.display = "flex";
-  document.getElementById("driveWidgetBtn").style.display = "flex";
-  document.getElementById("switchBtn").style.display = "inline-flex";
-  applyUiMinimizedState(false);
-  if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
-  connect();
-  fetchAlertsAndGroups().then(() => {
-    if (hasActiveUnackedAlert()) playAlertChime(true);
-  });
-  fetchSharedAiStats();
-  lastTraccarLiveState = isTraccarLiveForMe_(Date.now());
-  lastAutoAiSyncTs = Date.now();
-  syncServerAiSpot_("", "กำลังดึงบทสนทนาและจุดรองานจาก AI…");
-  load();
-  setTimeout(() => fitMapAwayFromInfo(false), 60);
-}
-
-function tryPair() {
-  if (unlocked || !myPos || !gotData) return;
-  const now = Date.now();
-
-  if (myId && store[myId]) {
-    if (isLive(store[myId], now)) unlockView();
-    else setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-    return;
-  }
-
-  const r = checkSolo(now);
-  if (r.state === "none") {
-    setGateError("Traccar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-    return;
-  }
-  if (!hasLiveNear(now)) {
-    setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-    return;
-  }
-  tryBindOrRebindMyId(now, false);
-  unlockView();
-}
-
-document.getElementById("switchBtn").onclick = () => {
-  playButtonSound("refresh");
-  const btn = document.getElementById("switchBtn");
-  const labelSpan = btn.querySelector("span");
-  const st = document.getElementById("status");
-  btn.disabled = true;
-  if (labelSpan) labelSpan.textContent = "กำลังเช็ก…";
-
-  let finished = false;
-  const done = () => {
-    if (finished) return;
-    finished = true;
-    btn.disabled = false;
-    if (labelSpan) labelSpan.textContent = "รีเฟรสข้อมูล";
-  };
-
-  startWatch();
-  connect(false);
-
-  const gpsPromise = navigator.geolocation
-    ? new Promise(resolve => {
-        let settled = false;
-        const finishGps = (pos, accVal) => {
-          if (settled) return;
-          settled = true;
-          resolve({ pos: pos || null, acc: accVal });
-        };
-
-        const timer = setTimeout(() => {
-          finishGps(myPos, lastAcc);
-        }, 5000);
-
-        navigator.geolocation.getCurrentPosition(
-          p => {
-            clearTimeout(timer);
-            onPosition(p);
-            finishGps(myPos, lastAcc);
-          },
-          () => {
-            clearTimeout(timer);
-            finishGps(myPos, lastAcc);
-          },
-          { enableHighAccuracy: true, timeout: 5000, maximumAge: 3000 }
-        );
-      })
-    : Promise.resolve({ pos: myPos, acc: lastAcc });
-
-  const snapPromise = Promise.all([fetchSnapshot(), fetchAlertsAndGroups(), fetchSharedAiStats()]);
-
-  Promise.all([gpsPromise, snapPromise])
-    .then(([gpsRes]) => {
-      const now = Date.now();
-      const pos = gpsRes && gpsRes.pos ? gpsRes.pos : myPos;
-      if (pos) {
-        setMeDot(pos.lat, pos.lon);
-        updateMeBox(pos.lat, pos.lon, gpsRes && typeof gpsRes.acc === "number" ? gpsRes.acc : (lastAcc || 0));
-      }
-
-      if (!liveOk(now)) {
-        lockToGate("ตรวจพบว่า Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-        st.textContent = "Traccar ปิดอยู่";
-        done();
-        return;
-      }
-
-      staleSince = 0;
-      rechecking = false;
-      tryBindOrRebindMyId(now, true);
-      lastAutoAiSyncTs = now;
-      syncServerAiSpot_("", "รีเฟรสข้อมูลและอัปเดตจุดรองานจาก AI แล้ว");
-      load();
-      renderMine();
-      renderMiniHudClock(now);
-      renderAlertBanner();
-      st.textContent = "รีเฟรสข้อมูลแล้ว " + new Date().toLocaleTimeString("th-TH");
-      done();
-    })
-    .catch(() => {
-      st.textContent = "รีเฟรสข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง";
-      done();
-    });
-};
-
-document.getElementById("gobtn").onclick = () => {
-  playButtonSound("refresh");
-  if (!navigator.geolocation) {
-    setGateError("เบราว์เซอร์ไม่รองรับ GPS");
-    syncGateClearBtn();
-    return;
-  }
-  setGateError("กำลังขอตำแหน่ง…");
-  syncGateClearBtn();
-  connect();
-  fetchSnapshot();
-  fetchAlertsAndGroups();
-  fetchSharedAiStats();
-  startWatch();
-
-  let settled = false;
-  let pollTimer = null;
-  let hardTimer = null;
-
-  const cleanup = () => {
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-    if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
-  };
-
-  const evaluateGateNow = () => {
-    if (settled || unlocked) return true;
-    if (!myPos || !gotData) return false;
-
-    const now = Date.now();
-    if (myId && store[myId]) {
-      if (isLive(store[myId], now)) {
-        settled = true;
-        cleanup();
-        unlockView();
-        return true;
-      }
-      settled = true;
-      cleanup();
-      setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-      syncGateClearBtn();
-      return true;
-    }
-
-    const r = checkSolo(now);
-    if (r.state === "none") {
-      settled = true;
-      cleanup();
-      setGateError("Traccar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-      syncGateClearBtn();
-      return true;
-    }
-    if (!hasLiveNear(now)) {
-      settled = true;
-      cleanup();
-      setGateError("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-      syncGateClearBtn();
-      return true;
-    }
-
-    settled = true;
-    cleanup();
-    tryBindOrRebindMyId(now, false);
-    unlockView();
-    return true;
-  };
-
-  navigator.geolocation.getCurrentPosition(
-    p => {
-      onPosition(p);
-      if (!evaluateGateNow()) {
-        setGateError("ได้ตำแหน่งแล้ว กำลังตรวจสอบข้อมูล Traccar…");
-        syncGateClearBtn();
-        pollTimer = setInterval(() => {
-          if (!gotData) fetchSnapshot();
-          evaluateGateNow();
-        }, 400);
-        hardTimer = setTimeout(() => {
-          if (!settled && !unlocked) {
-            settled = true;
-            cleanup();
-            setGateError("ตรวจสอบพิกัดนานเกินไป กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-            syncGateClearBtn();
-          }
-        }, 8000);
-      }
-    },
-    err => {
-      cleanup();
-      settled = true;
-      setGateError("ต้องอนุญาตตำแหน่งก่อน (" + err.message + ")");
-      syncGateClearBtn();
-    },
-    {enableHighAccuracy: true, timeout: 15000, maximumAge: 30000}
-  );
-};
-
-fetchSnapshot();
-fetchAlertsAndGroups();
-fetchSharedAiStats();
-connect();
-syncGateClearBtn();
-syncDockIcon();
-</script>
-</body>
-</html>
+function setMe
