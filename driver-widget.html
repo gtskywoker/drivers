@@ -1204,6 +1204,12 @@
           <button class="choice-btn" data-sound="off" type="button">🔇 ปิดเสียงสัมผัส</button>
         </div>
 
+        <div class="sec-lbl">ลิงก์ GAS v.4 Web App (/exec)</div>
+        <div style="display:flex;gap:6px;">
+          <input id="gasUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+          <button id="btnSaveGasUrl" class="btn-ghost" type="button">บันทึก</button>
+        </div>
+
         <div class="sec-lbl">รหัสเครื่อง (Device ID)</div>
         <div style="display:flex;gap:6px;">
           <input id="devInput" type="text" placeholder="เช่น DRV-01" />
@@ -1215,6 +1221,7 @@
 
   <script>
     const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const DEFAULT_GAS_URL = "";
 
     const LIGHT_THEMES = new Set(["paper"]);
 
@@ -1302,6 +1309,7 @@
 
     const qs = new URLSearchParams(location.search);
     let devId = (qs.get("id") || qs.get("device") || readStore("DRV_WIDGET_ID", "DRV-01")).trim() || "DRV-01";
+    let gasExecUrl = (qs.get("gas") || readStore("DRV_GAS_URL", DEFAULT_GAS_URL)).trim();
 
     function syncIndexLink() {
       const link = $("btnBackIndex");
@@ -1340,6 +1348,9 @@
 
     let driversMap = {};
     let me = null;
+    let gasAiData = null;
+    let lastGasFetchTs = 0;
+    let gasFetchInFlight = false;
     let targetNavUrl = "https://www.google.com/maps/dir/?api=1&destination=9.7115,99.9895&travelmode=driving";
     let audioCtx = null;
     let clockTimer = null;
@@ -1979,6 +1990,30 @@
       return { ranked, latestHit, sortedHours, grandTotalJobs, totalFreshFree, hourTotals, shiftStartMs };
     }
 
+    async function fetchGasV4AiSpot(force = false) {
+      if (!gasExecUrl || gasFetchInFlight) return;
+      const now = Date.now();
+      if (!force && (now - lastGasFetchTs) < 12000) return;
+
+      gasFetchInFlight = true;
+      lastGasFetchTs = now;
+      try {
+        const lat = (me && typeof me.lat === "number") ? me.lat : 9.7185;
+        const lon = (me && typeof me.lon === "number") ? me.lon : 99.9845;
+        const sep = gasExecUrl.includes("?") ? "&" : "?";
+        const url = `${gasExecUrl}${sep}action=aispot&id=${encodeURIComponent(devId)}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (data && data.ok && data.balanceSpot) {
+          gasAiData = data;
+          render();
+        }
+      } catch (e) {} finally {
+        gasFetchInFlight = false;
+      }
+    }
+
     let lastRatioData = { sortedHours: [], totalJobs: 0, hourTotals: {} };
 
     const IDX_COLORS = {
@@ -2134,6 +2169,9 @@
       if (document.activeElement !== $("devInput")) {
         $("devInput").value = devId;
       }
+      if (document.activeElement !== $("gasUrlInput")) {
+        $("gasUrlInput").value = gasExecUrl;
+      }
 
       const { ranked, latestHit, sortedHours, grandTotalJobs, totalFreshFree, hourTotals, shiftStartMs } = computeStats(driversMap, now);
 
@@ -2195,228 +2233,7 @@
 
       const baseLat = (me && typeof me.lat === "number") ? me.lat : 9.7185;
       const baseLon = (me && typeof me.lon === "number") ? me.lon : 99.9845;
-      const candidates = ranked.filter(z => z.k !== myResolvedZone);
-      const pick =
-        candidates.find(z => z.free <= 2 && z.jobs > 0) ||
-        candidates.find(z => z.jobs > 0) ||
-        candidates.find(z => z.free > 0) ||
-        candidates[0] ||
-        r1;
 
-      if (pick) {
-        const dKm = distKm(baseLat, baseLon, pick.lat, pick.lon).toFixed(1);
-        $("sugTitle").textContent = `ไปโซน${pick.name} (~${dKm} กม.)`;
-        const myStateTxt = !me
-          ? "รอพิกัดเครื่อง"
-          : (!meFresh ? "เครื่องรออัปเดต" : (busy ? "กำลังรับงาน" : `ว่าง ${freeMins} นาที`));
-        $("sugMeta").textContent = `${myStateTxt} · โซนนี้เข้า ${pick.jobs} งาน (ว่าง ${pick.free}/${totalFreshFree}) · ห่าง ~${dKm} กม.`;
-        targetNavUrl = `https://www.google.com/maps/dir/?api=1&destination=${pick.lat},${pick.lon}&travelmode=driving`;
-      }
-
-      renderRatio(sortedHours, grandTotalJobs, hourTotals);
-
-      if (latestHit && ZONES[latestHit.zoneKey]) {
-        $("hitZone").textContent = ZONES[latestHit.zoneKey].name;
-        $("hitAgo").textContent = `${fmtMMSS(now - latestHit.ts)} ที่แล้ว`;
-      } else {
-        $("hitZone").textContent = "-";
-        $("hitAgo").textContent = "ยังไม่มีงานรอบนี้";
-      }
-
-      applyCopy();
-    }
-
-    async function poll() {
-      if (document.hidden) return;
-      try {
-        const res = await fetch(`${DB_URL}/drivers.json`, { cache: "no-store" });
-        if (!res.ok) throw new Error();
-        const json = await res.json();
-        driversMap = (json && typeof json === "object") ? json : {};
-        me = driversMap[devId] || null;
-        $("dot").classList.remove("off");
-      } catch (e) {
-        $("dot").classList.add("off");
-      }
-      render();
-    }
-
-    function startLoops() {
-      stopLoops();
-      clockTimer = setInterval(() => {
-        if (!document.hidden) render();
-      }, 1000);
-      pollTimer = setInterval(() => {
-        if (!document.hidden) poll();
-      }, 4000);
-    }
-
-    function stopLoops() {
-      if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
-      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-    }
-
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) {
-        syncViewportHeight();
-        render();
-        poll();
-        startLoops();
-      } else {
-        stopLoops();
-      }
-    });
-
-    window.addEventListener("resize", syncViewportHeight);
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", syncViewportHeight);
-    }
-
-    function toggleClockPanel() {
-      playClick("toggle");
-      $("clockPanel").classList.toggle("open");
-    }
-
-    $("btnBackIndex").addEventListener("click", () => {
-      playClick("tap");
-    });
-
-    $("btnGoWidget2").addEventListener("click", () => {
-      playClick("tap");
-    });
-
-    $("suggestCard").addEventListener("click", toggleClockPanel);
-    $("ratioCard").addEventListener("click", toggleClockPanel);
-
-    $("btnNav").addEventListener("click", ev => {
-      ev.stopPropagation();
-      playClick("nav");
-      window.open(targetNavUrl, "_blank", "noopener,noreferrer");
-    });
-
-    $("btnSettings").addEventListener("click", () => {
-      playClick("tap");
-      $("settings").classList.toggle("open");
-    });
-
-    $("btnEyeComfort").addEventListener("click", () => {
-      state.eye = !state.eye;
-      applyAllState(true);
-      playClick("toggle");
-    });
-
-    document.querySelectorAll("[data-theme]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.theme = btn.dataset.theme;
-        applyAllState(true);
-        playClick("toggle");
-      });
-    });
-
-    document.querySelectorAll("[data-target]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.spectrumTarget = btn.dataset.target;
-        applyAllState(true);
-        playClick("tap");
-      });
-    });
-
-    $("hueSlider").addEventListener("input", ev => {
-      state.hues[state.spectrumTarget] = clampHue(ev.target.value);
-      applyAllState(true);
-    });
-
-    $("btnResetTarget").addEventListener("click", () => {
-      state.hues[state.spectrumTarget] = -1;
-      applyAllState(true);
-      playClick("toggle");
-    });
-
-    document.querySelectorAll("[data-preset]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.hues[state.spectrumTarget] = clampHue(btn.dataset.preset);
-        applyAllState(true);
-        playClick("toggle");
-      });
-    });
-
-    document.querySelectorAll("[data-text3d]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.text3d = btn.dataset.text3d;
-        applyAllState(true);
-        playClick("toggle");
-      });
-    });
-
-    document.querySelectorAll("[data-box3d]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.box3d = btn.dataset.box3d;
-        applyAllState(true);
-        playClick("toggle");
-      });
-    });
-
-    document.querySelectorAll("[data-art]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.art = btn.dataset.art;
-        applyAllState(true);
-        playClick("toggle");
-      });
-    });
-
-    document.querySelectorAll("[data-frame]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.frame = btn.dataset.frame;
-        applyAllState(true);
-        playClick("toggle");
-      });
-    });
-
-    document.querySelectorAll("[data-font]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.font = btn.dataset.font;
-        applyAllState(true);
-        playClick("toggle");
-      });
-    });
-
-    document.querySelectorAll("[data-copy]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.copy = btn.dataset.copy;
-        applyAllState(true);
-        playClick("toggle");
-      });
-    });
-
-    document.querySelectorAll("[data-sound]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.sound = btn.dataset.sound;
-        applyAllState(true);
-        playClick("toggle");
-      });
-    });
-
-    $("btnSaveDev").addEventListener("click", () => {
-      playClick("toggle");
-      const v = $("devInput").value.trim();
-      if (!v) return;
-      devId = v;
-      writeStore("DRV_WIDGET_ID", devId);
-      syncIndexLink();
-      try {
-        const u = new URL(location.href);
-        u.searchParams.set("id", devId);
-        history.replaceState({}, "", u.toString());
-      } catch (e) {}
-      poll();
-    });
-
-    syncIndexLink();
-    syncViewportHeight();
-    applyAllState(false);
-    render();
-    poll();
-    startLoops();
-  </script>
-</body>
-</html>
+      if (gasAiData && gasAiData.balanceSpot) {
+        const sp = gasAiData.balanceSpot;
+        const dKm = typeof sp.distM === "number"
