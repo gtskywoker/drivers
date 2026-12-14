@@ -35,7 +35,7 @@
   #mapModeBar{
     position:absolute;
     z-index:1000;
-    bottom:34px;
+    bottom:36px;
     left:10px;
     display:inline-flex;
     gap:3px;
@@ -65,6 +65,9 @@
   body.ui-minimized #mapModeBar{
     bottom:100px;
   }
+  #tg{position:absolute;z-index:1000;bottom:34px;left:10px;right:10px;padding:18px;border:0;border-radius:16px;
+      font:600 18px system-ui,"Noto Sans Thai",sans-serif;color:#fff;background:#1f8a5b;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  #tg.busy{background:#d97724}
   .zone{
     background:#fafaf9f2;
     color:#1e293b;
@@ -1030,6 +1033,7 @@
     <span>รีเฟรสข้อมูล</span>
   </button>
 </div>
+<button id="tg" style="display:none">สถานะของฉัน: ว่าง (แตะเพื่อเปลี่ยน)</button>
 
 <div id="miniHudClock" role="button" tabindex="0" aria-label="แตะเพื่อสลับหน้าจอ AI ชี้พิกัดและนาฬิกาเข็ม"></div>
 
@@ -1276,7 +1280,7 @@ function safeMapsDirUrl(lat, lon) {
   if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
   if (la < -90 || la > 90 || lo < -180 || lo > 180) return null;
   const url = "https://www.google.com/maps/dir/?api=1&destination=" +
-    encodeURIComponent(la.toFixed(6) + "," + lo.toFixed(6)) + "&travelmode=bicycling";
+    encodeURIComponent(la.toFixed(6) + "," + lo.toFixed(6)) + "&travelmode=driving";
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:") return null;
@@ -3594,11 +3598,6 @@ document.getElementById("miniDockBtn").onclick = () => {
   applyUiMinimizedState(true);
 };
 
-document.getElementById("driveWidgetBtn").onclick = () => {
-  try { playButtonSound("refresh"); } catch (e) {}
-  window.location.href = "./driver-widget.html";
-};
-
 document.getElementById("miniHudClock").onclick = () => {
   playButtonSound("alert");
   miniHudPage = (miniHudPage + 1) % 3;
@@ -4967,7 +4966,6 @@ function lockToGate(msg) {
   layer.clearLayers();
   document.getElementById("alertFab").style.display = "none";
   document.getElementById("miniDockBtn").style.display = "none";
-  document.getElementById("driveWidgetBtn").style.display = "none";
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
@@ -5283,6 +5281,7 @@ function scoreCandidate(id, d, dist, nearCount, allNearList, now) {
     }
   }
 
+  // ช่วยกันยืนยันกับผลจากชีต LiveStatus แบบไม่ให้ตีกัน
   const sheetCand = evaluateSheetCandidate_(now);
   if (sheetCand) {
     if (sheetCand.id === id) {
@@ -5314,47 +5313,33 @@ function findBestCandidate(now) {
     const d = store[id];
     if (!isTrackcarActive(d, now) || !isLive(d, now)) continue;
     const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
-    if (dist <= SOLO_CLEAR_M) {
-      allNear.push({ id: id, d: d, dist: dist });
+    if (dist <= SOLO_CONFIRM_RADIUS_M) {
+      allNear.push({id: id, d: d, dist: dist});
     }
   }
   allNear.sort((a, b) => a.dist - b.dist);
-
-  for (const item of allNear) {
-    if (!candidateHistory[item.id]) {
-      candidateHistory[item.id] = {
-        phoneLat: myPos.lat,
-        phoneLon: myPos.lon,
-        carLat: item.d.lat,
-        carLon: item.d.lon,
-        updatedAt: now
-      };
-    } else if ((now - candidateHistory[item.id].updatedAt) > 120000) {
-      candidateHistory[item.id] = {
-        phoneLat: myPos.lat,
-        phoneLon: myPos.lon,
-        carLat: item.d.lat,
-        carLon: item.d.lon,
-        updatedAt: now
-      };
-    }
-  }
+  if (!allNear.length) return null;
 
   let best = null;
   for (const item of allNear) {
-    const sc = scoreCandidate(item.id, item.d, item.dist, allNear.length, allNear, now);
-    if (sc >= CANDIDATE_MIN_SCORE && (!best || sc > best.score)) {
-      best = { id: item.id, dist: item.dist, score: sc, nearCount: allNear.length };
+    const score = scoreCandidate(item.id, item.d, item.dist, allNear.length, allNear, now);
+    if (score >= CANDIDATE_MIN_SCORE) {
+      if (!best || score > best.score) {
+        best = {id: item.id, d: item.d, dist: item.dist, score: score, nearCount: allNear.length};
+      }
     }
   }
 
-  if (best && allNear.length > 1) {
-    const second = allNear.find(x => x.id !== best.id);
-    if (second) {
-      const secondScore = scoreCandidate(second.id, second.d, second.dist, allNear.length, allNear, now);
-      if ((best.score - secondScore) < 12) {
-        return null;
-      }
+  for (const item of allNear) {
+    const prev = candidateHistory[item.id];
+    if (!prev || (now - prev.ts) > 120000) {
+      candidateHistory[item.id] = {
+        phoneLat: myPos.lat,
+        phoneLon: myPos.lon,
+        carLat: item.d.lat,
+        carLon: item.d.lon,
+        ts: now
+      };
     }
   }
 
@@ -5362,68 +5347,60 @@ function findBestCandidate(now) {
 }
 
 function tryBindOrRebindMyId(now) {
-  if (!myPos || lastAcc === null || lastAcc > SOLO_CONFIRM_ACC_M) return false;
-  const candidate = findBestCandidate(now);
-  if (!candidate) {
+  const best = findBestCandidate(now);
+  const sheetCand = evaluateSheetCandidate_(now);
+  const resolvedId = best ? best.id : (sheetCand ? sheetCand.id : null);
+
+  if (!resolvedId) {
     resetSoloStreak();
-    return false;
+    return null;
   }
 
-  if (soloStreakId === candidate.id) {
-    soloStreakCount += 1;
-  } else {
-    soloStreakId = candidate.id;
+  // ถ้าทั้งฝั่งเดิมและฝั่งชีตเห็นตัวเดียวกัน ให้นับครบเร็วขึ้น; ถ้าเห็นคนละตัว ให้ช่วยเบรกไม่ให้รีบล็อก
+  if (best && sheetCand && best.id !== sheetCand.id) {
+    resetSoloStreak();
+    return null;
+  }
+
+  if (soloStreakId === resolvedId) soloStreakCount++;
+  else {
+    soloStreakId = resolvedId;
     soloStreakCount = 1;
   }
 
-  if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
-    setMyId(candidate.id);
-    pairHint = null;
-    return true;
+  const requiredStreak = (best && sheetCand && best.id === sheetCand.id) ? 1 : SOLO_CONFIRM_STREAK;
+  if (soloStreakCount >= requiredStreak) {
+    setMyId(resolvedId);
+    resetSoloStreak();
+    return resolvedId;
   }
-  return false;
+  return null;
 }
 
-function autoConfirm(now = Date.now()) {
-  if (!myPos) return;
-  if (myId && !isPastDailyCutoffForMyId(now)) {
-    const d = store[myId];
-    if (d && isTrackcarActive(d, now) && distM(myPos.lat, myPos.lon, d.lat, d.lon) <= SOLO_CLEAR_M) {
-      pairHint = null;
-      return;
-    }
-  }
-
-  if (tryBindOrRebindMyId(now)) {
-    return;
-  }
-
-  const s = checkSolo(now);
-  if (s.state === "solo" && s.dist <= SOLO_CONFIRM_RADIUS_M && lastAcc !== null && lastAcc <= SOLO_CONFIRM_ACC_M) {
-    pairHint = "กำลังตรวจสอบความแม่นยำตำแหน่งก่อนล็อก ID (" + Math.round(s.dist) + " ม.)…";
-  } else if (s.state === "crowd") {
-    pairHint = "มีรถหลายคันใกล้กัน (" + s.n + " คัน) รอพิกัดหรือการเคลื่อนที่ชัดเจนขึ้นเพื่อจับคู่ ID…";
-  } else if (s.state === "none") {
-    pairHint = "ยังไม่พบข้อมูลสดในระบบ กรุณาเปิด Traccar แล้วรอสักครู่…";
-  } else {
-    pairHint = "รอพิกัด GPS ชัดเจนเพื่อผูก ID ของคุณ…";
-  }
+function autoConfirm(now) {
+  if (myId && store[myId] && !isPastDailyCutoffForMyId(now)) return;
+  tryBindOrRebindMyId(now);
 }
 
-function showMap(lat, lon, acc) {
+function enterApp() {
+  if (gateRetryTimer) { clearTimeout(gateRetryTimer); gateRetryTimer = null; }
+  unlocked = true;
+  document.body.classList.add("is-unlocked");
   kickedFromMap = false;
+  staleSince = 0;
+  lastTraccarLiveState = null;
+  lastZoneMarkersSig = "";
+  lastMineRenderHtml = "";
   syncGateClearBtn();
   document.getElementById("gate").style.display = "none";
+  document.getElementById("switchBtn").style.display = "inline-flex";
   document.getElementById("alertFab").style.display = "inline-flex";
   document.getElementById("miniDockBtn").style.display = "flex";
   document.getElementById("driveWidgetBtn").style.display = "flex";
-  document.getElementById("switchBtn").style.display = "inline-flex";
-  unlocked = true;
-  document.body.classList.add("is-unlocked");
-  setMeDot(lat, lon);
-  updateMeBox(lat, lon, acc);
+  if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
   fetchAlertsAndGroups().then(() => {
     if (hasActiveUnackedAlert()) playAlertChime(true);
+    renderAlertBanner();
   });
   fetchSharedAiStats();
   fetchSheetLiveStatusSilently_(Date.now());
@@ -5432,150 +5409,147 @@ function showMap(lat, lon, acc) {
   if (isTraccarLiveForMe_(Date.now())) {
     syncServerAiSpot_("", "");
   } else {
-    currentBalanceNavTarget = null;
     serverAiData = buildTraccarOffAiState_();
-    serverAiFeedback = "";
     renderMiniHudClock(Date.now());
   }
   startWatch();
 }
 
 function tryPair() {
-  if (!myPos) {
-    setGateError("กำลังรอพิกัด GPS ของคุณ…");
-    return false;
-  }
+  if (unlocked) return;
   const now = Date.now();
-  const hasAny = Object.keys(store).length > 0;
-  if (!hasAny) {
-    setGateError("ยังไม่มีข้อมูลคนขับในระบบ กรุณาเปิด Traccar แล้วรอสักครู่…" + REFRESH_HINT);
-    return false;
-  }
-
-  if (myId && !isPastDailyCutoffForMyId(now)) {
-    const d = store[myId];
-    if (d && isTrackcarActive(d, now) && distM(myPos.lat, myPos.lon, d.lat, d.lon) <= SOLO_CLEAR_M) {
-      showMap(myPos.lat, myPos.lon, lastAcc);
-      return true;
-    }
-    clearSavedMyId();
-  }
-
-  tryBindOrRebindMyId(now);
-  if (myId && store[myId]) {
-    showMap(myPos.lat, myPos.lon, lastAcc);
-    return true;
-  }
-
   const s = checkSolo(now);
-  if (s.state === "crowd") {
-    setGateError("มีคนขับหลายคันอยู่ใกล้คุณ (" + s.n + " คัน) กรุณาขยับห่างจากคันอื่นหรือรอให้พิกัดชัดเจนขึ้น แล้วกดใหม่อีกครั้ง");
-  } else if (s.state === "gps") {
-    setGateError("ความแม่นยำ GPS ยังไม่พอ (ต้องไม่เกิน " + SOLO_MAX_ACC_M + " ม.) กรุณาออกที่โล่งแล้วกดใหม่อีกครั้ง");
-  } else if (s.state === "none") {
-    setGateError("ตรวจพบว่า Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-  } else {
-    setGateError("ยังไม่พบตำแหน่งของคุณในระบบ กรุณาเปิดแอปติดตามค้างไว้และแชร์ตำแหน่ง แล้วกดใหม่อีกครั้ง" + REFRESH_HINT);
-  }
-  return false;
-}
+  const best = findBestCandidate(now);
+  const sheetCand = evaluateSheetCandidate_(now);
 
-document.getElementById("switchBtn").onclick = () => {
-  const btn = document.getElementById("switchBtn");
-  try { playButtonSound("refresh"); } catch (e) {}
-  btn.disabled = true;
-  staleSince = 0;
-  recheckTs = Date.now();
-  const st = document.getElementById("status");
-  if (st) st.textContent = "กำลังรีเฟรสข้อมูล…";
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(p => {
-      if (!isSuspiciousGpsJump(p.coords.latitude, p.coords.longitude, p.coords.accuracy, Date.now())) {
-        myPos = { lat: p.coords.latitude, lon: p.coords.longitude };
-        lastAcc = p.coords.accuracy;
-        prevValidPos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
-        prevValidPosTs = Date.now();
-        evaluateSheetCandidate_(Date.now());
-        setMeDot(myPos.lat, myPos.lon);
-        updateMeBox(myPos.lat, myPos.lon, lastAcc);
-      }
-    }, () => {}, { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 });
-  }
-  Promise.all([
-    fetchSnapshot(),
-    fetchAlertsAndGroups(),
-    fetchSharedAiStats(),
-    fetchSheetLiveStatusSilently_(Date.now())
-  ]).then(() => {
-    const nowMs = Date.now();
-    syncAiWithTraccarStatus_(nowMs);
-    if (isTraccarLiveForMe_(nowMs)) {
-      return syncServerAiSpot_("", "");
+  if (myId && store[myId] && !isPastDailyCutoffForMyId(now)) {
+    if (s.state === "solo" || s.state === "none" || best || sheetCand) {
+      pairHint = null;
+      enterApp();
+      return;
     }
-    return false;
-  }).finally(() => {
-    load();
-    renderMine();
-    renderMiniHudClock(Date.now());
-    btn.disabled = false;
-  });
-};
+  }
+
+  const boundId = tryBindOrRebindMyId(now);
+  if (boundId) {
+    pairHint = null;
+    enterApp();
+    return;
+  }
+
+  if (s.state === "solo" && s.dist <= SOLO_CONFIRM_RADIUS_M) {
+    pairHint = "กำลังยืนยันตัวตนเครื่องของคุณ (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
+    enterApp();
+    return;
+  }
+
+  if (s.state === "gps") {
+    pairHint = "กำลังรอ GPS ที่แม่นยำขึ้นเพื่อยืนยัน ID ของคุณ…";
+  } else if (s.state === "crowd" || (best && best.nearCount > 1)) {
+    pairHint = "อยู่ใกล้หลายเครื่อง กำลังตรวจสอบความสอดคล้องของพิกัด/การเคลื่อนที่…";
+  } else if (s.state === "none") {
+    pairHint = "ยังไม่พบพิกัดสดจาก Traccar บนเกาะ กรุณาเปิดแอปติดตามและรอสักครู่…";
+  } else {
+    pairHint = "กำลังตรวจสอบความใกล้ชิดกับจุดพิกัดของเครื่องคุณ…";
+  }
+
+  setGateError(pairHint);
+  if (!gateRetryTimer) {
+    gateRetryTimer = setTimeout(() => {
+      gateRetryTimer = null;
+      if (!unlocked) tryPair();
+    }, 1500);
+  }
+}
 
 document.getElementById("gobtn").onclick = () => {
   const btn = document.getElementById("gobtn");
-  const err = document.getElementById("gerr");
-  if (gateRetryTimer) { clearTimeout(gateRetryTimer); gateRetryTimer = null; }
+  const gerr = document.getElementById("gerr");
+  try { playButtonSound("alert"); } catch (e) {}
   if (!navigator.geolocation) {
-    err.textContent = "เบราว์เซอร์นี้ไม่รองรับ GPS";
+    gerr.textContent = "เครื่องไม่รองรับ GPS";
     return;
   }
   btn.disabled = true;
-  err.textContent = "กำลังตรวจสอบตำแหน่ง…";
-  connect(true);
+  gerr.textContent = "กำลังตรวจสอบตำแหน่งและสถานะ Traccar…";
+  connect();
   fetchSheetLiveStatusSilently_(Date.now());
-
-  const finishAttempt = () => {
-    btn.disabled = false;
-    if (!tryPair()) syncGateClearBtn();
-  };
-
-  navigator.geolocation.getCurrentPosition(p => {
-    if (isSuspiciousGpsJump(p.coords.latitude, p.coords.longitude, p.coords.accuracy, Date.now())) {
+  fetchSnapshot().then(() => {
+    navigator.geolocation.getCurrentPosition(p => {
       btn.disabled = false;
-      err.textContent = "พิกัด GPS กระโดดผิดปกติ กรุณารอสักครู่แล้วกดใหม่อีกครั้ง";
-      return;
-    }
-    myPos = {lat: p.coords.latitude, lon: p.coords.longitude};
-    lastAcc = p.coords.accuracy;
-    prevValidPos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy};
-    prevValidPosTs = Date.now();
-    evaluateSheetCandidate_(Date.now());
-    if (gotData) {
-      finishAttempt();
-    } else {
-      err.textContent = "กำลังดึงข้อมูลจากระบบ…";
-      fetchSnapshot().finally(() => {
-        if (!gotData) {
-          gateRetryTimer = setTimeout(finishAttempt, 1200);
-        } else {
-          finishAttempt();
-        }
-      });
-    }
-  }, e => {
-    btn.disabled = false;
-    err.textContent = "ต้องอนุญาตตำแหน่งก่อน (" + e.message + ")";
-    syncGateClearBtn();
-  }, {enableHighAccuracy: true, timeout: 10000, maximumAge: 0});
+      onPosition(p);
+      tryPair();
+      if (!unlocked) {
+        gerr.textContent = sanitizeDisplayText_(pairHint, "ไม่พบพิกัดสดของเครื่องคุณ กรุณาเปิดแอปติดตามค้างไว้");
+      }
+    }, err => {
+      btn.disabled = false;
+      gerr.textContent = "ต้องอนุญาตตำแหน่งก่อน (" + err.message + ")";
+    }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 10000});
+  });
+};
+
+document.getElementById("switchBtn").onclick = () => {
+  playButtonSound("refresh");
+  if (!unlocked) return;
+  const st = document.getElementById("status");
+  st.textContent = "กำลังรีเฟรสข้อมูล…";
+  connect(true);
+  fetchAlertsAndGroups().then(() => {
+    if (hasActiveUnackedAlert()) playAlertChime(true);
+    renderAlertBanner();
+  });
+  fetchSharedAiStats();
+  fetchSheetLiveStatusSilently_(Date.now());
+  if (isTraccarLiveForMe_(Date.now())) {
+    syncServerAiSpot_("", "");
+  } else {
+    currentBalanceNavTarget = null;
+    serverAiData = buildTraccarOffAiState_();
+    serverAiFeedback = "";
+  }
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(q => {
+      if (q.coords.accuracy <= 500) onPosition(q);
+      load();
+    }, () => load(), {enableHighAccuracy: true, timeout: 8000, maximumAge: 15000});
+  } else {
+    load();
+  }
+};
+
+const tg = document.getElementById("tg");
+tg.onclick = () => {
+  if (!myId || !store[myId]) return;
+  const next = store[myId].status === "busy" ? "free" : "busy";
+  tg.disabled = true;
+  fetch(DB_URL + "/drivers/" + encodeURIComponent(myId) + ".json" + (SECRET ? "?auth=" + SECRET : ""), {
+    method: "PATCH",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({status: next, ts: Date.now()})
+  }).then(() => {
+    store[myId].status = next;
+    store[myId].ts = Date.now();
+    load();
+  }).finally(() => { tg.disabled = false; });
 };
 
 connect();
-fetchSnapshot();
 fetchAlertsAndGroups();
 fetchSharedAiStats();
 fetchSheetLiveStatusSilently_(Date.now());
+fetchSnapshot().then(() => {
+  if (myId && !unlocked && !isPastDailyCutoffForMyId(Date.now()) && navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(p => {
+      onPosition(p);
+      tryPair();
+    }, () => {}, {enableHighAccuracy: true, timeout: 8000, maximumAge: 30000});
+  }
+});
 startWatch();
+syncDockIcon();
 syncGateClearBtn();
 </script>
 </body>
 </html>
+
