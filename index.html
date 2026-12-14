@@ -1243,8 +1243,7 @@ const TRAFFIC_LIGHTS = [
   { name: "ปั๊ม_3", kind: "ปั๊มน้ำมัน", lat: 9.703273, lon: 100.013863, radiusM: 25, maxFreezeMs: 600000 },
   { name: "ปั๊ม_4", kind: "ปั๊มน้ำมัน", lat: 9.70004, lon: 100.028751, radiusM: 25, maxFreezeMs: 600000 },
   { name: "ปั๊ม_5", kind: "ปั๊มน้ำมัน", lat: 9.772116, lon: 100.006946, radiusM: 25, maxFreezeMs: 600000 },
-  { name: "ปั๊ม_Shell_222_2_ม1", kind: "ปั๊มน้ำมัน", lat: 9.7089738, lon: 100.0023994, radiusM: 25, maxFreezeMs: 600000 },
-  { name: "ปั๊ม_บางจาก_สาขา2_33", kind: "ปั๊มน้ำมัน", lat: 9.74398, lon: 99.98859, radiusM: 25, maxFreezeMs: 600000 }
+  { name: "ปั๊ม_Shell_222_2_ม1", kind: "ปั๊มน้ำมัน", lat: 9.7089738, lon: 100.0023994, radiusM: 25, maxFreezeMs: 600000 }
 ];
 
 function escapeHtml(val) {
@@ -1988,7 +1987,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     renderMiniHudClock(Date.now());
   }).catch(() => {
     serverAiBusy = false;
-    serverAiFeedback = "ส่งคำตอบไม่สำเร็จ ลองใหม่อีกครั้ง";
+    serverAiFeedback = "ส่งคำตอบไม่สำเร็จ ลองกดใหม่อีกครั้ง";
     renderMiniHudClock(Date.now());
   });
 };
@@ -2800,9 +2799,10 @@ const alertMarkerLayer = L.layerGroup().addTo(map);
 const layer = L.layerGroup().addTo(map);
 
 const ZONE_REFERENCE_POINTS = [
-  { name: "จุดเพิ่ม_มะเดื่อหวาน_1", zoneKey: "z2", lat: 9.7419, lon: 99.9886, radiusM: 120 },
+  { name: "จุดเพิ่ม_มะเดื่อหวาน_1", zoneKey: "z10", lat: 9.7419, lon: 99.9886, radiusM: 120 },
   { name: "จุดเพิ่ม_มะเดื่อหวาน_2", zoneKey: "z2", lat: 9.7432, lon: 99.9942, radiusM: 120 },
-  { name: "จุดเพิ่ม_มะเดื่อหวาน_3", zoneKey: "z2", lat: 9.7438, lon: 99.9875, radiusM: 120 },
+  { name: "จุดเพิ่ม_มะเดื่อหวาน_3", zoneKey: "z10", lat: 9.7438, lon: 99.9875, radiusM: 120 },
+  { name: "จุดเพิ่ม_สมัยคงคา_1", zoneKey: "z10", lat: 9.7404, lon: 99.9896, radiusM: 120 },
   { name: "จุดเพิ่ม_โฉลกหลำ_หาดขอม_1", zoneKey: "z4", lat: 9.7561, lon: 100.007, radiusM: 120 },
   { name: "จุดเพิ่ม_มะเดื่อหวาน_4", zoneKey: "z2", lat: 9.7511, lon: 100.0055, radiusM: 120 },
   { name: "จุดเพิ่ม_ท้องศาลา_1", zoneKey: "z0", lat: 9.719, lon: 99.996, radiusM: 120 },
@@ -2811,7 +2811,8 @@ const ZONE_REFERENCE_POINTS = [
   { name: "จุดเพิ่ม_โฉลกหลำ_หาดขอม_2", zoneKey: "z4", lat: 9.7946, lon: 99.9827, radiusM: 120 },
   { name: "จุดเพิ่ม_โฉลกหลำ_หาดขอม_3", zoneKey: "z4", lat: 9.7964, lon: 99.9843, radiusM: 120 },
   { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_1", zoneKey: "z3", lat: 9.7861, lon: 99.9831, radiusM: 120 },
-  { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_2", zoneKey: "z3", lat: 9.7492, lon: 99.9785, radiusM: 120 }
+  { name: "จุดเพิ่ม_ศรีธนู_หาดยาว_2", zoneKey: "z1", lat: 9.7492, lon: 99.9785, radiusM: 120 },
+  { name: "จุดเพิ่ม_หินกอง_1", zoneKey: "z1", lat: 9.7509, lon: 99.9781, radiusM: 120 }
 ];
 
 const RAW_ZONES = [
@@ -2860,7 +2861,9 @@ const RAW_ZONES = [
     points: [
       [9.7235, 99.9916],
       [9.7465, 99.9916],
-      [9.7495, 100.0325],
+      [9.7495, 100.0040],
+      [9.7520, 100.0040],
+      [9.7520, 100.0325],
       [9.7235, 100.0325],
       [9.7235, 100.0018],
       [9.7235, 99.9916]
@@ -2898,8 +2901,8 @@ const RAW_ZONES = [
     labelPoint: [9.7445, 99.9725],
     points: [
       [9.7382, 99.9610],
-      [9.7505, 99.9610],
-      [9.7505, 99.9810],
+      [9.7515, 99.9610],
+      [9.7515, 99.9810],
       [9.7382, 99.9810],
       [9.7382, 99.9610]
     ]
@@ -3093,6 +3096,9 @@ function nearestZoneByRefPoint(lat, lon) {
 }
 
 function nearestZone(lat, lon) {
+  const refMatch = nearestZoneByRefPoint(lat, lon);
+  if (refMatch) return refMatch;
+
   const edgeTolKm = POLYGON_EDGE_TOLERANCE_M / 1000;
   let best = null, bestEdgeKm = Infinity;
 
@@ -3111,9 +3117,7 @@ function nearestZone(lat, lon) {
       }
     }
   }
-  if (best) return best;
-
-  return nearestZoneByRefPoint(lat, lon);
+  return best;
 }
 
 const onIsland = (la, lo) => la > 9.64 && la < 9.83 && lo > 99.93 && lo < 100.12;
@@ -5313,182 +5317,178 @@ document.getElementById("switchBtn").onclick = () => {
 
         const timer = setTimeout(() => {
           finishGps(myPos, lastAcc);
-        }, 5000);
+        }, 2500);
 
         navigator.geolocation.getCurrentPosition(
-          p => {
+          q => {
             clearTimeout(timer);
-            onPosition(p);
+            const nowMs = Date.now();
+            if (!isSuspiciousGpsJump(q.coords.latitude, q.coords.longitude, q.coords.accuracy, nowMs)) {
+              myPos = { lat: q.coords.latitude, lon: q.coords.longitude };
+              lastAcc = q.coords.accuracy;
+              prevValidPos = { lat: q.coords.latitude, lon: q.coords.longitude, acc: q.coords.accuracy };
+              prevValidPosTs = nowMs;
+              setMeDot(myPos.lat, myPos.lon);
+              updateMeBox(myPos.lat, myPos.lon, lastAcc);
+            }
             finishGps(myPos, lastAcc);
           },
           () => {
             clearTimeout(timer);
             finishGps(myPos, lastAcc);
           },
-          { enableHighAccuracy: true, timeout: 5000, maximumAge: 3000 }
+          { enableHighAccuracy: true, maximumAge: 10000, timeout: 2400 }
         );
       })
     : Promise.resolve({ pos: myPos, acc: lastAcc });
 
-  const snapPromise = Promise.all([fetchSnapshot(), fetchAlertsAndGroups(), fetchSharedAiStats()]);
+  const snapPromise = fetchSnapshot();
+  const alertsPromise = fetchAlertsAndGroups();
+  const aiStatsPromise = fetchSharedAiStats();
 
-  Promise.all([gpsPromise, snapPromise])
-    .then(([gpsRes]) => {
-      const now = Date.now();
-      const pos = gpsRes && gpsRes.pos ? gpsRes.pos : myPos;
-      const acc = (gpsRes && typeof gpsRes.acc === "number") ? gpsRes.acc : lastAcc;
+  Promise.all([gpsPromise, snapPromise, alertsPromise, aiStatsPromise]).then(() => {
+    const now = Date.now();
+    if (myPos) {
+      updateMeBox(myPos.lat, myPos.lon, lastAcc || 0);
+      tryBindOrRebindMyId(now, true);
+    }
 
-      if (isPastDailyCutoffForMyId(now)) {
-        clearSavedMyId();
-      }
+    staleSince = 0;
+    lastTraccarLiveState = isTraccarLiveForMe_(now);
+    lastAutoAiSyncTs = now;
+    computeStats(now);
+    syncAiWithTraccarStatus_(now);
+    renderMine();
+    renderMiniHudClock(now);
+    renderAlertBanner();
+    load();
+    syncServerAiSpot_("", "");
+    st.textContent = "รีเฟรสแล้ว " + new Date().toLocaleTimeString("th-TH");
+    done();
+  }).catch(() => {
+    load();
+    st.textContent = "รีเฟรสแล้ว " + new Date().toLocaleTimeString("th-TH");
+    done();
+  });
 
-      if (pos && typeof pos.lat === "number" && typeof pos.lon === "number") {
-        const gpsReliable = (typeof acc === "number" && acc <= SOLO_CONFIRM_ACC_M);
-        if (gpsReliable || myId) {
-          tryBindOrRebindMyId(now, true);
-        } else if (!myId) {
-          pairHint = "สัญญาณ GPS ยังไม่แม่น รอสักครู่แล้วกด «รีเฟรสข้อมูล»";
-        }
-      } else if (!myId) {
-        pairHint = "รอพิกัด GPS ชัดเจนเพื่อจับคู่ ID ของคุณ…";
-      }
-
-      if (myId && store[myId] && !isLive(store[myId], now)) {
-        lockToGate("ตรวจพบว่า Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-        st.textContent = "Traccar ปิดอยู่";
-        done();
-        return;
-      }
-
-      if (!myId && !liveOk(now)) {
-        lockToGate("ตรวจพบว่า Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-        st.textContent = "Traccar ปิดอยู่";
-        done();
-        return;
-      }
-
-      staleSince = 0;
-      if (pos && typeof pos.lat === "number" && typeof pos.lon === "number") {
-        setMeDot(pos.lat, pos.lon);
-        updateMeBox(pos.lat, pos.lon, acc || 0);
-      }
-      computeStats(now);
-      syncAiWithTraccarStatus_(now);
-      renderMine();
-      renderMiniHudClock(now);
-      renderAlertBanner();
-      load();
-      if (isTraccarLiveForMe_(now)) {
-        syncServerAiSpot_("", "อัปเดตจุดรองานจาก AI ล่าสุดแล้ว");
-      }
-      st.textContent = "รีเฟรสข้อมูลแล้ว " + new Date().toLocaleTimeString("th-TH");
-      done();
-    })
-    .catch(() => {
-      st.textContent = "รีเฟรสไม่สำเร็จ ลองใหม่อีกครั้ง";
-      done();
-    });
+  setTimeout(done, 4500);
 };
 
 document.getElementById("gobtn").onclick = () => {
   playButtonSound("refresh");
-  const btn = document.getElementById("gobtn");
-  const err = document.getElementById("gerr");
-  const st = document.getElementById("status");
   if (!navigator.geolocation) {
-    err.textContent = "เบราว์เซอร์นี้ไม่รองรับ GPS";
+    setGateError("อุปกรณ์ไม่รองรับ GPS");
     return;
   }
-  if (isPastDailyCutoffForMyId(Date.now())) {
-    clearSavedMyId();
-  }
+  const btn = document.getElementById("gobtn");
   btn.disabled = true;
-  btn.textContent = "กำลังตรวจพิกัด…";
-  err.textContent = "";
-  st.textContent = "กำลังดึงข้อมูลคนขับ…";
-  connect();
-  fetchSnapshot();
-  fetchAlertsAndGroups();
-  fetchSharedAiStats();
-  startWatch();
+  btn.textContent = "กำลังตรวจสอบ…";
+  setGateError("");
+  syncGateClearBtn();
 
   let done = false;
-  const finish = (pos, accVal) => {
+  const finish = err => {
     if (done) return;
     done = true;
     btn.disabled = false;
     btn.textContent = "แชร์ตำแหน่งแล้วเข้าดู";
-    if (!pos) {
-      err.textContent = "เปิด GPS แล้วกดปุ่มใหม่อีกครั้ง";
-      st.textContent = "ไม่ได้รับพิกัด";
+    if (err) setGateError(err);
+    syncGateClearBtn();
+  };
+
+  if (gateRetryTimer) {
+    clearInterval(gateRetryTimer);
+    gateRetryTimer = null;
+  }
+
+  let gpsOk = false;
+  const evaluate = () => {
+    if (unlocked) {
+      finish("");
+      return;
+    }
+    if (!gpsOk) {
+      setGateError("กำลังรอสัญญาณ GPS จากเครื่องของคุณ…");
+      return;
+    }
+    if (!gotData) {
+      setGateError("กำลังดึงข้อมูลจากระบบ…");
       return;
     }
     const now = Date.now();
+    if (isPastDailyCutoffForMyId(now)) {
+      clearSavedMyId();
+    }
     if (myId && store[myId]) {
       if (isLive(store[myId], now)) {
         unlockView();
+        finish("");
       } else {
-        err.textContent = "Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
-        st.textContent = "Traccar ปิดอยู่";
+        finish("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
       }
       return;
     }
     const r = checkSolo(now);
     if (r.state === "none") {
-      err.textContent = "Traccar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
-      st.textContent = "Traccar ปิดอยู่";
+      finish("Traccar ปิดอยู่หรือไม่พบเครื่องของคุณในระบบ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
       return;
     }
     if (!hasLiveNear(now)) {
-      err.textContent = "Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT;
-      st.textContent = "Traccar ปิดอยู่";
+      finish("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
       return;
     }
     tryBindOrRebindMyId(now, false);
     unlockView();
+    finish("");
   };
 
-  navigator.geolocation.getCurrentPosition(p => {
-    onPosition(p);
-    finish(myPos, lastAcc);
-  }, e => {
-    const em = e.code === 1 ? "กรุณาอนุญาตการเข้าถึงตำแหน่ง (Location)" : "เปิด GPS แล้วกดปุ่มใหม่อีกครั้ง";
-    err.textContent = em;
-    st.textContent = em;
-    btn.disabled = false;
-    btn.textContent = "แชร์ตำแหน่งแล้วเข้าดู";
-  }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 10000});
+  connect(false);
+  fetchSnapshot().then(d => {
+    if (d && typeof d === "object" && !Array.isArray(d)) {
+      store = d;
+      gotData = true;
+    }
+    evaluate();
+  });
 
-  if (gateRetryTimer) clearInterval(gateRetryTimer);
-  gateRetryTimer = setInterval(() => {
-    if (unlocked) {
-      clearInterval(gateRetryTimer);
-      gateRetryTimer = null;
+  navigator.geolocation.getCurrentPosition(p => {
+    const nowMs = Date.now();
+    if (isSuspiciousGpsJump(p.coords.latitude, p.coords.longitude, p.coords.accuracy, nowMs)) {
+      finish("พิกัด GPS ผิดปกติ กรุณารอสักครู่แล้วลองใหม่อีกครั้ง");
       return;
     }
-    if (!myPos || !gotData) return;
-    if (myId && store[myId] && isLive(store[myId], Date.now())) {
-      unlockView();
-    } else if (!myId && hasLiveNear(Date.now())) {
-      tryBindOrRebindMyId(Date.now(), false);
-      unlockView();
+    gpsOk = true;
+    myPos = {lat: p.coords.latitude, lon: p.coords.longitude};
+    lastAcc = p.coords.accuracy;
+    prevValidPos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy};
+    prevValidPosTs = nowMs;
+    setMeDot(myPos.lat, myPos.lon);
+    startWatch();
+    evaluate();
+  }, err => {
+    const msg = err.code === 1
+      ? "ถูกบล็อกสิทธิ์ตำแหน่ง กดไอคอนกุญแจ/จุด 3 จุดบนเบราว์เซอร์ → สิทธิ์ → ตำแหน่ง → อนุญาต"
+      : "จับตำแหน่งไม่ได้ เปิด GPS และลองใหม่";
+    finish(msg);
+  }, {enableHighAccuracy: true, maximumAge: 15000, timeout: 12000});
+
+  let polls = 0;
+  gateRetryTimer = setInterval(() => {
+    polls++;
+    if (unlocked || polls >= 8) {
+      clearInterval(gateRetryTimer);
+      gateRetryTimer = null;
+      if (!unlocked) {
+        finish("Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
+      }
+      return;
     }
+    if (!gotData) fetchSnapshot();
+    evaluate();
   }, 1500);
 };
 
-syncDockIcon();
 syncGateClearBtn();
-fetchSnapshot();
-fetchAlertsAndGroups();
-fetchSharedAiStats();
-if (navigator.geolocation && navigator.permissions?.query) {
-  navigator.permissions.query({name: "geolocation"}).then(s => {
-    if (s.state === "granted") {
-      startWatch();
-      navigator.geolocation.getCurrentPosition(onPosition, () => {}, {enableHighAccuracy: true, maximumAge: 30000});
-    }
-  }).catch(() => {});
-}
 </script>
 </body>
 </html>
