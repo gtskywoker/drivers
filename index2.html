@@ -344,26 +344,42 @@
     background:linear-gradient(135deg, rgba(15,118,110,.14), rgba(37,99,235,.10));
     border:1px solid rgba(15,118,110,.28);
   }
-  .ai-filter-row{
+  .ai-filter-bar{
     display:flex;
     flex-wrap:wrap;
-    gap:4px;
+    gap:5px;
+    align-items:center;
   }
   .ai-filter-btn{
     border:1px solid rgba(15,23,42,.18);
-    border-radius:999px;
-    padding:3px 8px;
-    font:700 10.5px system-ui,"Noto Sans Thai",sans-serif;
-    background:rgba(255,255,255,.88);
+    background:rgba(255,255,255,.92);
     color:#1e293b;
+    border-radius:999px;
+    padding:3px 9px;
+    font:700 10.5px system-ui,"Noto Sans Thai",sans-serif;
     cursor:pointer;
+    line-height:1.35;
+    transition:background-color .15s ease, color .15s ease, border-color .15s ease, transform .12s ease;
   }
-  .ai-filter-btn.is-on{
+  .ai-filter-btn:active{
+    transform:scale(.96);
+  }
+  .ai-filter-btn.is-active{
     background:#0f766e;
     border-color:#0f766e;
     color:#ffffff;
+    box-shadow:0 1px 4px rgba(15,118,110,.28);
   }
-  .ai-filter-btn:active{transform:scale(.96)}
+  .ai-filter-clear{
+    border:1px dashed rgba(15,23,42,.26);
+    background:rgba(255,255,255,.72);
+    color:#475569;
+    border-radius:999px;
+    padding:3px 8px;
+    font:700 10px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    line-height:1.35;
+  }
   .ai-gps-alert{
     display:flex;
     flex-direction:column;
@@ -1222,8 +1238,7 @@ const DRV_DAY_STORAGE_KEY = "drvIdDay_v7";
 const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
 const MINIMIZED_KEY = "uiMinimized_v1";
 const AI_BRAIN_KEY = "koh_ai_brain_v3";
-const AI_FILTERS_KEY = "koh_ai_filters_v4";
-const AI_DAY_START_KEY = "koh_ai_day_start_v4";
+const AI_FILTERS_KEY = "koh_ai_filters_v1";
 const PREV_JOB_TIME_KEY = "prevJobTimeByDriver_v1";
 const MAX_GROUPS_PER_OWNER = 15;
 const MAX_ALERT_TEXT_LEN = 140;
@@ -1252,6 +1267,43 @@ const LOCK_GRACE_MS = 120 * 1000;
 const DWELL_RADIUS_M = 28;
 const DWELL_MIN_MS = 90 * 1000;
 const PASS_THROUGH_SPEED_MPS = 5.5;
+
+const AI_FILTER_OPTIONS = [
+  { id: "control_zone", label: "คุมโซน" },
+  { id: "near_work", label: "งานใกล้" },
+  { id: "avoid_crowded", label: "เลี่ยงคนแน่น" },
+  { id: "waiting_spot", label: "จุดรองาน" },
+  { id: "go_home", label: "เน้นกลับบ้าน" }
+];
+
+const HOME_ANCHOR_COORDS = { lat: 9.7118, lon: 99.9922 }; // ท้องศาลา (ค่าอ้างอิงเน้นกลับบ้าน)
+
+let selectedAiFilters = new Set();
+try {
+  const savedFilters = JSON.parse(localStorage.getItem(AI_FILTERS_KEY) || "[]");
+  if (Array.isArray(savedFilters)) {
+    const validIds = new Set(AI_FILTER_OPTIONS.map(o => o.id));
+    savedFilters.forEach(fid => {
+      if (validIds.has(fid)) selectedAiFilters.add(fid);
+    });
+  }
+} catch (e) {}
+
+function persistAiFilters_() {
+  try {
+    if (!selectedAiFilters.size) {
+      localStorage.removeItem(AI_FILTERS_KEY);
+    } else {
+      localStorage.setItem(AI_FILTERS_KEY, JSON.stringify(Array.from(selectedAiFilters)));
+    }
+  } catch (e) {}
+}
+
+function getActiveFilterLabels_() {
+  return AI_FILTER_OPTIONS
+    .filter(opt => selectedAiFilters.has(opt.id))
+    .map(opt => opt.label);
+}
 
 const SAFE_PARKING_SPOTS = [
   { id: "sp_thongsala_1", name: "จุดรองานหน้า 7-Eleven ท้องศาลา", zoneKey: "z0", kind: "ร้านสะดวกซื้อ/จุดจอดรอ", lat: 9.7118, lon: 99.9922, safeScore: 92 },
@@ -1283,45 +1335,6 @@ const TRAFFIC_LIGHTS = [
   { name: "ปั๊ม_5", kind: "ปั๊มน้ำมัน", lat: 9.772116, lon: 100.006946, radiusM: 25, maxFreezeMs: 600000 },
   { name: "ปั๊ม_Shell_222_2_ม1", kind: "ปั๊มน้ำมัน", lat: 9.7089738, lon: 100.0023994, radiusM: 25, maxFreezeMs: 600000 }
 ];
-
-const AI_FILTER_DEFS = [
-  { key: "controlZone", label: "คุมโซน" },
-  { key: "nearWork", label: "งานใกล้" },
-  { key: "avoidCrowded", label: "เลี่ยงจุดคนแน่น" },
-  { key: "waitingSpot", label: "จุดรองาน" },
-  { key: "goHome", label: "เน้นกลับบ้าน" }
-];
-
-let aiFilters = {
-  controlZone: false,
-  nearWork: false,
-  avoidCrowded: false,
-  waitingSpot: false,
-  goHome: false
-};
-
-try {
-  const savedF = JSON.parse(localStorage.getItem(AI_FILTERS_KEY) || "null");
-  if (savedF && typeof savedF === "object") {
-    aiFilters = Object.assign(aiFilters, savedF);
-  }
-} catch (e) {}
-
-function getOrSaveDayStartCoord_(lat, lon, nowMs = Date.now()) {
-  const day = bkkParts(nowMs).day;
-  try {
-    const raw = JSON.parse(localStorage.getItem(AI_DAY_START_KEY) || "null");
-    if (raw && raw.day === day && typeof raw.lat === "number" && typeof raw.lon === "number") {
-      return { lat: raw.lat, lon: raw.lon };
-    }
-  } catch (e) {}
-  if (typeof lat === "number" && typeof lon === "number" && Number.isFinite(lat) && Number.isFinite(lon)) {
-    const rec = { day: day, lat: lat, lon: lon };
-    try { localStorage.setItem(AI_DAY_START_KEY, JSON.stringify(rec)); } catch (e) {}
-    return { lat: lat, lon: lon };
-  }
-  return null;
-}
 
 function escapeHtml(val) {
   return String(val === null || val === undefined ? "" : val)
@@ -2062,6 +2075,16 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
         ? !!convo.showButtons
         : (res.showButtons !== undefined ? !!res.showButtons : true));
 
+  const activeFilterLabels = getActiveFilterLabels_();
+  const modeDisplay = (!aiEnabled || needLocation)
+    ? "ปิด AI ชั่วคราว"
+    : sanitizeDisplayText_(
+        activeFilterLabels.length
+          ? (fallbackLabel + " · " + activeFilterLabels.join(" + "))
+          : fallbackLabel,
+        "AI คู่หู"
+      );
+
   serverAiData = {
     ok: true,
     aiEnabled: aiEnabled,
@@ -2074,7 +2097,7 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
         "ยังไม่ได้รับพิกัดจาก Traccar Client หรือเครื่องของคุณ จึงปิด AI แนะนำจุดชั่วคราว"
       )
     },
-    modeLabel: (!aiEnabled || needLocation) ? "ปิด AI ชั่วคราว" : sanitizeDisplayText_(fallbackLabel, "AI คู่หู"),
+    modeLabel: modeDisplay,
     greeting: (!aiEnabled || needLocation) ? "" : greetingText,
     title: titleText,
     reason: cleanMsg,
@@ -2101,7 +2124,7 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
 
   const driverId = myId || "guest_gps";
   const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
-  const dayStart = getOrSaveDayStartCoord_(curLat, curLon, nowMs);
+  const filtersArr = Array.from(selectedAiFilters);
 
   if (!String(GAS_EXEC_URL || "").trim()) {
     const localRec = computeDriverAiRecommendation(nowMs, modeOverride === "switch");
@@ -2158,9 +2181,7 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
     lat: curLat !== null ? curLat.toFixed(6) : "",
     lon: curLon !== null ? curLon.toFixed(6) : "",
     mode: modeOverride || "",
-    filters: JSON.stringify(aiFilters),
-    startLat: dayStart ? dayStart.lat.toFixed(6) : "",
-    startLon: dayStart ? dayStart.lon.toFixed(6) : ""
+    filters: filtersArr.join(",")
   }).then(async res => {
     serverAiBusy = false;
     if (!isTraccarLiveForMe_(Date.now())) {
@@ -2185,6 +2206,40 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
     return false;
   });
 }
+
+window.toggleAiFilter = function(ev, filterId) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (!filterId) return;
+  playButtonSound("alert");
+  if (selectedAiFilters.has(filterId)) {
+    selectedAiFilters.delete(filterId);
+  } else {
+    selectedAiFilters.add(filterId);
+  }
+  persistAiFilters_();
+  lockedAiRec = null;
+  lockedAiRecTs = 0;
+  currentBalanceNavTarget = null;
+  renderMiniHudClock(Date.now());
+  if (isTraccarLiveForMe_(Date.now())) {
+    syncServerAiSpot_("", "");
+  }
+};
+
+window.clearAiFilters = function(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (!selectedAiFilters.size) return;
+  playButtonSound("refresh");
+  selectedAiFilters.clear();
+  persistAiFilters_();
+  lockedAiRec = null;
+  lockedAiRecTs = 0;
+  currentBalanceNavTarget = null;
+  renderMiniHudClock(Date.now());
+  if (isTraccarLiveForMe_(Date.now())) {
+    syncServerAiSpot_("", "");
+  }
+};
 
 window.triggerServerAiAsk = function(ev, modeOverride = "") {
   if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -2241,7 +2296,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
 
   const driverId = myId || "guest_gps";
   const { lat: curLat, lon: curLon } = getCurrentDriverCoords_();
-  const dayStart = getOrSaveDayStartCoord_(curLat, curLon, nowMs);
+  const filtersArr = Array.from(selectedAiFilters);
 
   if (!String(GAS_EXEC_URL || "").trim()) {
     serverAiFeedback = isWin
@@ -2269,9 +2324,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     lat: curLat !== null ? curLat.toFixed(6) : "",
     lon: curLon !== null ? curLon.toFixed(6) : "",
     reply: cleanId || cleanLabel,
-    filters: JSON.stringify(aiFilters),
-    startLat: dayStart ? dayStart.lat.toFixed(6) : "",
-    startLon: dayStart ? dayStart.lon.toFixed(6) : ""
+    filters: filtersArr.join(",")
   }).then(async res => {
     serverAiBusy = false;
     if (!isTraccarLiveForMe_(Date.now())) {
@@ -2637,9 +2690,6 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
   const currentHh = parts.hh;
   const { prev: prevHh, next: nextHh } = getNeighborHours_(currentHh);
   const brainKey = myId || "guest_gps";
-  const curZone = nearestZone(baseLat, baseLon);
-  const curZoneKey = curZone ? curZone.k : null;
-  const dayStart = getOrSaveDayStartCoord_(baseLat, baseLon, nowMs);
 
   if (myId && meObj) {
     trainAiFromOutcome_(myId, meObj, activeDay, nowMs);
@@ -2675,8 +2725,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
       lat: sp.lat,
       lon: sp.lon,
       safeScore: sp.safeScore || 85,
-      isPersonalFavorite: false,
-      isSafeParking: true
+      isPersonalFavorite: false
     });
   }
 
@@ -2695,8 +2744,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
       lat: gs.lat,
       lon: gs.lon,
       safeScore: 82,
-      isPersonalFavorite: !!(myDriverSpots[sid]),
-      isSafeParking: false
+      isPersonalFavorite: !!(myDriverSpots[sid])
     });
   }
 
@@ -2725,6 +2773,14 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
 
   const prevSpotId = (currentBalanceNavTarget && currentBalanceNavTarget.spotId) ||
     (lockedAiRec && lockedAiRec.spotId) || null;
+
+  const hasFilters = selectedAiFilters.size > 0;
+  const fControlZone = selectedAiFilters.has("control_zone");
+  const fNearWork = selectedAiFilters.has("near_work");
+  const fAvoidCrowded = selectedAiFilters.has("avoid_crowded");
+  const fWaitingSpot = selectedAiFilters.has("waiting_spot");
+  const fGoHome = selectedAiFilters.has("go_home");
+  const myCurZone = nearestZone(baseLat, baseLon);
 
   let best = null;
   for (const c of candidates) {
@@ -2764,24 +2820,24 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     score -= fCount * 6.5;
     score -= distKm * 7.2;
 
-    if (aiFilters.controlZone) {
-      if (curZoneKey && zk === curZoneKey) score += 26;
-      else if (curZoneKey) score -= 18;
+    if (fControlZone && myCurZone) {
+      score += (zk === myCurZone.k) ? 24 : -14;
     }
-    if (aiFilters.nearWork) {
-      score += Math.max(0, 22 - distKm * 8);
-      score -= distKm * 4.5;
+    if (fNearWork) {
+      score -= distKm * 12;
+      if (distKm <= 1.5) score += 14;
     }
-    if (aiFilters.avoidCrowded) {
-      score -= fCount * 11;
+    if (fAvoidCrowded) {
+      score -= fCount * 12;
+      if (fCount === 0) score += 14;
     }
-    if (aiFilters.waitingSpot) {
-      if (c.isSafeParking) score += 20;
-      score += dwellWins * 6;
+    if (fWaitingSpot) {
+      score += (c.safeScore * 0.25) + (dwellWins * 5);
     }
-    if (aiFilters.goHome && dayStart) {
-      const homeDistKm = distM(c.lat, c.lon, dayStart.lat, dayStart.lon) / 1000;
-      score += Math.max(0, 24 - homeDistKm * 9);
+    if (fGoHome) {
+      const homeDistKm = distM(c.lat, c.lon, HOME_ANCHOR_COORDS.lat, HOME_ANCHOR_COORDS.lon) / 1000;
+      score -= homeDistKm * 11;
+      if (zk === "z0") score += 16;
     }
 
     if (forceSwitch && prevSpotId && c.id === prevSpotId) {
@@ -2797,13 +2853,23 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
       reason = `${c.kind} · โซน${zoneNameByKey(zk)} ช่วง ${currentHh}.00 (${hZone} งาน · ว่าง ${fCount}) · ~${distKm.toFixed(1)} กม.`;
     }
 
+    const activeFilterNames = getActiveFilterLabels_();
+    if (activeFilterNames.length) {
+      reason += " · [" + activeFilterNames.join(" + ") + "]";
+    }
+
     if (!best || score > best.score) {
       const dirUrl = safeMapsDirUrl(c.lat, c.lon);
+      const baseModeLabel = mySpotCount > 0
+        ? "จุดประจำได้งานจริง"
+        : (dwellWins > 0 ? "จุดจอดรอได้งานจริง" : "จุดจอดรอแนะนำ");
       best = {
         ready: !!dirUrl,
         spotId: c.id,
         spotName: c.name,
-        modeLabel: mySpotCount > 0 ? "จุดประจำได้งานจริง" : (dwellWins > 0 ? "จุดจอดรอได้งานจริง" : "จุดจอดรอแนะนำ"),
+        modeLabel: activeFilterNames.length
+          ? (baseModeLabel + " · " + activeFilterNames.join(" + "))
+          : baseModeLabel,
         zoneKey: zk,
         zoneName: zoneNameByKey(zk),
         lat: c.lat,
@@ -2827,7 +2893,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     };
   }
 
-  if (!forceSwitch && lockedAiRec && lockedAiRec.ready && (nowMs - lockedAiRecTs) < AI_LOCK_HOLD_MS) {
+  if (!hasFilters && !forceSwitch && lockedAiRec && lockedAiRec.ready && (nowMs - lockedAiRecTs) < AI_LOCK_HOLD_MS) {
     const scoreMargin = best.score - (lockedAiRec.score || 0);
     if (best.spotId !== lockedAiRec.spotId && scoreMargin < 14) {
       const updatedDistKm = distM(baseLat, baseLon, lockedAiRec.lat, lockedAiRec.lon) / 1000;
@@ -2846,18 +2912,23 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
   return best;
 }
 
-function buildAiFilterBarHtml() {
-  const btns = AI_FILTER_DEFS.map(f => {
-    const onCls = aiFilters[f.key] ? " is-on" : "";
-    return `<button type="button" class="ai-filter-btn${onCls} js-ai-filter-btn" data-filter-key="${escapeHtml(f.key)}">${escapeHtml(f.label)}</button>`;
+function buildAiFilterBarHtml_() {
+  const btnsHtml = AI_FILTER_OPTIONS.map(opt => {
+    const activeCls = selectedAiFilters.has(opt.id) ? " is-active" : "";
+    const pressed = selectedAiFilters.has(opt.id) ? "true" : "false";
+    return `<button type="button" class="ai-filter-btn${activeCls}" aria-pressed="${pressed}" data-ai-filter="${escapeHtml(opt.id)}">${escapeHtml(opt.label)}</button>`;
   }).join("");
-  return `<div class="ai-filter-row js-ai-stop-prop">${btns}</div>`;
+  const clearBtnHtml = selectedAiFilters.size > 0
+    ? `<button type="button" class="ai-filter-clear js-ai-filter-clear" title="ล้างตัวกรองทั้งหมดกลับเป็นค่าเริ่มต้น">ล้าง (${selectedAiFilters.size})</button>`
+    : "";
+  return `<div class="ai-filter-bar js-ai-stop-prop">${btnsHtml}${clearBtnHtml}</div>`;
 }
 
 function buildAiSpotWidgetHtml(nowMs) {
   const traccarLive = isTraccarLiveForMe_(nowMs);
   const localRec = computeDriverAiRecommendation(nowMs, false);
   const active = (serverAiData && serverAiData.ok) ? serverAiData : null;
+  const filterBarHtml = buildAiFilterBarHtml_();
 
   const isDisabledOrNoLoc = !traccarLive || (active
     ? (active.aiEnabled === false || !!active.needLocation || !!(active.locationAlert && active.locationAlert.show))
@@ -2872,7 +2943,12 @@ function buildAiSpotWidgetHtml(nowMs) {
 
   const badgeText = isDisabledOrNoLoc
     ? "ปิด AI ชั่วคราว"
-    : sanitizeDisplayText_((active && active.modeLabel) || localRec.modeLabel, "AI คู่หู");
+    : sanitizeDisplayText_(
+        getActiveFilterLabels_().length
+          ? ((active && active.modeLabel ? active.modeLabel.split(" · ")[0] : localRec.modeLabel.split(" · ")[0]) + " · " + getActiveFilterLabels_().join(" + "))
+          : ((active && active.modeLabel) || localRec.modeLabel),
+        "AI คู่หู"
+      );
 
   const gpsAlertHtml = isDisabledOrNoLoc
     ? (
@@ -2891,7 +2967,7 @@ function buildAiSpotWidgetHtml(nowMs) {
           `<span class="ai-mode-pill is-off">${escapeHtml(badgeText)}</span>` +
           `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
         `</div>` +
-        buildAiFilterBarHtml() +
+        filterBarHtml +
         gpsAlertHtml +
         `<div class="ai-action-bar js-ai-stop-prop">` +
           `<button type="button" class="ai-act-btn primary-opt js-ai-ask-btn"${disabledAttr} data-ai-mode="retry_loc">เปิด Traccar แล้วลองใหม่</button>` +
@@ -2953,7 +3029,10 @@ function buildAiSpotWidgetHtml(nowMs) {
 
   const cleanGreeting = sanitizeDisplayText_(displayData.greeting, "");
   const cleanTitle = sanitizeDisplayText_(displayData.title, "กำลังหาจุดรองาน...");
-  const cleanReason = sanitizeDisplayText_(displayData.reason, "");
+  const cleanReason = sanitizeDisplayText_(
+    selectedAiFilters.size > 0 ? localRec.reason : displayData.reason,
+    ""
+  );
   const cleanQuestion = sanitizeDisplayText_(displayData.question, "");
   const cleanFeedback = sanitizeDisplayText_(serverAiFeedback, "");
 
@@ -2963,7 +3042,7 @@ function buildAiSpotWidgetHtml(nowMs) {
         `<span class="ai-mode-pill">${escapeHtml(badgeText)}</span>` +
         `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
       `</div>` +
-      buildAiFilterBarHtml() +
+      filterBarHtml +
       (cleanGreeting ? `<div class="ai-greeting-line">${escapeHtml(cleanGreeting)}</div>` : "") +
       `<div class="ai-target-row">` +
         `<div class="ai-spot-main">` +
@@ -2984,18 +3063,14 @@ function bindAiWidgetEvents_(containerEl) {
   containerEl.querySelectorAll(".js-ai-stop-prop").forEach(el => {
     el.addEventListener("click", ev => ev.stopPropagation());
   });
-  containerEl.querySelectorAll(".js-ai-filter-btn").forEach(btn => {
+  containerEl.querySelectorAll("[data-ai-filter]").forEach(btn => {
     btn.addEventListener("click", ev => {
-      ev.stopPropagation();
-      const key = btn.getAttribute("data-filter-key");
-      if (!key || !Object.prototype.hasOwnProperty.call(aiFilters, key)) return;
-      playButtonSound("alert");
-      aiFilters[key] = !aiFilters[key];
-      try { localStorage.setItem(AI_FILTERS_KEY, JSON.stringify(aiFilters)); } catch (e) {}
-      lockedAiRec = null;
-      lockedAiRecTs = 0;
-      syncServerAiSpot_("", "กำลังปรับจุดรองานตามตัวกรองที่เลือก…");
+      const fid = btn.getAttribute("data-ai-filter") || "";
+      window.toggleAiFilter(ev, fid);
     });
+  });
+  containerEl.querySelectorAll(".js-ai-filter-clear").forEach(btn => {
+    btn.addEventListener("click", ev => window.clearAiFilters(ev));
   });
   containerEl.querySelectorAll(".js-ai-nav-btn").forEach(btn => {
     btn.addEventListener("click", ev => window.triggerOpenBalanceNav(ev));
@@ -3140,7 +3215,7 @@ function applyUiMinimizedState(animate = false) {
 function fitMapAwayFromInfo(animate = false) {
   if (isUiMinimized) {
     map.fitBounds(ISLAND_BOUNDS, {
-      paddingTopLeft: [16, 250],
+      paddingTopLeft: [16, 225],
       paddingBottomRight: [16, 48],
       animate: animate
     });
@@ -3905,6 +3980,7 @@ function clearAllSiteData() {
   sharedAiStats = { globalSpots: {}, driverSpots: {} };
   lastAutoAiSyncTs = 0;
   lastTraccarLiveState = null;
+  selectedAiFilters.clear();
   try { localStorage.clear(); } catch (e) {}
   try { sessionStorage.clear(); } catch (e) {}
   try {
@@ -5225,43 +5301,20 @@ function load() {
       if (typeof d.lat !== "number" || typeof d.lon !== "number" || !onIsland(d.lat, d.lon)) continue;
       if (d.status === "off" || d.status === "offline") continue;
       const ts = tsOf(d);
-      if (!ts || now - ts > OFFLINE_MS) continue;
+      if (ts && (now - ts) > OFFLINE_MS) continue;
       updateCounterDispatchGate(id, d, now);
       updateDriverMotionTracking(id, d, now);
     }
 
-    if (!myId || !data[myId] || isPastDailyCutoffForMyId(now)) autoConfirm(now);
-
-    const hasBoundIdInStore = !!(myId && data[myId]);
-    if (!liveOk(now) && !hasBoundIdInStore) {
-      if (!staleSince) staleSince = now;
-      if (!rechecking && now - recheckTs >= 15000) {
-        recheckTs = now;
-        rechecking = true;
-        connect(false);
-        fetchSnapshot().finally(() => { rechecking = false; });
-      }
-      if (now - staleSince < LOCK_GRACE_MS) {
-        syncAiWithTraccarStatus_(now);
-        renderMiniHudClock(now);
-        st.textContent = "กำลังรอพิกัดล่าสุดจาก Traccar…";
-        return;
-      }
-      lockToGate("ตรวจพบว่า Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-      st.textContent = "Traccar ปิดอยู่";
-      return;
-    }
-
-    staleSince = 0;
-    rechecking = false;
-
     computeStats(now);
-    syncAiWithTraccarStatus_(now);
 
-    let nf = 0, nb = 0;
-    ZONES.forEach(z => { z.f = 0; z.b = 0; });
+    const zMap = {};
+    ZONES.forEach(z => { z.f = 0; z.b = 0; zMap[z.k] = z; });
 
-    const busyItems = [];
+    let nf = 0, nb = 0, last = 0;
+    const pts = [];
+    const busyList = [];
+    let latestBusy = null;
 
     for (const id in data) {
       const d = data[id];
@@ -5269,201 +5322,506 @@ function load() {
       if (typeof d.lat !== "number" || typeof d.lon !== "number" || !onIsland(d.lat, d.lon)) continue;
       if (d.status === "off" || d.status === "offline") continue;
       const ts = tsOf(d);
-      if (!ts || now - ts > OFFLINE_MS) continue;
-      const busy = d.status === "busy";
-      busy ? nb++ : nf++;
-      const zz = nearestZone(d.lat, d.lon);
-      if (zz) zz[busy ? "b" : "f"]++;
+      if (!ts || (now - ts) > OFFLINE_MS) continue;
+      if (ts > last) last = ts;
 
-      if (busy && isVerifiedRealDispatch(id)) {
-        const curZoneKey = zz ? zz.k : null;
-        const jobInfo = extractBusyJobInfo(d, curZoneKey, activeDay, id);
-        busyItems.push({
+      const isBusy = d.status === "busy";
+      const z = nearestZone(d.lat, d.lon);
+
+      if (isBusy) {
+        nb++;
+        if (z) z.b++;
+        const jobInfo = extractBusyJobInfo(d, z ? z.k : null, activeDay, id);
+        const entry = {
           id: id,
           isMe: !!(myId && id === myId),
-          curZoneKey: curZoneKey,
-          curZoneName: zz ? zz.name : "นอกโซน",
+          curZoneKey: z ? z.k : null,
+          curZoneName: z ? z.name : "นอกโซน",
           fromZone: jobInfo.fromZone,
-          toZone: jobInfo.toZone,
+          toZone: jobInfo.toZone || (z ? z.k : null),
           prevJobTime: jobInfo.prevJobTime,
           currentJobTime: jobInfo.currentJobTime,
-          eventMs: jobInfo.eventMs
-        });
-      }
-    }
-
-    busyItems.sort((a, b) => (b.eventMs || 0) - (a.eventMs || 0));
-    lastBusyList = busyItems;
-    lastLatestBusy = busyItems.length > 0 ? busyItems[0] : null;
-    const chaseZoneKey = lastLatestBusy ? lastLatestBusy.curZoneKey : null;
-
-    const hourMap = stats.hourZoneSum || {};
-    let maxHourCount = 0;
-    for (const z of ZONES) {
-      const c = Number(hourMap[z.k]) || 0;
-      if (c > maxHourCount) maxHourCount = c;
-    }
-
-    const zoneSigParts = [nf, nb, chaseZoneKey || ""];
-    for (const z of ZONES) {
-      const hCount = Number(hourMap[z.k]) || 0;
-      zoneSigParts.push(z.k + ":" + z.f + ":" + z.b + ":" + hourHeatClass(hCount, maxHourCount));
-    }
-    const nextZoneSig = zoneSigParts.join("|");
-
-    if (nextZoneSig !== lastZoneMarkersSig) {
-      lastZoneMarkersSig = nextZoneSig;
-      layer.clearLayers();
-      ZONES.forEach(z => {
-        const hCount = Number(hourMap[z.k]) || 0;
-        const heatCls = hourHeatClass(hCount, maxHourCount);
-        const busyCls = z.b > 0 ? " has-busy" : "";
-        const chaseCls = (chaseZoneKey && z.k === chaseZoneKey && z.b > 0) ? " latest-chase" : "";
-        const m = L.marker([z.lat, z.lon], {
-          interactive: z.b > 0,
-          icon: L.divIcon({
-            className: "",
-            iconSize: [0, 0],
-            html: `<div class="zone${heatCls}${busyCls}${chaseCls}" data-zkey="${escapeHtml(z.k)}"><div class="zn">${escapeHtml(z.name)}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
-          })
-        }).addTo(layer);
-        if (z.b > 0) {
-          m.on("click", ev => {
-            if (ev && ev.originalEvent) ev.originalEvent.stopPropagation();
-            if (isUiMinimized) return;
-            playButtonSound("alert");
-            activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
-            renderBusyDrawer();
-          });
+          eventMs: jobInfo.eventMs || ts
+        };
+        busyList.push(entry);
+        if (!latestBusy || entry.eventMs > latestBusy.eventMs) {
+          latestBusy = entry;
         }
-      });
+      } else {
+        nf++;
+        if (z) z.f++;
+      }
+
+      if (!z) pts.push([d.lat, d.lon]);
     }
+
+    lastBusyList = busyList;
+    lastLatestBusy = latestBusy;
 
     document.getElementById("nf").textContent = nf;
     document.getElementById("nb").textContent = nb;
-    document.getElementById("alertFab").style.display = "inline-flex";
-    document.getElementById("miniDockBtn").style.display = "flex";
-    const swBtn = document.getElementById("switchBtn");
-    if (swBtn) swBtn.style.display = "inline-flex";
-    renderBusyDrawer();
-    renderAlertBanner();
-    renderGroupManager();
 
-    const me = document.getElementById("me");
-    if (myPos) {
-      const z = nearestZone(myPos.lat, myPos.lon);
-      me.textContent = "ตำแหน่งของคุณ: " + (z ? "โซน" + z.name : "นอกโซนที่กำหนด");
-      me.style.display = "block";
-      if (!meDot) meDot = L.circleMarker([myPos.lat, myPos.lon], {radius: 7, color: "#fff", weight: 2, fillColor: "#2563eb", fillOpacity: 1}).addTo(map);
-      else meDot.setLatLng([myPos.lat, myPos.lon]);
-      if (!fitted) { fitted = true; fitMapAwayFromInfo(false); }
+    const latestZoneKey = (latestBusy && (latestBusy.toZone || latestBusy.curZoneKey)) || null;
+    const maxHourCount = Math.max(0, ...Object.values(stats.hourZoneSum || {}));
+    const zoneMarkersSig = ZONES.map(z => {
+      const hCnt = Number((stats.hourZoneSum && stats.hourZoneSum[z.k]) || 0);
+      const hc = hourHeatClass(hCnt, maxHourCount);
+      const isLatestZone = !!(latestZoneKey && latestZoneKey === z.k);
+      return `${z.k}:${z.f}:${z.b}:${hc}:${isLatestZone ? 1 : 0}`;
+    }).join("|") + "|" + pts.map(p => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join(";");
+
+    if (zoneMarkersSig !== lastZoneMarkersSig) {
+      lastZoneMarkersSig = zoneMarkersSig;
+      layer.clearLayers();
+      for (const z of ZONES) {
+        const hCnt = Number((stats.hourZoneSum && stats.hourZoneSum[z.k]) || 0);
+        const hc = hourHeatClass(hCnt, maxHourCount);
+        const isLatestZone = !!(latestZoneKey && latestZoneKey === z.k);
+        const cls = ["zone"];
+        if (z.b > 0) cls.push("has-busy");
+        if (hc) cls.push(hc);
+        if (isLatestZone) cls.push("latest-chase");
+
+        const html = "<div class='" + cls.join(" ") + "' data-zone-key='" + escapeHtml(z.k) + "'>" +
+          "<span class='zn'>" + escapeHtml(z.name) + "</span><br>" +
+          "<span class='g'>ว่าง " + z.f + "</span>" +
+          "<span class='o'>รับ " + z.b + "</span></div>";
+
+        const marker = L.marker([z.lat, z.lon], {
+          icon: L.divIcon({className: "", iconSize: [0, 0], html: html})
+        }).addTo(layer);
+
+        marker.on("click", () => {
+          if (z.b <= 0) return;
+          activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
+          renderBusyDrawer();
+        });
+      }
+      for (const p of pts) {
+        L.circleMarker(p, {radius: 5, color: "#15803d", fillColor: "#22c55e", fillOpacity: .85, weight: 1.5}).addTo(layer);
+      }
     }
+
+    if (activeDrawerZoneKey) {
+      renderBusyDrawer();
+    }
+
+    if (!fitted) {
+      fitted = true;
+      fitMapAwayFromInfo(false);
+    }
+
+    const meEl = document.getElementById("me");
+    const hasMeInStore = !!(myId && data[myId]);
+    const isMeOnline = !!(hasMeInStore && isTrackcarActive(data[myId], now));
+    const isMeBusy = !!(hasMeInStore && data[myId].status === "busy");
+    if (myPos) {
+      const zName = zoneOf(myPos.lat, myPos.lon);
+      const zObj = nearestZone(myPos.lat, myPos.lon);
+      const zJobs = (zObj && stats.zoneDayJobs) ? (Number(stats.zoneDayJobs[zObj.k]) || 0) : 0;
+      const myCounter = hasMeInStore ? formatStatusCounter(data[myId].statusSinceTs || data[myId].ts, now) : null;
+      const stLabel = !hasMeInStore
+        ? "กำลังจับคู่เครื่อง"
+        : (isMeOnline ? ((isMeBusy ? "รับงานอยู่" : "ว่าง") + (myCounter ? " " + myCounter : "")) : "ออฟไลน์");
+      meEl.textContent = "คุณอยู่ที่: " + zName + " · ได้งานวันนี้ " + zJobs + " งาน · " + stLabel;
+      meEl.style.display = "block";
+    } else if (hasMeInStore && typeof data[myId].lat === "number" && typeof data[myId].lon === "number") {
+      const zName = zoneOf(data[myId].lat, data[myId].lon);
+      const zObj = nearestZone(data[myId].lat, data[myId].lon);
+      const zJobs = (zObj && stats.zoneDayJobs) ? (Number(stats.zoneDayJobs[zObj.k]) || 0) : 0;
+      const myCounter = formatStatusCounter(data[myId].statusSinceTs || data[myId].ts, now);
+      const stLabel = isMeOnline ? ((isMeBusy ? "รับงานอยู่" : "ว่าง") + (myCounter ? " " + myCounter : "")) : "ออฟไลน์";
+      meEl.textContent = "พิกัดล่าสุดในระบบ: " + zName + " · ได้งานวันนี้ " + zJobs + " งาน · " + stLabel;
+      meEl.style.display = "block";
+    } else {
+      meEl.style.display = "none";
+    }
+
+    syncAiWithTraccarStatus_(now);
     renderMine();
-    renderMiniHudClock(now);
-    const t = new Date(now).toTimeString().slice(0, 8);
-    st.textContent = "อัปเดต " + t + " · ออนไลน์ " + (nf + nb) + " คน · วันนี้รวม " + stats.dayTotal + " งาน";
+    renderAlertBanner();
+    if (isUiMinimized) {
+      renderMiniHudClock(now);
+    }
+
+    const dText = last ? new Date(last).toLocaleTimeString("th-TH") : "-";
+    st.textContent = "อัปเดตล่าสุด " + dText + " · รอบ " + activeSlot;
   } catch (e) {
-    st.textContent = "แสดงผลไม่สำเร็จ: " + e.message;
+    st.textContent = "เกิดข้อผิดพลาดในการแสดงผล" + REFRESH_HINT;
   }
 }
 
-document.getElementById("switchBtn").onclick = () => {
-  if (!unlocked) return;
-  const swBtn = document.getElementById("switchBtn");
-  const prevHtml = swBtn ? swBtn.innerHTML : "";
-  playButtonSound("refresh");
-  if (swBtn) {
-    swBtn.disabled = true;
-    swBtn.innerHTML =
-      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">` +
-        `<path d="M21 12a9 9 0 1 1-2.64-6.36"/>` +
-        `<polyline points="21 3 21 9 15 9"/>` +
-      `</svg>` +
-      `<span>กำลังรีเฟรส…</span>`;
+function getLiveCandidates(now, pos) {
+  const list = [];
+  for (const id in store) {
+    const d = store[id];
+    if (!isLive(d, now)) continue;
+    const dist = distM(pos.lat, pos.lon, d.lat, d.lon);
+    if (dist > SOLO_CONFIRM_RADIUS_M) continue;
+    list.push({id, d, dist});
   }
-  const st = document.getElementById("status");
-  if (st) st.textContent = "กำลังรีเฟรสข้อมูลล่าสุด…";
+  return list;
+}
 
-  lockedAiRec = null;
-  lockedAiRecTs = 0;
-  lastZoneMarkersSig = "";
-  lastMineRenderHtml = "";
+function scoreCandidate(cand, now, pos, acc) {
+  let score = 0;
+  const dist = cand.dist;
+  if (dist <= 8) score += 45;
+  else if (dist <= 13) score += 36;
+  else if (dist <= SOLO_CONFIRM_RADIUS_M) score += 26;
 
+  const ageMs = Math.max(0, now - tsOf(cand.d));
+  if (ageMs <= 15000) score += 25;
+  else if (ageMs <= 45000) score += 18;
+  else score += 10;
+
+  const prev = candidateHistory[cand.id];
+  if (prev && typeof prev.lat === "number" && typeof prev.lon === "number") {
+    const dtSec = Math.max(1, (now - (prev.ts || now)) / 1000);
+    const dMove = distM(prev.lat, prev.lon, cand.d.lat, cand.d.lon);
+    const myMove = (prevValidPos && prevValidPosTs)
+      ? distM(prevValidPos.lat, prevValidPos.lon, pos.lat, pos.lon)
+      : 0;
+    if (myMove >= MOVEMENT_CHECK_MIN_MOVE_M && dMove >= MOVEMENT_CHECK_MIN_MOVE_M) {
+      const candSpd = dMove / dtSec;
+      const mySpd = myMove / Math.max(1, (now - prevValidPosTs) / 1000);
+      const speedDiff = Math.abs(candSpd - mySpd);
+      if (speedDiff <= 2.5) score += 20;
+      else if (speedDiff <= 6.0) score += 10;
+      else score -= 25;
+    } else if (dist <= 12) {
+      score += 8;
+    }
+  }
+
+  candidateHistory[cand.id] = {lat: cand.d.lat, lon: cand.d.lon, ts: now};
+  if (typeof acc === "number" && acc <= 15) score += 5;
+  return score;
+}
+
+function isMovementConsistent(pos, acc, now) {
+  if (!prevValidPos || !prevValidPosTs) return true;
+  const dtSec = (now - prevValidPosTs) / 1000;
+  if (dtSec <= 0) return true;
+  const movedM = distM(prevValidPos.lat, prevValidPos.lon, pos.lat, pos.lon);
+  if (movedM > MAX_GPS_JUMP_M && dtSec < 15) return false;
+  const speedMps = movedM / dtSec;
+  if (speedMps > MAX_IMPLIED_SPEED_MPS && movedM > 40) return false;
+  return true;
+}
+
+function tryPair() {
+  const now = Date.now();
+  if (isPastDailyCutoffForMyId(now)) {
+    clearSavedMyId();
+    pairHint = null;
+  }
+  if (!myPos) {
+    pairHint = "กำลังรอพิกัด GPS จากเครื่องของคุณ…";
+    return false;
+  }
+  if (typeof myPos.acc === "number" && myPos.acc > SOLO_CONFIRM_ACC_M) {
+    pairHint = "สัญญาณ GPS ยังคลาดเคลื่อน (±" + Math.round(myPos.acc) + " ม.) กรุณารอสักครู่…";
+    resetSoloStreak();
+    return false;
+  }
+  if (!isMovementConsistent(myPos, myPos.acc, now)) {
+    pairHint = "ตรวจพบการกระโดดของพิกัด GPS ชั่วคราว กำลังตรวจสอบความเสถียร…";
+    resetSoloStreak();
+    return false;
+  }
+
+  prevValidPos = {lat: myPos.lat, lon: myPos.lon};
+  prevValidPosTs = now;
+
+  if (myId && store[myId]) {
+    if (!isTrackcarActive(store[myId], now)) {
+      clearSavedMyId();
+    } else {
+      pairHint = null;
+      return true;
+    }
+  }
+
+  const cands = getLiveCandidates(now, myPos);
+  if (cands.length === 1 && cands[0].dist <= SOLO_CONFIRM_RADIUS_M) {
+    const only = cands[0];
+    const sc = scoreCandidate(only, now, myPos, myPos.acc);
+    if (sc >= CANDIDATE_MIN_SCORE) {
+      if (soloStreakId === only.id) soloStreakCount++;
+      else { soloStreakId = only.id; soloStreakCount = 1; }
+      if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
+        setMyId(only.id);
+        resetSoloStreak();
+        pairHint = null;
+        return true;
+      }
+      pairHint = "กำลังยืนยันตัวตนเครื่อง (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
+      return false;
+    }
+  }
+
+  if (cands.length > 1) {
+    const scored = cands
+      .map(c => ({id: c.id, dist: c.dist, score: scoreCandidate(c, now, myPos, myPos.acc)}))
+      .sort((a, b) => b.score - a.score);
+    const best = scored[0];
+    const second = scored[1];
+    if (best && best.score >= CANDIDATE_MIN_SCORE + 10 && (!second || (best.score - second.score) >= 15)) {
+      if (soloStreakId === best.id) soloStreakCount++;
+      else { soloStreakId = best.id; soloStreakCount = 1; }
+      if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
+        setMyId(best.id);
+        resetSoloStreak();
+        pairHint = null;
+        return true;
+      }
+      pairHint = "กำลังยืนยันเครื่องที่ตรงกับตำแหน่งของคุณ (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
+      return false;
+    }
+    resetSoloStreak();
+    pairHint = "มีคนขับหลายเครื่องอยู่ใกล้กันในระยะ " + SOLO_CONFIRM_RADIUS_M + " ม. กรุณาขยับห่างหรือรอให้พิกัดนิ่ง…";
+    return false;
+  }
+
+  const sheetCand = evaluateSheetCandidate_(now);
+  if (sheetCand && sheetCand.id && sheetCand.score >= CANDIDATE_MIN_SCORE) {
+    if (soloStreakId === sheetCand.id) soloStreakCount++;
+    else { soloStreakId = sheetCand.id; soloStreakCount = 1; }
+    if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
+      setMyId(sheetCand.id);
+      resetSoloStreak();
+      pairHint = null;
+      return true;
+    }
+    pairHint = "กำลังยืนยันเครื่องจากตารางสถานะสด (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
+    return false;
+  }
+
+  fetchSheetLiveStatusSilently_(now);
+  resetSoloStreak();
+  pairHint = "ไม่พบเครื่องที่ออนไลน์ตรงตำแหน่งของคุณในระยะ " + SOLO_CONFIRM_RADIUS_M + " ม. กรุณาเปิดแอปติดตามและรอสักครู่…";
+  return false;
+}
+
+function checkGate() {
+  const now = Date.now();
+  if (!myPos) {
+    setGateError("กำลังรอพิกัด GPS จากเครื่องของคุณ…");
+    return;
+  }
+  if (typeof myPos.acc === "number" && myPos.acc > SOLO_MAX_ACC_M) {
+    setGateError("ความแม่นยำ GPS ยังต่ำ (±" + Math.round(myPos.acc) + " ม.) กรุณารอสักครู่หรือขยับไปที่โล่ง…");
+    return;
+  }
+  if (!isMovementConsistent(myPos, myPos.acc, now)) {
+    setGateError("พิกัด GPS เคลื่อนที่ผิดปกติชั่วคราว กำลังตรวจสอบ…");
+    return;
+  }
+  if (!gotData) {
+    setGateError("กำลังโหลดข้อมูลจากระบบ…");
+    return;
+  }
+
+  if (myId && store[myId]) {
+    if (!isTrackcarActive(store[myId], now)) {
+      clearSavedMyId();
+    } else {
+      kickedFromMap = false;
+      unlocked = true;
+      document.body.classList.add("is-unlocked");
+      setGateError("");
+      syncGateClearBtn();
+      document.getElementById("gate").style.display = "none";
+      document.getElementById("alertFab").style.display = "inline-flex";
+      document.getElementById("miniDockBtn").style.display = "flex";
+      document.getElementById("switchBtn").style.display = "inline-flex";
+      applyUiMinimizedState(false);
+      fetchAlertsAndGroups().then(() => {
+        if (hasActiveUnackedAlert()) playAlertChime(true);
+      });
+      fetchSharedAiStats();
+      fetchSheetLiveStatusSilently_(now);
+      if (isTraccarLiveForMe_(now) && !serverAiData) {
+        syncServerAiSpot_("", "");
+      }
+      load();
+      return;
+    }
+  }
+
+  const paired = tryPair();
+  if (paired && myId && store[myId] && isTrackcarActive(store[myId], now)) {
+    kickedFromMap = false;
+    unlocked = true;
+    document.body.classList.add("is-unlocked");
+    setGateError("");
+    syncGateClearBtn();
+    document.getElementById("gate").style.display = "none";
+    document.getElementById("alertFab").style.display = "inline-flex";
+    document.getElementById("miniDockBtn").style.display = "flex";
+    document.getElementById("switchBtn").style.display = "inline-flex";
+    applyUiMinimizedState(false);
+    fetchAlertsAndGroups().then(() => {
+      if (hasActiveUnackedAlert()) playAlertChime(true);
+    });
+    fetchSharedAiStats();
+    fetchSheetLiveStatusSilently_(now);
+    if (isTraccarLiveForMe_(now) && !serverAiData) {
+      syncServerAiSpot_("", "");
+    }
+    load();
+  } else {
+    setGateError(pairHint || "ไม่พบเครื่องที่ลงทะเบียนและออนไลน์ตรงตำแหน่งของคุณ กรุณาเปิดแอปติดตามค้างไว้แล้วลองใหม่");
+  }
+}
+
+function startWatch() {
+  if (watching || !navigator.geolocation) return;
+  watching = true;
+  navigator.geolocation.watchPosition(p => {
+    myPos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy};
+    if (!meDot) {
+      meDot = L.circleMarker([myPos.lat, myPos.lon], {
+        radius: 7, color: "#1d4ed8", fillColor: "#3b82f6", fillOpacity: 0.9, weight: 2
+      }).addTo(map);
+    } else {
+      meDot.setLatLng([myPos.lat, myPos.lon]);
+    }
+    if (!unlocked) {
+      tryPair();
+      checkGate();
+    } else {
+      if (!myId || !store[myId]) tryPair();
+      renderMine();
+      if (isUiMinimized) renderMiniHudClock(Date.now());
+    }
+  }, err => {
+    if (!unlocked) {
+      setGateError("ไม่สามารถดึงตำแหน่ง GPS ได้: " + (err && err.message ? err.message : "กรุณาอนุญาตการเข้าถึงตำแหน่ง"));
+    }
+  }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 15000});
+}
+
+document.getElementById("gobtn").onclick = () => {
+  try { playButtonSound("refresh"); } catch (e) {}
+  setGateError("กำลังตรวจสอบตำแหน่งและสถานะเครื่อง…");
+  connect(true);
+  startWatch();
+  checkGate();
+  if (gateRetryTimer) clearTimeout(gateRetryTimer);
+  gateRetryTimer = setTimeout(() => {
+    if (!unlocked) {
+      fetchSnapshot().then(() => checkGate());
+    }
+  }, 1500);
+};
+
+document.getElementById("switchBtn").onclick = () => {
+  const btn = document.getElementById("switchBtn");
+  if (btn.disabled) return;
+  playButtonSound("refresh");
+  btn.disabled = true;
+  const span = btn.querySelector("span");
+  const origLabel = span ? span.textContent : "รีเฟรสข้อมูล";
+  if (span) span.textContent = "กำลังรีเฟรส…";
+
+  connect(true);
   Promise.all([
     fetchSnapshot(),
     fetchAlertsAndGroups(),
     fetchSharedAiStats(),
-    fetchSheetLiveStatusSilently_(Date.now()),
-    syncServerAiSpot_("", "กำลังรีเฟรสข้อมูลและจุดรองาน…")
+    fetchSheetLiveStatusSilently_(Date.now())
   ]).finally(() => {
-    load();
-    renderMine();
-    renderMiniHudClock(Date.now());
-    renderAlertBanner();
-    if (swBtn) {
-      swBtn.disabled = false;
-      swBtn.innerHTML = prevHtml ||
-        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">` +
-          `<path d="M21 12a9 9 0 1 1-2.64-6.36"/>` +
-          `<polyline points="21 3 21 9 15 9"/>` +
-        `</svg>` +
-        `<span>รีเฟรสข้อมูล</span>`;
+    const nowMs = Date.now();
+    syncAiWithTraccarStatus_(nowMs);
+    if (isTraccarLiveForMe_(nowMs)) {
+      syncServerAiSpot_("", "");
     }
+    if (unlocked) {
+      load();
+      renderMine();
+      renderAlertBanner();
+      if (isUiMinimized) renderMiniHudClock(nowMs);
+    }
+    btn.disabled = false;
+    if (span) span.textContent = origLabel;
   });
 };
 
-function findCandidates() {
-  if (!myPos) return [];
-  const now = Date.now(), out = [];
-  const acc = (typeof myPos.accuracy === "number" && myPos.accuracy > 0) ? myPos.accuracy : 999;
+setInterval(() => {
+  loopTick++;
+  const now = Date.now();
 
-  for (const id in store) {
-    const d = store[id];
-    if (!isTrackcarActive(d, now)) continue;
-    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
-    const maxAllowed = Math.max(SOLO_RADIUS_M, Math.min(95, acc + 25));
-    if (dist <= maxAllowed) {
-      let score = 100 - dist * 1.4;
-      if (acc <= 30) score += 12;
-      if (d.status !== "off" && d.status !== "offline") score += 8;
-      out.push({id: id, dist: dist, score: score, ts: tsOf(d)});
-    }
+  if (unlocked && isPastDailyCutoffForMyId(now)) {
+    clearSavedMyId();
+    pairHint = null;
+    load();
+    renderMine();
+    if (isUiMinimized) renderMiniHudClock(now);
   }
 
-  for (const did in sheetLiveStatusByDevice) {
-    const row = sheetLiveStatusByDevice[did];
-    if (!row || (now - row.tsMs) > SHEET_FRESH_MS) continue;
-    const dist = distM(myPos.lat, myPos.lon, row.lat, row.lon);
-    const maxAllowed = Math.max(SOLO_RADIUS_M, Math.min(95, acc + 25));
-    if (dist <= maxAllowed) {
-      const existing = out.find(x => x.id === did);
-      if (existing) {
-        existing.score += 18;
-      } else {
-        out.push({
-          id: did,
-          dist: dist,
-          score: 85 - dist * 1.2 + (acc <= 30 ? 10 : 0),
-          ts: row.tsMs
+  if (unlocked && !myId) {
+    tryPair();
+    renderMine();
+    if (isUiMinimized) renderMiniHudClock(now);
+  }
+
+  if (unlocked) {
+    syncAiWithTraccarStatus_(now);
+  }
+
+  if (unlocked && hasActiveUnackedAlert(now)) {
+    renderAlertBanner();
+    playAlertChime(false);
+  } else if (unlocked) {
+    renderAlertBanner();
+  }
+
+  if (unlocked && loopTick % 2 === 0) {
+    load();
+  }
+
+  if (unlocked && loopTick % 5 === 0) {
+    fetchSharedAiStats();
+    fetchSheetLiveStatusSilently_(now);
+  }
+
+  if (unlocked && !liveOk(now)) {
+    if (!staleSince) staleSince = now;
+    if (now - staleSince >= LOCK_GRACE_MS) {
+      if (!rechecking && now - recheckTs >= 15000) {
+        rechecking = true;
+        recheckTs = now;
+        fetchSnapshot().finally(() => {
+          rechecking = false;
+          if (!liveOk(Date.now())) {
+            lockToGate("ไม่พบสัญญาณพิกัดสดจากเครื่องของคุณหรือแอปติดตามถูกปิด กรุณาเปิดแอปติดตามแล้วแชร์ตำแหน่งใหม่");
+          } else {
+            staleSince = 0;
+            load();
+          }
         });
       }
     }
+  } else {
+    staleSince = 0;
   }
+}, LOOP_INTERVAL_MS);
 
-  return out.sort((a, b) => b.score - a.score || a.dist - b.dist);
+connect(false);
+fetchSnapshot();
+fetchAlertsAndGroups();
+fetchSharedAiStats();
+fetchSheetLiveStatusSilently_(Date.now());
+if (navigator.geolocation && navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({name: "geolocation"}).then(res => {
+    if (res.state === "granted") {
+      startWatch();
+    }
+  }).catch(() => {});
 }
-
-function isConsistentMovement_(prevPos, prevTs, curPos, curTs) {
-  if (!prevPos || !curPos || !prevTs || !curTs || curTs <= prevTs) return true;
-  const movedM = distM(prevPos.lat, prevPos.lon, curPos.lat, curPos.lon);
-  if (movedM < MOVEMENT_CHECK_MIN_MOVE_M) return true;
-  if (movedM > MAX_GPS_JUMP_M) return false;
-  const dtSec = Math.max(1, (curTs - prevTs) / 1000);
-  const speedMps = movedM / dtSec;
-  return speedMps <= MAX_IMPLIED_SPEED_MPS;
-}
-
-function tryPair() {
-  if (!myPos) { pairHint = "รอพิกัด GPS ของเครื่องคุณ…"; return false; }
-  const now = Date.now();
-  const acc = (typeof myPos.accuracy === "number" && myPos.accuracy > 0) ? myPos.accuracy : 9
+syncGateClearBtn();
+</script>
+</body>
+</html>
