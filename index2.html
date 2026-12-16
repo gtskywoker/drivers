@@ -404,7 +404,14 @@
     display:flex;
     align-items:center;
     justify-content:space-between;
-    gap:8px;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .ai-top-left-group{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    flex-wrap:wrap;
   }
   .ai-mode-pill{
     display:inline-flex;
@@ -422,6 +429,25 @@
     color:#991b1b;
     background:#fee2e2;
     border-color:#fca5a5;
+  }
+  .ai-chance-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    font-size:11px;
+    font-weight:900;
+    color:#ffffff;
+    background:linear-gradient(135deg,#0f766e,#0369a1);
+    padding:2px 9px;
+    border-radius:999px;
+    font-variant-numeric:tabular-nums;
+    box-shadow:0 1px 4px rgba(15,23,42,.18);
+  }
+  .ai-chance-badge.mid{
+    background:linear-gradient(135deg,#d97706,#b45309);
+  }
+  .ai-chance-badge.low{
+    background:linear-gradient(135deg,#475569,#334155);
   }
   .ai-page-hint{
     font-size:10px;
@@ -455,12 +481,13 @@
     font-weight:600;
     color:#334155;
     margin-top:2px;
-    line-height:1.35;
+    line-height:1.38;
   }
   .ai-question-line{
     font-size:11px;
     font-weight:700;
     color:#1e3a8a;
+    margin-top:2px;
     line-height:1.3;
   }
   .ai-go-btn{
@@ -1276,7 +1303,7 @@ const AI_FILTER_OPTIONS = [
   { id: "go_home", label: "เน้นกลับบ้าน" }
 ];
 
-const HOME_ANCHOR_COORDS = { lat: 9.7118, lon: 99.9922 }; // ท้องศาลา (ค่าอ้างอิงเน้นกลับบ้าน)
+const HOME_ANCHOR_COORDS = { lat: 9.7118, lon: 99.9922 };
 
 let selectedAiFilters = new Set();
 try {
@@ -1532,6 +1559,7 @@ function buildTraccarOffAiState_() {
       message: "ไม่พบพิกัดสดจาก Traccar ของเครื่องคุณ จึงหยุด AI แนะนำจุดชั่วคราว กรุณาเปิด Traccar แล้วกดรีเฟรสหรือลองใหม่"
     },
     modeLabel: "ปิด AI ชั่วคราว",
+    chancePct: null,
     greeting: "",
     title: "",
     reason: "",
@@ -1992,6 +2020,115 @@ function getCurrentDriverCoords_() {
   return { lat: curLat, lon: curLon };
 }
 
+function computeSpotWinChancePct_(opts) {
+  const zk = opts.zoneKey || "z0";
+  const currentHh = opts.currentHh || bkkParts(Date.now()).hh;
+  const hZone = Math.max(0, Number(opts.hourZoneJobs) || 0);
+  const maxHourZone = Math.max(1, Number(opts.maxHourZoneJobs) || 1);
+  const totalHourJobs = Math.max(0, Number(opts.totalHourJobs) || 0);
+  const adjZone = Math.max(0, Number(opts.adjZoneJobs) || 0);
+  const freeCount = Math.max(0, Number(opts.freeCount) || 0);
+  const dwellWins = Math.max(0, Number(opts.dwellWins) || 0);
+  const passWins = Math.max(0, Number(opts.passThroughWins) || 0);
+  const bestGapMs = (typeof opts.bestGapMs === "number" && opts.bestGapMs >= MIN_SEQ_GAP_MS) ? opts.bestGapMs : null;
+  const latestGapMs = (typeof opts.latestGapMs === "number" && opts.latestGapMs >= MIN_SEQ_GAP_MS) ? opts.latestGapMs : null;
+  const personalSlotCount = Math.max(0, Number(opts.personalSlotCount) || 0);
+  const personalZoneCount = Math.max(0, Number(opts.personalZoneCount) || 0);
+  const learnedHourBias = Number(opts.learnedHourBias) || 0;
+  const learnedZoneBias = Number(opts.learnedZoneBias) || 0;
+  const distKm = Math.max(0, Number(opts.distKm) || 0);
+  const safeScore = Math.max(50, Math.min(100, Number(opts.safeScore) || 85));
+
+  // 1) แรงงานออกในช่วงเวลานั้น (สัดส่วนเทียบสูงสุดของชั่วโมง + แรงงานออกรวมของชั่วโมง)
+  const shareRatio = hZone / maxHourZone;
+  const hourActivityFactor = Math.min(1, totalHourJobs / 12);
+  let rawScore = 24 + (shareRatio * 34) + (hourActivityFactor * 12) + Math.min(12, adjZone * 3.5);
+
+  // 2) สมดุลงานต่อคนรอจริง (งานช่วงนี้ต่อคนว่าง +1)
+  const demandPerFree = hZone / (freeCount + 1);
+  if (hZone > 0 && freeCount === 0) {
+    rawScore += 11;
+  } else if (demandPerFree >= 2.2) {
+    rawScore += 8;
+  } else if (demandPerFree >= 1.1) {
+    rawScore += 3;
+  } else if (freeCount >= 4 && hZone <= 2) {
+    rawScore -= 14;
+  } else if (freeCount >= 3) {
+    rawScore -= 8;
+  }
+
+  // 3) คุณภาพการจอดรอได้งานจริง & ความไวในการรับงานต่อของโซน
+  if (dwellWins > 0) {
+    rawScore += Math.min(11, dwellWins * 2.8);
+  } else if (passWins > 2 && dwellWins === 0) {
+    rawScore -= 4;
+  }
+
+  if (bestGapMs !== null) {
+    const mins = bestGapMs / 60000;
+    if (mins <= 5) rawScore += 7;
+    else if (mins <= 12) rawScore += 4;
+    else if (mins >= 25) rawScore -= 4;
+  }
+  if (latestGapMs !== null) {
+    const lMins = latestGapMs / 60000;
+    if (lMins <= 6) rawScore += 5;
+    else if (lMins >= 22) rawScore -= 4;
+  }
+
+  // 4) ความเข้าจังหวะเงียบๆ ของคนขับในช่วงเวลานี้/โซนนี้ (ไม่แสดงประวัติส่วนตัวในข้อความ)
+  const silentAffinity =
+    Math.min(9, personalSlotCount * 3.5) +
+    Math.min(5, personalZoneCount * 1.4) +
+    Math.max(-6, Math.min(7, (learnedHourBias + learnedZoneBias) * 0.35));
+  rawScore += silentAffinity;
+
+  // 5) ตัวกรองสไตล์ที่เลือก + ระยะทางขี่
+  if (selectedAiFilters.has("near_work")) {
+    rawScore += distKm <= 1.5 ? 6 : (distKm > 4 ? -6 : 0);
+  }
+  if (selectedAiFilters.has("avoid_crowded")) {
+    rawScore += freeCount === 0 ? 7 : (freeCount >= 3 ? -7 : 0);
+  }
+  if (selectedAiFilters.has("waiting_spot")) {
+    rawScore += (safeScore - 85) * 0.25;
+  }
+  if (selectedAiFilters.has("go_home") && zk === "z0") {
+    rawScore += 5;
+  }
+
+  // 6) ตัวถ่วงความมั่นใจเมื่อข้อมูลชั่วโมงนี้ยังมีน้อย
+  const sampleWeight = Math.min(1, (hZone + totalHourJobs * 0.25 + dwellWins) / 6);
+  const conservativeBaseline = 36 + (safeScore - 80) * 0.2;
+  const blended = (rawScore * (0.45 + 0.55 * sampleWeight)) + (conservativeBaseline * (0.55 * (1 - sampleWeight)));
+
+  const pct = Math.max(15, Math.min(94, Math.round(blended)));
+  const zLabel = zoneNameByKey(zk);
+  const lowSample = (hZone <= 1 && totalHourJobs < 4 && dwellWins === 0);
+
+  let reason = "";
+  if (lowSample) {
+    reason = `ช่วง ${currentHh}.00 งานในระบบและย่าน${zLabel}ยังมีสถิติน้อย จึงคำนวณด้วยเกณฑ์ระมัดระวัง`;
+  } else if (hZone >= 3 && freeCount <= 1) {
+    reason = `ช่วง ${currentHh}.00 ย่าน${zLabel}มีงานออกแล้ว ${hZone} งาน และคนรอน้อย จังหวะรับงานค่อนข้างเปิด`;
+  } else if (hZone >= 2 && freeCount >= 3) {
+    reason = `ช่วง ${currentHh}.00 ย่าน${zLabel}มีงานออก ${hZone} งาน แต่มีคนรอกระจุก ${freeCount} คัน อาจต้องรอรอบตามคิว`;
+  } else if (dwellWins > 0 && latestGapMs !== null && latestGapMs <= 10 * 60 * 1000) {
+    reason = `ย่าน${zLabel}มีประวัติจอดรอแล้วได้งานจริง และจังหวะรับงานต่อล่าสุดขยับไวใน ${formatGapTh(latestGapMs)}`;
+  } else if (hZone > 0) {
+    reason = `ช่วง ${currentHh}.00 ย่าน${zLabel}มีงานออกแล้ว ${hZone} งาน (ทั้งชั่วโมง ${totalHourJobs} งาน) · ${opts.kind || "จุดรองาน"}`;
+  } else {
+    reason = `ช่วง ${currentHh}.00 ย่าน${zLabel}ยังไม่มีงานออกในชั่วโมงนี้ · ${opts.kind || "จุดรองาน"} อิงจังหวะพื้นที่และสถิติย้อนหลัง`;
+  }
+
+  if (getActiveFilterLabels_().length) {
+    reason += " · ปรับตาม [" + getActiveFilterLabels_().join(" + ") + "]";
+  }
+
+  return { pct, reason, lowSample };
+}
+
 async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   if (!res || !res.ok) return false;
   ingestLiveStatusRows_(res, Date.now());
@@ -2022,7 +2159,9 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
 
   const distTxt = finalDistM !== null ? (" " + formatRoadDistText_(finalDistM)) : "";
   const spotName = sanitizeDisplayText_(spot.name, "");
-  const zLabel = spot.zoneKey ? zoneNameByKey(spot.zoneKey) : "";
+  const zObj = hasCoords ? nearestZone(spotLat, spotLon) : null;
+  const zk = spot.zoneKey || (zObj ? zObj.k : "z0");
+  const zLabel = zObj ? zObj.name : (spot.zoneKey ? zoneNameByKey(spot.zoneKey) : "");
   const greetingText = sanitizeDisplayText_(convo.greeting, "");
   const titleText = (!aiEnabled || needLocation)
     ? ""
@@ -2033,6 +2172,32 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const rawMsg = sanitizeDisplayText_(convo.message || res.hint || res.replyText || "", "");
   const cleanMsg = (!aiEnabled || needLocation) ? "" : (stripMapsUrlFromText_(rawMsg) + durMinText);
   const rawQuestion = (!aiEnabled || needLocation) ? "" : sanitizeDisplayText_(convo.question || "", "");
+
+  const nowMs = Date.now();
+  const curHh = bkkParts(nowMs).hh;
+  const maxHourZone = Math.max(1, ...ZONES.map(z => stats.hourZoneSum[z.k] || 0));
+  const zZoneObj = ZONES.find(z => z.k === zk);
+  const chanceEval = (!aiEnabled || needLocation)
+    ? { pct: null, reason: "" }
+    : computeSpotWinChancePct_({
+        zoneKey: zk,
+        currentHh: curHh,
+        hourZoneJobs: stats.hourZoneSum[zk] || 0,
+        maxHourZoneJobs: maxHourZone,
+        totalHourJobs: stats.hourTotal || 0,
+        adjZoneJobs: 0,
+        freeCount: zZoneObj ? zZoneObj.f : 0,
+        dwellWins: 0,
+        passThroughWins: 0,
+        bestGapMs: stats.zoneBestSeqMap[zk] ? stats.zoneBestSeqMap[zk].gapMs : null,
+        latestGapMs: stats.zoneLatestSeqMap[zk] ? stats.zoneLatestSeqMap[zk].gapMs : null,
+        distKm: finalDistM !== null ? (finalDistM / 1000) : 0,
+        kind: spotName || "จุดรองาน"
+      });
+
+  const combinedReason = (!aiEnabled || needLocation)
+    ? ""
+    : (chanceEval.reason + (cleanMsg ? " · " + cleanMsg : ""));
 
   const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
   const parsedFromLink = parseLatLonFromAnyUrl_(res.mapLink || "") || parseLatLonFromAnyUrl_(rawMsg);
@@ -2098,9 +2263,10 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
       )
     },
     modeLabel: modeDisplay,
+    chancePct: chanceEval.pct,
     greeting: (!aiEnabled || needLocation) ? "" : greetingText,
     title: titleText,
-    reason: cleanMsg,
+    reason: combinedReason,
     question: rawQuestion,
     showButtons: showButtons,
     actions: cleanActions,
@@ -2152,9 +2318,10 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
       needLocation: false,
       locationAlert: { show: false, title: "", message: "" },
       modeLabel: localRec.modeLabel || "AI วิเคราะห์จุดรอ",
+      chancePct: localRec.chancePct,
       greeting: "สวัสดีครับ",
       title: localRec.title,
-      reason: localRec.reason + " (เรียนรู้จากสถิติจอดรอจริง)",
+      reason: localRec.reason,
       question: "จุดนี้จอดรอสะดวกและตรงจังหวะไหมครับ?",
       showButtons: true,
       actions: [
@@ -2661,6 +2828,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     return {
       ready: false,
       modeLabel: "ปิด AI ชั่วคราว",
+      chancePct: null,
       title: "",
       reason: "",
       navUrl: "#"
@@ -2679,6 +2847,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     return {
       ready: false,
       modeLabel: "ปิด AI ชั่วคราว",
+      chancePct: null,
       title: "",
       reason: "",
       navUrl: "#"
@@ -2705,6 +2874,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     (brain.driverSpots && brain.driverSpots[brainKey] && brain.driverSpots[brainKey].spots) || {}
   );
   const myDriverHourSpots = (brain.driverSpots && brain.driverSpots[brainKey] && brain.driverSpots[brainKey].hours && brain.driverSpots[brainKey].hours[currentHh]) || {};
+  const myDriverZoneMap = (meObj && meObj.jobsDay === activeDay && meObj.jz && typeof meObj.jz === "object") ? meObj.jz : {};
   const globalSpotsMap = Object.assign(
     {},
     (sharedAiStats && sharedAiStats.globalSpots) || {},
@@ -2771,6 +2941,8 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     });
   }
 
+  const maxHourZoneDemand = Math.max(1, ...Object.values(hourZoneDemand).map(v => Number(v) || 0));
+
   const prevSpotId = (currentBalanceNavTarget && currentBalanceNavTarget.spotId) ||
     (lockedAiRec && lockedAiRec.spotId) || null;
 
@@ -2798,6 +2970,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
 
     const mySpotCount = Number((myDriverSpots[c.id] && myDriverSpots[c.id].count) || 0);
     const mySpotHourCount = Number(myDriverHourSpots[c.id] || 0);
+    const myZoneJobsCount = Number(myDriverZoneMap[zk] || 0);
     const learnedHour = Number(myHourBiasMap[zk]) || 0;
     const learnedZone = Number(myZoneBiasMap[zk]) || 0;
 
@@ -2808,6 +2981,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
       (spotHourBonus * 9) +
       (mySpotCount * 14) +
       (mySpotHourCount * 12) +
+      (myZoneJobsCount * 4) +
       (hZone * 16) +
       (adjZone * 7) +
       learnedHour +
@@ -2844,25 +3018,35 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
       score -= 45;
     }
 
-    let reason = "";
-    if (mySpotCount > 0) {
-      reason = `จุดประจำที่ได้งาน ${mySpotCount} ครั้ง · ${c.kind} · ว่าง ${fCount} คน · ~${distKm.toFixed(1)} กม.`;
-    } else if (dwellWins > 0) {
-      reason = `จอดรอจริงแล้วได้งาน ${dwellWins} ครั้ง · โซน${zoneNameByKey(zk)} ช่วง ${currentHh}.00 (${hZone} งาน) · ~${distKm.toFixed(1)} กม.`;
-    } else {
-      reason = `${c.kind} · โซน${zoneNameByKey(zk)} ช่วง ${currentHh}.00 (${hZone} งาน · ว่าง ${fCount}) · ~${distKm.toFixed(1)} กม.`;
-    }
+    const chanceInfo = computeSpotWinChancePct_({
+      zoneKey: zk,
+      currentHh: currentHh,
+      hourZoneJobs: hZone,
+      maxHourZoneJobs: maxHourZoneDemand,
+      totalHourJobs: stats.hourTotal || 0,
+      adjZoneJobs: adjZone,
+      freeCount: fCount,
+      dwellWins: dwellWins,
+      passThroughWins: passWins,
+      bestGapMs: stats.zoneBestSeqMap[zk] ? stats.zoneBestSeqMap[zk].gapMs : null,
+      latestGapMs: stats.zoneLatestSeqMap[zk] ? stats.zoneLatestSeqMap[zk].gapMs : null,
+      personalSlotCount: mySpotHourCount,
+      personalZoneCount: myZoneJobsCount,
+      learnedHourBias: learnedHour,
+      learnedZoneBias: learnedZone,
+      distKm: distKm,
+      safeScore: c.safeScore,
+      kind: c.kind
+    });
 
-    const activeFilterNames = getActiveFilterLabels_();
-    if (activeFilterNames.length) {
-      reason += " · [" + activeFilterNames.join(" + ") + "]";
-    }
+    const reason = chanceInfo.reason + " · ~" + distKm.toFixed(1) + " กม.";
 
     if (!best || score > best.score) {
       const dirUrl = safeMapsDirUrl(c.lat, c.lon);
-      const baseModeLabel = mySpotCount > 0
-        ? "จุดประจำได้งานจริง"
-        : (dwellWins > 0 ? "จุดจอดรอได้งานจริง" : "จุดจอดรอแนะนำ");
+      const activeFilterNames = getActiveFilterLabels_();
+      const baseModeLabel = chanceInfo.lowSample
+        ? "ข้อมูลช่วงนี้ยังน้อย"
+        : (chanceInfo.pct >= 72 ? "จังหวะงานเปิด" : (chanceInfo.pct >= 52 ? "สมดุลพอไปได้" : "ระวังคิว/รอจังหวะ"));
       best = {
         ready: !!dirUrl,
         spotId: c.id,
@@ -2870,6 +3054,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
         modeLabel: activeFilterNames.length
           ? (baseModeLabel + " · " + activeFilterNames.join(" + "))
           : baseModeLabel,
+        chancePct: chanceInfo.pct,
         zoneKey: zk,
         zoneName: zoneNameByKey(zk),
         lat: c.lat,
@@ -2887,6 +3072,7 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
     return {
       ready: false,
       modeLabel: "AI ชี้พิกัด",
+      chancePct: null,
       title: "",
       reason: "",
       navUrl: "#"
@@ -2964,7 +3150,7 @@ function buildAiSpotWidgetHtml(nowMs) {
     return (
       `<div class="ai-widget-card">` +
         `<div class="ai-widget-top">` +
-          `<span class="ai-mode-pill is-off">${escapeHtml(badgeText)}</span>` +
+          `<div class="ai-top-left-group"><span class="ai-mode-pill is-off">${escapeHtml(badgeText)}</span></div>` +
           `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
         `</div>` +
         filterBarHtml +
@@ -2977,6 +3163,14 @@ function buildAiSpotWidgetHtml(nowMs) {
   }
 
   const displayData = active || localRec;
+  const pctVal = (displayData.chancePct !== undefined && displayData.chancePct !== null)
+    ? Number(displayData.chancePct)
+    : localRec.chancePct;
+  const pctBadgeCls = pctVal >= 70 ? "" : (pctVal >= 48 ? " mid" : " low");
+  const pctBadgeHtml = (typeof pctVal === "number" && !Number.isNaN(pctVal))
+    ? `<span class="ai-chance-badge${pctBadgeCls}">โอกาส ${pctVal}%</span>`
+    : "";
+
   if (!currentBalanceNavTarget && localRec.ready && typeof localRec.lat === "number" && typeof localRec.lon === "number") {
     currentBalanceNavTarget = {
       spotId: localRec.spotId,
@@ -3030,7 +3224,7 @@ function buildAiSpotWidgetHtml(nowMs) {
   const cleanGreeting = sanitizeDisplayText_(displayData.greeting, "");
   const cleanTitle = sanitizeDisplayText_(displayData.title, "กำลังหาจุดรองาน...");
   const cleanReason = sanitizeDisplayText_(
-    selectedAiFilters.size > 0 ? localRec.reason : displayData.reason,
+    (selectedAiFilters.size > 0 || !displayData.reason) ? localRec.reason : displayData.reason,
     ""
   );
   const cleanQuestion = sanitizeDisplayText_(displayData.question, "");
@@ -3039,7 +3233,7 @@ function buildAiSpotWidgetHtml(nowMs) {
   return (
     `<div class="ai-widget-card">` +
       `<div class="ai-widget-top">` +
-        `<span class="ai-mode-pill">${escapeHtml(badgeText)}</span>` +
+        `<div class="ai-top-left-group">${pctBadgeHtml}<span class="ai-mode-pill">${escapeHtml(badgeText)}</span></div>` +
         `<span class="ai-page-hint">แตะการ์ดดูสถิติ/นาฬิกา</span>` +
       `</div>` +
       filterBarHtml +
@@ -3237,7 +3431,7 @@ const zonePolyLayer = L.layerGroup().addTo(map);
 const alertMarkerLayer = L.layerGroup().addTo(map);
 const layer = L.layerGroup().addTo(map);
 
-// ====== จุดพิกัดอ้างอิงสำหรับช่วยกำหนดโซน (ตัดจุดซ้ำที่ไม่มีผลออกแล้ว) ======
+// ====== จุดพิกัดอ้างอิงสำหรับช่วยกำหนดโซน ======
 const ZONE_REFERENCE_POINTS = [
   { name: "จุดเพิ่ม_สมัยคงคา_1", zoneKey: "z10", lat: 9.7419, lon: 99.9886, radiusM: 120 },
   { name: "จุดเพิ่ม_สมัยคงคา_2", zoneKey: "z10", lat: 9.7438, lon: 99.9875, radiusM: 120 },
@@ -5097,624 +5291,566 @@ function computeStats(nowMs = Date.now()) {
     allZoneDayJobs = dayTotal;
   }
 
+  const hourTopZones = Object.keys(hourZoneSum)
+    .map(zk => ({ zk: zk, name: zoneNameByKey(zk), count: hourZoneSum[zk] }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+
+  const topPeakSlots = Object.keys(hourTotalSum)
+    .map(hk => ({ hk: hk, slotLabel: formatHourSlot(hk), count: hourTotalSum[hk] }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+
   let myTopZone = null;
-  const curDriver = (myId && store[myId]) ? store[myId] : null;
-  if (curDriver && curDriver.jobsDay === today && curDriver.jz && typeof curDriver.jz === "object") {
-    let bestCnt = 0;
-    for (const z of ZONES) {
-      const c = Number(curDriver.jz[z.k]) || 0;
-      if (c > bestCnt) {
-        bestCnt = c;
-        myTopZone = { name: z.name, count: c };
-      }
+  const me = myId && store[myId];
+  if (me && me.jobsDay === today && me.jz && typeof me.jz === "object") {
+    let bestK = null, bestV = 0;
+    for (const k in me.jz) {
+      const v = Number(me.jz[k]) || 0;
+      if (v > bestV) { bestV = v; bestK = k; }
+    }
+    if (bestK && bestV > 0) {
+      myTopZone = { key: bestK, name: zoneNameByKey(bestK), count: bestV };
     }
   }
 
-  const hourTopZones = ZONES
-    .map(z => ({name: z.name, count: hourZoneSum[z.k] || 0}))
-    .filter(x => x.count > 0)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 2);
-
-  const topPeakSlots = Object.keys(hourTotalSum)
-    .map(hk => ({
-      hh: hk,
-      slot: formatHourSlot(hk),
-      count: hourTotalSum[hk] || 0
-    }))
-    .filter(x => x.count > 0)
-    .sort((a, b) => b.count - a.count || String(a.hh).localeCompare(String(b.hh)));
-
   stats = {
-    today: today,
-    hh: hh,
+    today,
+    hh,
     slotLabel: p.slotLabel,
-    maxTotal: maxTotal,
-    dayTotal: dayTotal,
-    zoneMax: zoneMax,
-    zoneDayJobs: zoneDayJobs,
-    allZoneDayJobs: allZoneDayJobs,
-    zoneBestSeqMap: zoneBestSeqMap,
-    zoneLatestSeqMap: zoneLatestSeqMap,
-    hourZoneSum: hourZoneSum,
-    hourTotal: hourTotal,
-    hourTopZones: hourTopZones,
-    topPeakSlots: topPeakSlots,
-    myTopZone: myTopZone,
-    firstJobTime: firstJobTime,
-    lastJobTime: lastJobTime
+    maxTotal,
+    dayTotal,
+    zoneMax,
+    zoneDayJobs,
+    allZoneDayJobs,
+    zoneBestSeqMap,
+    zoneLatestSeqMap,
+    hourZoneSum,
+    hourTotal,
+    hourTopZones,
+    topPeakSlots,
+    myTopZone,
+    firstJobTime,
+    lastJobTime
   };
 }
 
 function renderMine() {
-  const el = document.getElementById("mine");
-  if (!unlocked || isUiMinimized) { el.style.display = "none"; return; }
+  const meEl = document.getElementById("me");
+  const mineEl = document.getElementById("mine");
+  if (!unlocked || isUiMinimized) {
+    meEl.style.display = "none";
+    mineEl.style.display = "none";
+    lastMineRenderHtml = "";
+    return;
+  }
+
   const nowMs = Date.now();
-  const curParts = bkkParts(nowMs);
-  const activeDay = stats.today || curParts.day;
-  const activeSlot = stats.slotLabel || curParts.slotLabel;
-
-  let secMe = "";
-  let secZone = "";
-  let secHot = "";
-  let secDay = "";
+  const activeDay = stats.today || bkkParts(nowMs).day;
   const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
-  const d = (myId && store[myId]) ? store[myId] : null;
 
-  if (d) {
-    const isToday = d.jobsDay === activeDay;
-    const mine = isToday ? (Number(d.jobs) || 0) : 0;
-    const pct = stats.maxTotal > 0 ? Math.min(100, Math.round(mine / stats.maxTotal * 100)) : 0;
-    const isBusy = d.status === "busy";
-    const counterText = formatStatusCounter(d.statusSinceTs || d.ts, nowMs);
-    const stText = (isBusy ? "รับงานอยู่" : "ว่าง") + (counterText ? " " + counterText : "");
-    const stBadge = isBusy
-      ? "<span class='my-st-busy'>" + escapeHtml(stText) + "</span>"
-      : "<span class='my-st-free'>" + escapeHtml(stText) + "</span>";
-    secMe += "<div class='mine-top-row'><span>งานวันนี้ของคุณ " + mine + " งาน · " + pct + "%</span>" + stBadge + "</div>";
-    if (z) {
-      const zMine = (isToday && d.jz) ? (Number(d.jz[z.k]) || 0) : 0;
-      const zMax = stats.zoneMax[z.k] || 0;
-      secZone += "ได้งานในโซน " + escapeHtml(z.name) + ": " + zMine + " งาน · " +
-        (zMax > 0 ? Math.min(100, Math.round(zMine / zMax * 100)) + "%" : "ยังไม่มีใครได้งาน");
-    }
-    secHot += "โซนที่คุณได้งานเยอะสุด: " + (stats.myTopZone
-      ? escapeHtml(stats.myTopZone.name) + " (" + stats.myTopZone.count + " งาน · " +
-        (mine > 0 ? Math.min(100, Math.round(stats.myTopZone.count / mine * 100)) + "%" : "0%") + ")"
-      : "ยังไม่มี");
-  } else {
-    secMe += "<span style='color:#9a3412'>กำลังผูก ID เครื่องของคุณ</span><br>" +
-      "<span style='font-weight:400'>" + escapeHtml(sanitizeDisplayText_(pairHint, "รอพิกัด GPS ชัดเจนเพื่อจับคู่ ID ของคุณโดยไม่ปนคนอื่น…")) + "</span>";
+  let me = (myId && store[myId]) ? store[myId] : null;
+  if (!me && sheetMatchedCandidate && sheetMatchedCandidate.id && store[sheetMatchedCandidate.id]) {
+    me = store[sheetMatchedCandidate.id];
   }
 
-  const tz = stats.hourTopZones || [];
-  const hotLine = "งานออกมากสุด (" + escapeHtml(activeSlot) + "): " + (tz.length
-    ? tz.map((x, i) => "#" + (i + 1) + " " + escapeHtml(x.name) + " (" + x.count + ")").join(" · ")
-    : "ยังไม่มีงานในช่วงนี้");
-  secHot = hotLine + (secHot ? "<br>" + secHot : "");
+  if (!me) {
+    meEl.style.display = "none";
+    mineEl.style.display = "none";
+    lastMineRenderHtml = "";
+    return;
+  }
 
-  const zBest = z ? (stats.zoneBestSeqMap[z.k] || null) : null;
-  const zLatest = z ? (stats.zoneLatestSeqMap[z.k] || null) : null;
+  const isToday = me.jobsDay === activeDay;
+  const myTodayJobs = isToday ? (Number(me.jobs) || 0) : 0;
+  const myZoneJobs = (z && isToday && me.jz) ? (Number(me.jz[z.k]) || 0) : 0;
+  const zoneLabel = z ? ("โซน" + z.name) : "นอกโซน";
+  const isBusyNow = me.status === "busy";
+  const stCls = isBusyNow ? "my-st-busy" : "my-st-free";
+  const stText = isBusyNow ? "รับงานอยู่" : "ว่าง";
+
+  meEl.innerHTML =
+    `<div class="mine-top-row">` +
+      `<span>${escapeHtml(zoneLabel)}</span>` +
+      `<span class="${stCls}">${escapeHtml(stText)}</span>` +
+    `</div>`;
+  meEl.style.display = "block";
+
+  const dayScores = [];
+  for (const id in store) {
+    if (!isVerifiedRealDispatch(id)) continue;
+    const d = store[id];
+    if (!d || d.jobsDay !== activeDay) continue;
+    const c = Number(d.jobs) || 0;
+    if (c > 0) dayScores.push(c);
+  }
+  const dayRankStrip = buildRankStripHtml(dayScores, myTodayJobs, "วันนี้");
+
+  const zoneScores = [];
   if (z) {
-    const zJobs = Number(stats.zoneDayJobs[z.k]) || 0;
-    const denom = (Number(stats.allZoneDayJobs) > 0)
-      ? Number(stats.allZoneDayJobs)
-      : (Number(stats.dayTotal) || 0);
-    const zoneSharePct = (zJobs > 0 && denom > 0)
-      ? Math.min(100, Math.round(zJobs / denom * 100))
-      : 0;
-    const zHourJobs = Number((stats.hourZoneSum && stats.hourZoneSum[z.k]) || 0);
-    const hourDenom = Number(stats.hourTotal) || 0;
-    const zoneHourPct = (zHourJobs > 0 && hourDenom > 0)
-      ? Math.min(100, Math.round(zHourJobs / hourDenom * 100))
-      : 0;
-    const bestLine = zBest
-      ? "เร็วสุด: " + escapeHtml(zoneNameByKey(zBest.toZone || z.k)) +
-        " รองานใหม่ " + escapeHtml(formatGapTh(zBest.gapMs)) + " ได้งานเวลา " + escapeHtml(zBest.hm)
-      : "เร็วสุด: " + escapeHtml(z.name) + " · ยังไม่มีสถิติวันนี้";
-    const isSameAsBest = !!(
-      zBest && zLatest &&
-      (zLatest.toZone || z.k) === (zBest.toZone || z.k) &&
-      zLatest.gapMs === zBest.gapMs &&
-      zLatest.hm === zBest.hm
-    );
-    const latestLine = zLatest
-      ? "งานล่าสุด: " + escapeHtml(zoneNameByKey(zLatest.toZone || z.k)) +
-        " รองานใหม่ " + escapeHtml(formatGapTh(zLatest.gapMs)) + " ได้งานเวลา " + escapeHtml(zLatest.hm) +
-        (isSameAsBest ? " (เป็นสถิติเร็วสุดของวันนี้)" : "")
-      : "งานล่าสุด: ยังไม่มี";
-    const rateLine = "อัตราการได้งาน " + escapeHtml(z.name) + ": " + zoneSharePct + "% · ณ เวลานี้ (" + escapeHtml(activeSlot) + "): " + zoneHourPct + "%";
-    secZone += (secZone ? "<br>" : "") + rateLine + "<br>" + latestLine + "<br>" + bestLine;
-  } else {
-    secZone += (secZone ? "<br>" : "") + "อยู่นอกโซน · ยังไม่มีสถิติรับงานต่อของโซน";
+    for (const id in store) {
+      if (!isVerifiedRealDispatch(id)) continue;
+      const d = store[id];
+      if (!d || d.jobsDay !== activeDay) continue;
+      const c = (d.jz && typeof d.jz === "object") ? (Number(d.jz[z.k]) || 0) : 0;
+      if (c > 0) zoneScores.push(c);
+    }
   }
+  const zoneRankStrip = z ? buildRankStripHtml(zoneScores, myZoneJobs, zoneLabel) : "";
 
-  secDay += (stats.firstJobTime
-    ? "งานแรกวันนี้: " + escapeHtml(stats.firstJobTime) + " · ล่าสุด: " + escapeHtml(stats.lastJobTime)
-    : "งานแรกวันนี้: - · ล่าสุด: ยังไม่มีงาน");
+  const slotBarHtml = buildSlotPossessionBarHtml(nowMs, stats.hh, z ? z.k : null);
 
-  const peakSlots = stats.topPeakSlots || [];
-  let peakText = "ยังไม่มี";
-  if (peakSlots.length > 0) {
-    const topCount = peakSlots[0].count;
-    const tiedSlots = peakSlots.filter(x => x.count === topCount);
-    peakText = tiedSlots.map(x => escapeHtml(x.slot)).join(" · ") + " ทั้งหมด " + topCount + " งาน";
+  let html = `<div class="mine-sec">${dayRankStrip}</div>`;
+  if (z) {
+    html += `<div class="mine-sec">${zoneRankStrip}</div>`;
   }
-  secDay += "<br>ช่วงเวลาที่งานออกมากสุด: " + peakText;
-  secDay += "<br>รวมงานทั้งหมดวันนี้: " + stats.dayTotal + " งาน";
+  html += `<div class="mine-sec">${slotBarHtml}</div>`;
 
-  secDay += "<br><span style='font-size:10.5px;font-weight:400;color:#475569'>หมายเหตุ: ตัดยอดวันใหม่ 05.00 น. · หากข้อมูลไม่ตรงให้กดปุ่มรีเฟรสข้อมูล</span>";
-  const nextHtml =
-    "<div class='mine-sec'>" + secMe + "</div>" +
-    "<div class='mine-sec'>" + secZone + "</div>" +
-    "<div class='mine-sec'>" + secHot + "</div>" +
-    "<div class='mine-sec'>" + secDay + "</div>";
-
-  if (nextHtml !== lastMineRenderHtml) {
-    lastMineRenderHtml = nextHtml;
-    el.innerHTML = nextHtml;
+  mineEl.style.display = "flex";
+  if (html !== lastMineRenderHtml) {
+    lastMineRenderHtml = html;
+    mineEl.innerHTML = html;
   }
-  el.style.display = "flex";
-}
-
-function lockToGate(msg) {
-  const wasUnlocked = unlocked;
-  unlocked = false;
-  document.body.classList.remove("is-unlocked");
-  stopMiniHudClockTimer();
-  if (wasUnlocked) kickedFromMap = true;
-  staleSince = 0;
-  lastTraccarLiveState = null;
-  currentBalanceNavTarget = null;
-  serverAiData = null;
-  serverAiFeedback = "";
-  activeDrawerZoneKey = null;
-  lastZoneMarkersSig = "";
-  lastMineRenderHtml = "";
-  renderBusyDrawer();
-  renderAlertBanner();
-  document.getElementById("alertModal").style.display = "none";
-  layer.clearLayers();
-  document.getElementById("alertFab").style.display = "none";
-  document.getElementById("miniDockBtn").style.display = "none";
-  document.getElementById("switchBtn").style.display = "none";
-  document.getElementById("nf").textContent = "0";
-  document.getElementById("nb").textContent = "0";
-  document.getElementById("me").style.display = "none";
-  document.getElementById("mine").style.display = "none";
-  document.getElementById("gate").style.display = "flex";
-  setGateError(msg);
-  syncGateClearBtn();
 }
 
 function load() {
-  if (!unlocked) return;
-  const st = document.getElementById("status");
-  try {
-    const data = store || {};
-    const now = Date.now();
-    const activeDay = bkkParts(now).day;
+  const now = Date.now();
+  const zByK = {};
+  for (const z of ZONES) { z.f = 0; z.b = 0; zByK[z.k] = z; }
+  let nf = 0, nb = 0;
+  const busyList = [];
+  let latestBusy = null;
+  let latestBusyEventMs = -1;
 
-    for (const id in data) {
-      const d = data[id];
-      if (!d || typeof d !== "object" || Array.isArray(d)) continue;
-      if (typeof d.lat !== "number" || typeof d.lon !== "number" || !onIsland(d.lat, d.lon)) continue;
-      if (d.status === "off" || d.status === "offline") continue;
-      const ts = tsOf(d);
-      if (ts && (now - ts) > OFFLINE_MS) continue;
-      updateCounterDispatchGate(id, d, now);
-      updateDriverMotionTracking(id, d, now);
-    }
-
-    computeStats(now);
-
-    const zMap = {};
-    ZONES.forEach(z => { z.f = 0; z.b = 0; zMap[z.k] = z; });
-
-    let nf = 0, nb = 0, last = 0;
-    const pts = [];
-    const busyList = [];
-    let latestBusy = null;
-
-    for (const id in data) {
-      const d = data[id];
-      if (!d || typeof d !== "object" || Array.isArray(d)) continue;
-      if (typeof d.lat !== "number" || typeof d.lon !== "number" || !onIsland(d.lat, d.lon)) continue;
-      if (d.status === "off" || d.status === "offline") continue;
-      const ts = tsOf(d);
-      if (!ts || (now - ts) > OFFLINE_MS) continue;
-      if (ts > last) last = ts;
-
-      const isBusy = d.status === "busy";
-      const z = nearestZone(d.lat, d.lon);
-
-      if (isBusy) {
-        nb++;
-        if (z) z.b++;
-        const jobInfo = extractBusyJobInfo(d, z ? z.k : null, activeDay, id);
-        const entry = {
-          id: id,
-          isMe: !!(myId && id === myId),
-          curZoneKey: z ? z.k : null,
-          curZoneName: z ? z.name : "นอกโซน",
-          fromZone: jobInfo.fromZone,
-          toZone: jobInfo.toZone || (z ? z.k : null),
-          prevJobTime: jobInfo.prevJobTime,
-          currentJobTime: jobInfo.currentJobTime,
-          eventMs: jobInfo.eventMs || ts
-        };
-        busyList.push(entry);
-        if (!latestBusy || entry.eventMs > latestBusy.eventMs) {
-          latestBusy = entry;
-        }
-      } else {
-        nf++;
-        if (z) z.f++;
+  for (const id in store) {
+    const d = store[id];
+    if (!d || typeof d.lat !== "number" || typeof d.lon !== "number") continue;
+    updateDriverMotionTracking(id, d, now);
+    updateCounterDispatchGate(id, d, now);
+    if (!isTrackcarActive(d, now)) continue;
+    const z = nearestZone(d.lat, d.lon);
+    const isBusy = d.status === "busy";
+    if (isBusy) {
+      nb++;
+      if (z) z.b++;
+      const jobInfo = extractBusyJobInfo(d, z ? z.k : null, bkkParts(now).day, id);
+      const item = {
+        id: id,
+        isMe: !!(myId && id === myId),
+        curZoneKey: z ? z.k : null,
+        curZoneName: z ? z.name : "นอกโซน",
+        fromZone: jobInfo.fromZone,
+        toZone: jobInfo.toZone,
+        prevJobTime: jobInfo.prevJobTime,
+        currentJobTime: jobInfo.currentJobTime,
+        eventMs: jobInfo.eventMs || 0
+      };
+      busyList.push(item);
+      if (item.eventMs > latestBusyEventMs) {
+        latestBusyEventMs = item.eventMs;
+        latestBusy = item;
       }
-
-      if (!z) pts.push([d.lat, d.lon]);
+    } else {
+      nf++;
+      if (z) z.f++;
     }
+  }
 
-    lastBusyList = busyList;
-    lastLatestBusy = latestBusy;
+  lastBusyList = busyList;
+  lastLatestBusy = latestBusy;
 
-    document.getElementById("nf").textContent = nf;
-    document.getElementById("nb").textContent = nb;
+  document.getElementById("nf").textContent = nf;
+  document.getElementById("nb").textContent = nb;
+  computeStats(now);
+  syncAiWithTraccarStatus_(now);
 
-    const latestZoneKey = (latestBusy && (latestBusy.toZone || latestBusy.curZoneKey)) || null;
-    const maxHourCount = Math.max(0, ...Object.values(stats.hourZoneSum || {}));
-    const zoneMarkersSig = ZONES.map(z => {
-      const hCnt = Number((stats.hourZoneSum && stats.hourZoneSum[z.k]) || 0);
-      const hc = hourHeatClass(hCnt, maxHourCount);
-      const isLatestZone = !!(latestZoneKey && latestZoneKey === z.k);
-      return `${z.k}:${z.f}:${z.b}:${hc}:${isLatestZone ? 1 : 0}`;
-    }).join("|") + "|" + pts.map(p => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join(";");
+  const curHh = bkkParts(now).hh;
+  const maxHourZoneVal = Math.max(0, ...ZONES.map(z => stats.hourZoneSum[z.k] || 0));
+  const latestBusyZoneKey = latestBusy ? latestBusy.curZoneKey : null;
 
-    if (zoneMarkersSig !== lastZoneMarkersSig) {
-      lastZoneMarkersSig = zoneMarkersSig;
-      layer.clearLayers();
-      for (const z of ZONES) {
-        const hCnt = Number((stats.hourZoneSum && stats.hourZoneSum[z.k]) || 0);
-        const hc = hourHeatClass(hCnt, maxHourCount);
-        const isLatestZone = !!(latestZoneKey && latestZoneKey === z.k);
-        const cls = ["zone"];
-        if (z.b > 0) cls.push("has-busy");
-        if (hc) cls.push(hc);
-        if (isLatestZone) cls.push("latest-chase");
+  const zoneSigParts = ZONES.map(z => {
+    const showLabel = (z.f > 0 || z.b > 0) ? 1 : 0;
+    const hCnt = stats.hourZoneSum[z.k] || 0;
+    const heatCls = hourHeatClass(hCnt, maxHourZoneVal);
+    const isLatestChase = (latestBusyZoneKey && z.k === latestBusyZoneKey) ? 1 : 0;
+    return `${z.k}:${showLabel}:${z.f}:${z.b}:${hCnt}:${heatCls}:${isLatestChase}`;
+  });
+  const nextZoneSig = zoneSigParts.join("|");
 
-        const html = "<div class='" + cls.join(" ") + "' data-zone-key='" + escapeHtml(z.k) + "'>" +
-          "<span class='zn'>" + escapeHtml(z.name) + "</span><br>" +
-          "<span class='g'>ว่าง " + z.f + "</span>" +
-          "<span class='o'>รับ " + z.b + "</span></div>";
+  if (nextZoneSig !== lastZoneMarkersSig) {
+    lastZoneMarkersSig = nextZoneSig;
+    layer.clearLayers();
+    for (const z of ZONES) {
+      if (z.f <= 0 && z.b <= 0) continue;
 
-        const marker = L.marker([z.lat, z.lon], {
-          icon: L.divIcon({className: "", iconSize: [0, 0], html: html})
-        }).addTo(layer);
+      const hCnt = stats.hourZoneSum[z.k] || 0;
+      const heatCls = hourHeatClass(hCnt, maxHourZoneVal);
+      const heatTitle = hCnt > 0
+        ? ` · ช่วง ${curHh}:00 ออกแล้ว ${hCnt} งาน`
+        : ` · ช่วง ${curHh}:00 ยังไม่มีงานออก`;
+      const isLatestChase = !!(latestBusyZoneKey && z.k === latestBusyZoneKey);
+      const latestCls = isLatestChase ? " latest-chase" : "";
+      const latestTitle = isLatestChase ? " · มีคนรับงานล่าสุดในโซนนี้" : "";
 
-        marker.on("click", () => {
-          if (z.b <= 0) return;
+      const busyAttr = z.b > 0 ? " has-busy" : "";
+      const m = L.marker([z.lat, z.lon], {
+        interactive: z.b > 0,
+        icon: L.divIcon({
+          className: "",
+          iconSize: [0, 0],
+          html: `<div class="zone${busyAttr}${heatCls ? " " + heatCls : ""}${latestCls}" title="${escapeHtml(z.name + heatTitle + latestTitle)}"><span class="zn">${escapeHtml(z.name)}</span><br><span class="g">ว่าง ${z.f}</span><span class="o">รับ ${z.b}</span></div>`
+        })
+      }).addTo(layer);
+
+      if (z.b > 0) {
+        m.on("click", e => {
+          if (e && e.originalEvent) e.originalEvent.stopPropagation();
+          playButtonSound("alert");
           activeDrawerZoneKey = (activeDrawerZoneKey === z.k) ? null : z.k;
           renderBusyDrawer();
         });
       }
-      for (const p of pts) {
-        L.circleMarker(p, {radius: 5, color: "#15803d", fillColor: "#22c55e", fillOpacity: .85, weight: 1.5}).addTo(layer);
-      }
     }
+  }
 
-    if (activeDrawerZoneKey) {
-      renderBusyDrawer();
+  renderBusyDrawer();
+
+  if (myPos) {
+    if (!meDot) {
+      meDot = L.circleMarker([myPos.lat, myPos.lon], {
+        radius: 7, color: "#fff", weight: 2, fillColor: "#2563eb", fillOpacity: 1
+      }).addTo(map).bindTooltip("คุณ");
+    } else {
+      meDot.setLatLng([myPos.lat, myPos.lon]);
     }
-
     if (!fitted) {
       fitted = true;
       fitMapAwayFromInfo(false);
     }
+  }
 
-    const meEl = document.getElementById("me");
-    const hasMeInStore = !!(myId && data[myId]);
-    const isMeOnline = !!(hasMeInStore && isTrackcarActive(data[myId], now));
-    const isMeBusy = !!(hasMeInStore && data[myId].status === "busy");
-    if (myPos) {
-      const zName = zoneOf(myPos.lat, myPos.lon);
-      const zObj = nearestZone(myPos.lat, myPos.lon);
-      const zJobs = (zObj && stats.zoneDayJobs) ? (Number(stats.zoneDayJobs[zObj.k]) || 0) : 0;
-      const myCounter = hasMeInStore ? formatStatusCounter(data[myId].statusSinceTs || data[myId].ts, now) : null;
-      const stLabel = !hasMeInStore
-        ? "กำลังจับคู่เครื่อง"
-        : (isMeOnline ? ((isMeBusy ? "รับงานอยู่" : "ว่าง") + (myCounter ? " " + myCounter : "")) : "ออฟไลน์");
-      meEl.textContent = "คุณอยู่ที่: " + zName + " · ได้งานวันนี้ " + zJobs + " งาน · " + stLabel;
-      meEl.style.display = "block";
-    } else if (hasMeInStore && typeof data[myId].lat === "number" && typeof data[myId].lon === "number") {
-      const zName = zoneOf(data[myId].lat, data[myId].lon);
-      const zObj = nearestZone(data[myId].lat, data[myId].lon);
-      const zJobs = (zObj && stats.zoneDayJobs) ? (Number(stats.zoneDayJobs[zObj.k]) || 0) : 0;
-      const myCounter = formatStatusCounter(data[myId].statusSinceTs || data[myId].ts, now);
-      const stLabel = isMeOnline ? ((isMeBusy ? "รับงานอยู่" : "ว่าง") + (myCounter ? " " + myCounter : "")) : "ออฟไลน์";
-      meEl.textContent = "พิกัดล่าสุดในระบบ: " + zName + " · ได้งานวันนี้ " + zJobs + " งาน · " + stLabel;
-      meEl.style.display = "block";
-    } else {
-      meEl.style.display = "none";
-    }
-
-    syncAiWithTraccarStatus_(now);
-    renderMine();
-    renderAlertBanner();
-    if (isUiMinimized) {
-      renderMiniHudClock(now);
-    }
-
-    const dText = last ? new Date(last).toLocaleTimeString("th-TH") : "-";
-    st.textContent = "อัปเดตล่าสุด " + dText + " · รอบ " + activeSlot;
-  } catch (e) {
-    st.textContent = "เกิดข้อผิดพลาดในการแสดงผล" + REFRESH_HINT;
+  renderMine();
+  if (unlocked && isUiMinimized) {
+    renderMiniHudClock(now);
+  }
+  renderAlertBanner();
+  if (unlocked) {
+    document.getElementById("status").textContent = "อัปเดตล่าสุด " + new Date(now).toLocaleTimeString("th-TH");
   }
 }
 
-function getLiveCandidates(now, pos) {
-  const list = [];
+function findCandidate() {
+  if (!myPos) return null;
+  const now = Date.now();
+  const candidates = [];
+
   for (const id in store) {
     const d = store[id];
-    if (!isLive(d, now)) continue;
-    const dist = distM(pos.lat, pos.lon, d.lat, d.lon);
-    if (dist > SOLO_CONFIRM_RADIUS_M) continue;
-    list.push({id, d, dist});
+    if (!isTrackcarActive(d, now)) continue;
+    const dist = distM(myPos.lat, myPos.lon, d.lat, d.lon);
+    if (dist > SOLO_RADIUS_M) continue;
+
+    let score = 0;
+    if (dist <= 8) score += 45;
+    else if (dist <= 15) score += 35;
+    else if (dist <= 25) score += 22;
+    else score += 10;
+
+    const ageMs = Math.max(0, now - tsOf(d));
+    if (ageMs <= 15000) score += 25;
+    else if (ageMs <= 45000) score += 18;
+    else if (ageMs <= 120000) score += 10;
+
+    const prev = candidateHistory[id];
+    let movedWithMe = false;
+    if (prev && prevValidPos) {
+      const myDelta = distM(prevValidPos.lat, prevValidPos.lon, myPos.lat, myPos.lon);
+      const drvDelta = distM(prev.lat, prev.lon, d.lat, d.lon);
+      if (myDelta >= MOVEMENT_CHECK_MIN_MOVE_M && drvDelta >= MOVEMENT_CHECK_MIN_MOVE_M * 0.6) {
+        const deltaDiff = Math.abs(myDelta - drvDelta);
+        if (deltaDiff <= Math.max(15, myDelta * 0.45)) {
+          score += 30;
+          movedWithMe = true;
+        }
+      }
+    }
+
+    candidateHistory[id] = { lat: d.lat, lon: d.lon, ts: now };
+    candidates.push({ id, dist, score, movedWithMe });
   }
-  return list;
-}
 
-function scoreCandidate(cand, now, pos, acc) {
-  let score = 0;
-  const dist = cand.dist;
-  if (dist <= 8) score += 45;
-  else if (dist <= 13) score += 36;
-  else if (dist <= SOLO_CONFIRM_RADIUS_M) score += 26;
+  candidates.sort((a, b) => b.score - a.score || a.dist - b.dist);
+  if (!candidates.length) return null;
 
-  const ageMs = Math.max(0, now - tsOf(cand.d));
-  if (ageMs <= 15000) score += 25;
-  else if (ageMs <= 45000) score += 18;
-  else score += 10;
-
-  const prev = candidateHistory[cand.id];
-  if (prev && typeof prev.lat === "number" && typeof prev.lon === "number") {
-    const dtSec = Math.max(1, (now - (prev.ts || now)) / 1000);
-    const dMove = distM(prev.lat, prev.lon, cand.d.lat, cand.d.lon);
-    const myMove = (prevValidPos && prevValidPosTs)
-      ? distM(prevValidPos.lat, prevValidPos.lon, pos.lat, pos.lon)
-      : 0;
-    if (myMove >= MOVEMENT_CHECK_MIN_MOVE_M && dMove >= MOVEMENT_CHECK_MIN_MOVE_M) {
-      const candSpd = dMove / dtSec;
-      const mySpd = myMove / Math.max(1, (now - prevValidPosTs) / 1000);
-      const speedDiff = Math.abs(candSpd - mySpd);
-      if (speedDiff <= 2.5) score += 20;
-      else if (speedDiff <= 6.0) score += 10;
-      else score -= 25;
-    } else if (dist <= 12) {
-      score += 8;
+  const best = candidates[0];
+  if (candidates.length > 1) {
+    const second = candidates[1];
+    if (!best.movedWithMe && Math.abs(best.score - second.score) < 12 && Math.abs(best.dist - second.dist) < 5) {
+      return null;
     }
   }
 
-  candidateHistory[cand.id] = {lat: cand.d.lat, lon: cand.d.lon, ts: now};
-  if (typeof acc === "number" && acc <= 15) score += 5;
-  return score;
-}
-
-function isMovementConsistent(pos, acc, now) {
-  if (!prevValidPos || !prevValidPosTs) return true;
-  const dtSec = (now - prevValidPosTs) / 1000;
-  if (dtSec <= 0) return true;
-  const movedM = distM(prevValidPos.lat, prevValidPos.lon, pos.lat, pos.lon);
-  if (movedM > MAX_GPS_JUMP_M && dtSec < 15) return false;
-  const speedMps = movedM / dtSec;
-  if (speedMps > MAX_IMPLIED_SPEED_MPS && movedM > 40) return false;
-  return true;
+  return best.score >= CANDIDATE_MIN_SCORE ? best : null;
 }
 
 function tryPair() {
+  if (myId || !myPos) return false;
   const now = Date.now();
-  if (isPastDailyCutoffForMyId(now)) {
-    clearSavedMyId();
-    pairHint = null;
-  }
-  if (!myPos) {
-    pairHint = "กำลังรอพิกัด GPS จากเครื่องของคุณ…";
-    return false;
-  }
-  if (typeof myPos.acc === "number" && myPos.acc > SOLO_CONFIRM_ACC_M) {
-    pairHint = "สัญญาณ GPS ยังคลาดเคลื่อน (±" + Math.round(myPos.acc) + " ม.) กรุณารอสักครู่…";
-    resetSoloStreak();
-    return false;
-  }
-  if (!isMovementConsistent(myPos, myPos.acc, now)) {
-    pairHint = "ตรวจพบการกระโดดของพิกัด GPS ชั่วคราว กำลังตรวจสอบความเสถียร…";
+  const c = findCandidate();
+  if (!c) {
     resetSoloStreak();
     return false;
   }
 
-  prevValidPos = {lat: myPos.lat, lon: myPos.lon};
-  prevValidPosTs = now;
+  const acc = (typeof myPos.acc === "number" && myPos.acc > 0) ? myPos.acc : 999;
+  const canConfirm = c.dist <= SOLO_CONFIRM_RADIUS_M && acc <= SOLO_CONFIRM_ACC_M;
 
-  if (myId && store[myId]) {
-    if (!isTrackcarActive(store[myId], now)) {
-      clearSavedMyId();
-    } else {
-      pairHint = null;
-      return true;
-    }
-  }
-
-  const cands = getLiveCandidates(now, myPos);
-  if (cands.length === 1 && cands[0].dist <= SOLO_CONFIRM_RADIUS_M) {
-    const only = cands[0];
-    const sc = scoreCandidate(only, now, myPos, myPos.acc);
-    if (sc >= CANDIDATE_MIN_SCORE) {
-      if (soloStreakId === only.id) soloStreakCount++;
-      else { soloStreakId = only.id; soloStreakCount = 1; }
-      if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
-        setMyId(only.id);
-        resetSoloStreak();
-        pairHint = null;
-        return true;
-      }
-      pairHint = "กำลังยืนยันตัวตนเครื่อง (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
-      return false;
-    }
-  }
-
-  if (cands.length > 1) {
-    const scored = cands
-      .map(c => ({id: c.id, dist: c.dist, score: scoreCandidate(c, now, myPos, myPos.acc)}))
-      .sort((a, b) => b.score - a.score);
-    const best = scored[0];
-    const second = scored[1];
-    if (best && best.score >= CANDIDATE_MIN_SCORE + 10 && (!second || (best.score - second.score) >= 15)) {
-      if (soloStreakId === best.id) soloStreakCount++;
-      else { soloStreakId = best.id; soloStreakCount = 1; }
-      if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
-        setMyId(best.id);
-        resetSoloStreak();
-        pairHint = null;
-        return true;
-      }
-      pairHint = "กำลังยืนยันเครื่องที่ตรงกับตำแหน่งของคุณ (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
-      return false;
-    }
+  if (!canConfirm) {
     resetSoloStreak();
-    pairHint = "มีคนขับหลายเครื่องอยู่ใกล้กันในระยะ " + SOLO_CONFIRM_RADIUS_M + " ม. กรุณาขยับห่างหรือรอให้พิกัดนิ่ง…";
     return false;
   }
 
-  const sheetCand = evaluateSheetCandidate_(now);
-  if (sheetCand && sheetCand.id && sheetCand.score >= CANDIDATE_MIN_SCORE) {
-    if (soloStreakId === sheetCand.id) soloStreakCount++;
-    else { soloStreakId = sheetCand.id; soloStreakCount = 1; }
-    if (soloStreakCount >= SOLO_CONFIRM_STREAK) {
-      setMyId(sheetCand.id);
-      resetSoloStreak();
-      pairHint = null;
-      return true;
-    }
-    pairHint = "กำลังยืนยันเครื่องจากตารางสถานะสด (" + soloStreakCount + "/" + SOLO_CONFIRM_STREAK + ")…";
+  if (soloStreakId === c.id) {
+    soloStreakCount += 1;
+  } else {
+    soloStreakId = c.id;
+    soloStreakCount = 1;
+  }
+
+  if (soloStreakCount < SOLO_CONFIRM_STREAK) {
     return false;
   }
 
-  fetchSheetLiveStatusSilently_(now);
+  setMyId(c.id);
   resetSoloStreak();
-  pairHint = "ไม่พบเครื่องที่ออนไลน์ตรงตำแหน่งของคุณในระยะ " + SOLO_CONFIRM_RADIUS_M + " ม. กรุณาเปิดแอปติดตามและรอสักครู่…";
-  return false;
+  pairHint = null;
+  kickedFromMap = false;
+  syncGateClearBtn();
+  return true;
+}
+
+function enterMap() {
+  if (unlocked) return;
+  if (isPastDailyCutoffForMyId(Date.now())) {
+    clearSavedMyId();
+  }
+  unlocked = true;
+  kickedFromMap = false;
+  syncGateClearBtn();
+  document.getElementById("gate").style.display = "none";
+  document.getElementById("alertFab").style.display = "inline-flex";
+  document.getElementById("miniDockBtn").style.display = "flex";
+  document.getElementById("driveWidgetBtn").style.display = "flex";
+  document.getElementById("switchBtn").style.display = "inline-flex";
+  document.body.classList.add("is-unlocked");
+  if (gateRetryTimer) {
+    clearInterval(gateRetryTimer);
+    gateRetryTimer = null;
+  }
+  if (myId) fetchSharedAiStats();
+  fetchSheetLiveStatusSilently_(Date.now());
+  applyUiMinimizedState(false);
+  connect();
+  fetchSnapshot();
+  fetchAlertsAndGroups().then(() => {
+    if (hasActiveUnackedAlert()) playAlertChime(true);
+  });
+  load();
+  setTimeout(() => {
+    syncAiWithTraccarStatus_(Date.now());
+    renderMiniHudClock(Date.now());
+  }, 600);
+}
+
+function backToGate(reason, allowRetry = false, isKicked = false) {
+  unlocked = false;
+  if (isKicked) kickedFromMap = true;
+  stopMiniHudClockTimer();
+  document.body.classList.remove("is-unlocked");
+  document.getElementById("alertFab").style.display = "none";
+  document.getElementById("miniDockBtn").style.display = "none";
+  document.getElementById("driveWidgetBtn").style.display = "none";
+  document.getElementById("switchBtn").style.display = "none";
+  document.getElementById("alertModal").style.display = "none";
+  document.getElementById("alertBanner").style.display = "none";
+  document.getElementById("miniHudClock").style.display = "none";
+  document.getElementById("me").style.display = "none";
+  document.getElementById("mine").style.display = "none";
+  lastMineRenderHtml = "";
+  activeDrawerZoneKey = null;
+  renderBusyDrawer();
+  renderAlertRadarMarker();
+  disconnect();
+  document.getElementById("gate").style.display = "flex";
+  setGateError(reason);
+  syncGateClearBtn();
+  if (allowRetry && !gateRetryTimer) {
+    gateRetryTimer = setInterval(() => {
+      if (unlocked) {
+        clearInterval(gateRetryTimer);
+        gateRetryTimer = null;
+        return;
+      }
+      if (!myPos) return;
+      if (isPastDailyCutoffForMyId(Date.now())) {
+        clearSavedMyId();
+      }
+      fetchSnapshot().then(() => {
+        if (!myId) tryPair();
+        if (myId && store[myId] && isLive(store[myId], Date.now())) {
+          enterMap();
+        }
+      });
+    }, 4000);
+  }
 }
 
 function checkGate() {
   const now = Date.now();
   if (!myPos) {
-    setGateError("กำลังรอพิกัด GPS จากเครื่องของคุณ…");
-    return;
-  }
-  if (typeof myPos.acc === "number" && myPos.acc > SOLO_MAX_ACC_M) {
-    setGateError("ความแม่นยำ GPS ยังต่ำ (±" + Math.round(myPos.acc) + " ม.) กรุณารอสักครู่หรือขยับไปที่โล่ง…");
-    return;
-  }
-  if (!isMovementConsistent(myPos, myPos.acc, now)) {
-    setGateError("พิกัด GPS เคลื่อนที่ผิดปกติชั่วคราว กำลังตรวจสอบ…");
-    return;
-  }
-  if (!gotData) {
-    setGateError("กำลังโหลดข้อมูลจากระบบ…");
-    return;
+    setGateError("กำลังรอพิกัด GPS ของเครื่อง…");
+    return false;
   }
 
-  if (myId && store[myId]) {
-    if (!isTrackcarActive(store[myId], now)) {
-      clearSavedMyId();
-    } else {
-      kickedFromMap = false;
-      unlocked = true;
-      document.body.classList.add("is-unlocked");
-      setGateError("");
-      syncGateClearBtn();
-      document.getElementById("gate").style.display = "none";
-      document.getElementById("alertFab").style.display = "inline-flex";
-      document.getElementById("miniDockBtn").style.display = "flex";
-      document.getElementById("switchBtn").style.display = "inline-flex";
-      applyUiMinimizedState(false);
-      fetchAlertsAndGroups().then(() => {
-        if (hasActiveUnackedAlert()) playAlertChime(true);
-      });
-      fetchSharedAiStats();
-      fetchSheetLiveStatusSilently_(now);
-      if (isTraccarLiveForMe_(now) && !serverAiData) {
-        syncServerAiSpot_("", "");
+  if (isPastDailyCutoffForMyId(now)) {
+    clearSavedMyId();
+  }
+
+  if (!myId && gotData) tryPair();
+
+  if (myId && store[myId] && isLive(store[myId], now)) {
+    staleSince = 0;
+    recheckTs = 0;
+    rechecking = false;
+    enterMap();
+    return true;
+  }
+
+  if (myId && store[myId] && isTrackcarActive(store[myId], now) && !isLive(store[myId], now)) {
+    if (!staleSince) staleSince = now;
+    const staleFor = now - staleSince;
+
+    if (staleFor < OFFLINE_MS) {
+      if (!rechecking && (now - recheckTs) >= 10000) {
+        rechecking = true;
+        recheckTs = now;
+        fetchSnapshot().finally(() => { rechecking = false; });
       }
-      load();
-      return;
+      setGateError(
+        "สัญญาณ GPS ล่าสุดค้างเกิน 8 นาที ระบบกำลังรออัปเดตใหม่ (" +
+        Math.max(1, Math.ceil((OFFLINE_MS - staleFor) / 1000)) + " วิ) กรุณาเปิดแอปติดตามค้างไว้" + REFRESH_HINT
+      );
+      return false;
     }
+
+    clearSavedMyId();
+    staleSince = 0;
+    recheckTs = 0;
+    rechecking = false;
+    backToGate("พิกัดไม่อัปเดตเกิน 15 นาที ระบบจึงรีเซ็ตการจับคู่เครื่อง กรุณาเปิดแอปติดตามค้างไว้แล้วกดแชร์ตำแหน่งใหม่" + REFRESH_HINT, true, true);
+    return false;
   }
 
-  const paired = tryPair();
-  if (paired && myId && store[myId] && isTrackcarActive(store[myId], now)) {
-    kickedFromMap = false;
-    unlocked = true;
-    document.body.classList.add("is-unlocked");
-    setGateError("");
-    syncGateClearBtn();
-    document.getElementById("gate").style.display = "none";
-    document.getElementById("alertFab").style.display = "inline-flex";
-    document.getElementById("miniDockBtn").style.display = "flex";
-    document.getElementById("switchBtn").style.display = "inline-flex";
-    applyUiMinimizedState(false);
-    fetchAlertsAndGroups().then(() => {
-      if (hasActiveUnackedAlert()) playAlertChime(true);
-    });
-    fetchSharedAiStats();
-    fetchSheetLiveStatusSilently_(now);
-    if (isTraccarLiveForMe_(now) && !serverAiData) {
-      syncServerAiSpot_("", "");
-    }
-    load();
-  } else {
-    setGateError(pairHint || "ไม่พบเครื่องที่ลงทะเบียนและออนไลน์ตรงตำแหน่งของคุณ กรุณาเปิดแอปติดตามค้างไว้แล้วลองใหม่");
+  staleSince = 0;
+
+  if (hasLiveNear(now)) {
+    enterMap();
+    return true;
   }
+
+  if (!gotData) {
+    setGateError("กำลังดึงข้อมูลคนขับจากระบบ…");
+    return false;
+  }
+
+  if (myId && (!store[myId] || !isTrackcarActive(store[myId], now))) {
+    clearSavedMyId();
+    backToGate("ไม่พบข้อมูลเครื่องนี้ในระบบ กรุณาเปิดแอปติดตามค้างไว้แล้วกดแชร์ตำแหน่งใหม่" + REFRESH_HINT, true, true);
+    return false;
+  }
+
+  setGateError(pairHint || "ไม่พบเครื่องของคุณในตำแหน่งนี้ กรุณาเปิดแอปติดตามค้างไว้แล้วลองใหม่" + REFRESH_HINT);
+  return false;
 }
 
 function startWatch() {
   if (watching || !navigator.geolocation) return;
   watching = true;
   navigator.geolocation.watchPosition(p => {
-    myPos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy};
-    if (!meDot) {
-      meDot = L.circleMarker([myPos.lat, myPos.lon], {
-        radius: 7, color: "#1d4ed8", fillColor: "#3b82f6", fillOpacity: 0.9, weight: 2
-      }).addTo(map);
-    } else {
-      meDot.setLatLng([myPos.lat, myPos.lon]);
+    const lat = p.coords.latitude;
+    const lon = p.coords.longitude;
+    const acc = p.coords.accuracy;
+    const nowTs = Date.now();
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !onIsland(lat, lon)) return;
+    if (typeof acc === "number" && acc > SOLO_MAX_ACC_M) return;
+
+    if (prevValidPos && prevValidPosTs > 0) {
+      const jumpM = distM(prevValidPos.lat, prevValidPos.lon, lat, lon);
+      const dtSec = Math.max(0.5, (nowTs - prevValidPosTs) / 1000);
+      const impliedSpeed = jumpM / dtSec;
+      if (jumpM > MAX_GPS_JUMP_M && impliedSpeed > MAX_IMPLIED_SPEED_MPS) {
+        return;
+      }
     }
-    if (!unlocked) {
-      tryPair();
-      checkGate();
-    } else {
-      if (!myId || !store[myId]) tryPair();
-      renderMine();
-      if (isUiMinimized) renderMiniHudClock(Date.now());
-    }
-  }, err => {
-    if (!unlocked) {
-      setGateError("ไม่สามารถดึงตำแหน่ง GPS ได้: " + (err && err.message ? err.message : "กรุณาอนุญาตการเข้าถึงตำแหน่ง"));
-    }
-  }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 15000});
+
+    prevValidPos = { lat, lon };
+    prevValidPosTs = nowTs;
+    myPos = { lat, lon, acc };
+    evaluateSheetCandidate_(nowTs);
+    if (!unlocked) checkGate();
+    else load();
+  }, () => {}, {enableHighAccuracy: true, maximumAge: 10000, timeout: 15000});
 }
 
 document.getElementById("gobtn").onclick = () => {
-  try { playButtonSound("refresh"); } catch (e) {}
-  setGateError("กำลังตรวจสอบตำแหน่งและสถานะเครื่อง…");
-  connect(true);
-  startWatch();
-  checkGate();
-  if (gateRetryTimer) clearTimeout(gateRetryTimer);
-  gateRetryTimer = setTimeout(() => {
-    if (!unlocked) {
-      fetchSnapshot().then(() => checkGate());
+  playButtonSound("refresh");
+  const btn = document.getElementById("gobtn");
+  const err = document.getElementById("gerr");
+  if (!navigator.geolocation) {
+    err.textContent = "เบราว์เซอร์นี้ไม่รองรับ GPS";
+    syncGateClearBtn();
+    return;
+  }
+  btn.disabled = true;
+  err.textContent = "กำลังขอพิกัด…";
+  navigator.geolocation.getCurrentPosition(p => {
+    btn.disabled = false;
+    const lat = p.coords.latitude;
+    const lon = p.coords.longitude;
+    const acc = p.coords.accuracy;
+    const nowTs = Date.now();
+
+    if (!onIsland(lat, lon)) {
+      err.textContent = "ตำแหน่งอยู่นอกพื้นที่เกาะพะงัน";
+      syncGateClearBtn();
+      return;
     }
-  }, 1500);
+    if (typeof acc === "number" && acc > SOLO_MAX_ACC_M) {
+      err.textContent = "ความแม่นยำ GPS ต่ำเกินไป (" + Math.round(acc) + " ม.) กรุณารอสักครู่แล้วกดใหม่";
+      syncGateClearBtn();
+      return;
+    }
+
+    prevValidPos = { lat, lon };
+    prevValidPosTs = nowTs;
+    myPos = { lat, lon, acc };
+    startWatch();
+    connect();
+    fetchSnapshot().then(() => {
+      fetchSheetLiveStatusSilently_(Date.now()).then(() => {
+        evaluateSheetCandidate_(Date.now());
+        if (!checkGate()) {
+          err.textContent = pairHint || ("ไม่พบเครื่องของคุณในตำแหน่งนี้ กรุณาเปิดแอปติดตามค้างไว้แล้วลองใหม่" + REFRESH_HINT);
+          syncGateClearBtn();
+        }
+      });
+    });
+  }, e => {
+    btn.disabled = false;
+    err.textContent = e.code === 1 ? "กรุณาอนุญาตการเข้าถึงตำแหน่งในการตั้งค่าเบราว์เซอร์" : "ดึงตำแหน่งไม่ได้ กรุณาลองใหม่";
+    syncGateClearBtn();
+  }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
 };
 
 document.getElementById("switchBtn").onclick = () => {
@@ -5722,106 +5858,68 @@ document.getElementById("switchBtn").onclick = () => {
   if (btn.disabled) return;
   playButtonSound("refresh");
   btn.disabled = true;
-  const span = btn.querySelector("span");
-  const origLabel = span ? span.textContent : "รีเฟรสข้อมูล";
-  if (span) span.textContent = "กำลังรีเฟรส…";
-
+  document.getElementById("status").textContent = "กำลังรีเฟรสข้อมูล…";
   connect(true);
-  Promise.all([
-    fetchSnapshot(),
-    fetchAlertsAndGroups(),
-    fetchSharedAiStats(),
-    fetchSheetLiveStatusSilently_(Date.now())
-  ]).finally(() => {
-    const nowMs = Date.now();
-    syncAiWithTraccarStatus_(nowMs);
-    if (isTraccarLiveForMe_(nowMs)) {
-      syncServerAiSpot_("", "");
-    }
+  fetchSheetLiveStatusSilently_(Date.now());
+  fetchAlertsAndGroups().then(() => {
+    if (hasActiveUnackedAlert()) playAlertChime(true);
+  });
+  fetchSnapshot().finally(() => {
+    load();
     if (unlocked) {
-      load();
-      renderMine();
-      renderAlertBanner();
-      if (isUiMinimized) renderMiniHudClock(nowMs);
+      syncAiWithTraccarStatus_(Date.now());
+      renderMiniHudClock(Date.now());
     }
     btn.disabled = false;
-    if (span) span.textContent = origLabel;
   });
 };
 
 setInterval(() => {
   loopTick++;
-  const now = Date.now();
-
-  if (unlocked && isPastDailyCutoffForMyId(now)) {
-    clearSavedMyId();
-    pairHint = null;
-    load();
-    renderMine();
-    if (isUiMinimized) renderMiniHudClock(now);
+  if (!unlocked) {
+    if (myPos) checkGate();
+    return;
   }
-
-  if (unlocked && !myId) {
-    tryPair();
-    renderMine();
-    if (isUiMinimized) renderMiniHudClock(now);
+  if (!es || es.readyState === EventSource.CLOSED || loopTick % 5 === 0) {
+    fetchSnapshot();
   }
-
-  if (unlocked) {
-    syncAiWithTraccarStatus_(now);
+  if (!alertAllEs || alertAllEs.readyState === EventSource.CLOSED || !alertGroupsEs || alertGroupsEs.readyState === EventSource.CLOSED || !groupsStreamEs || groupsStreamEs.readyState === EventSource.CLOSED || loopTick % 6 === 0) {
+    fetchAlertsAndGroups();
   }
-
-  if (unlocked && hasActiveUnackedAlert(now)) {
-    renderAlertBanner();
-    playAlertChime(false);
-  } else if (unlocked) {
-    renderAlertBanner();
-  }
-
-  if (unlocked && loopTick % 2 === 0) {
-    load();
-  }
-
-  if (unlocked && loopTick % 5 === 0) {
+  if (loopTick % 8 === 0) {
     fetchSharedAiStats();
-    fetchSheetLiveStatusSilently_(now);
+    fetchSheetLiveStatusSilently_(Date.now());
   }
-
-  if (unlocked && !liveOk(now)) {
-    if (!staleSince) staleSince = now;
-    if (now - staleSince >= LOCK_GRACE_MS) {
-      if (!rechecking && now - recheckTs >= 15000) {
-        rechecking = true;
-        recheckTs = now;
-        fetchSnapshot().finally(() => {
-          rechecking = false;
-          if (!liveOk(Date.now())) {
-            lockToGate("ไม่พบสัญญาณพิกัดสดจากเครื่องของคุณหรือแอปติดตามถูกปิด กรุณาเปิดแอปติดตามแล้วแชร์ตำแหน่งใหม่");
-          } else {
-            staleSince = 0;
-            load();
-          }
-        });
-      }
-    }
-  } else {
-    staleSince = 0;
-  }
+  load();
 }, LOOP_INTERVAL_MS);
 
-connect(false);
-fetchSnapshot();
-fetchAlertsAndGroups();
-fetchSharedAiStats();
-fetchSheetLiveStatusSilently_(Date.now());
-if (navigator.geolocation && navigator.permissions && navigator.permissions.query) {
-  navigator.permissions.query({name: "geolocation"}).then(res => {
-    if (res.state === "granted") {
-      startWatch();
-    }
-  }).catch(() => {});
-}
-syncGateClearBtn();
+(function init() {
+  if (isPastDailyCutoffForMyId(Date.now())) {
+    clearSavedMyId();
+  }
+  syncGateClearBtn();
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(p => {
+      const lat = p.coords.latitude;
+      const lon = p.coords.longitude;
+      const acc = p.coords.accuracy;
+      const nowTs = Date.now();
+      if (onIsland(lat, lon) && !(typeof acc === "number" && acc > SOLO_MAX_ACC_M)) {
+        prevValidPos = { lat, lon };
+        prevValidPosTs = nowTs;
+        myPos = { lat, lon, acc };
+        startWatch();
+        connect();
+        fetchSnapshot().then(() => {
+          fetchSheetLiveStatusSilently_(Date.now()).then(() => {
+            evaluateSheetCandidate_(Date.now());
+            checkGate();
+          });
+        });
+      }
+    }, () => {}, {enableHighAccuracy: true, maximumAge: 15000, timeout: 8000});
+  }
+})();
 </script>
 </body>
 </html>
