@@ -75,6 +75,12 @@
   </div>
 
   <div class="row">
+    <button id="lockBtn" type="button" style="background:#a855f7;border-color:#9333ea;color:#fff">📌 ล็อกมุมโซนนี้</button>
+    <button id="lockAllBtn" type="button" style="background:#a855f7;border-color:#9333ea;color:#fff">📌 ล็อกทุกโซน</button>
+    <button id="unlockBtn" type="button">ปลดล็อกโซนนี้</button>
+  </div>
+
+  <div class="row">
     <button id="copyBtn" class="ok" type="button">ก๊อปโซนนี้</button>
     <button id="copyAllBtn" class="ok" type="button">ก๊อปทุกโซน</button>
     <button id="toggleOrig" class="active" type="button">รอยเดิม</button>
@@ -120,6 +126,7 @@ function saveState() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       pts: Object.fromEntries(ZONES.map(z => [z.k, z.pts])),
+      lock: Object.fromEntries(ZONES.map(z => [z.k, z.lock || []])),
       undo: undoStack
     }));
   } catch (e) {}
@@ -133,6 +140,7 @@ function saveState() {
     ZONES.forEach(z => {
       if (st.pts && Array.isArray(st.pts[z.k]) && st.pts[z.k].length >= 3) z.pts = st.pts[z.k];
     });
+    ZONES.forEach(z => { z.lock = (st.lock && Array.isArray(st.lock[z.k])) ? st.lock[z.k] : []; });
     if (Array.isArray(st.undo)) st.undo.forEach(u => undoStack.push(u));
   } catch (e) {}
 })();
@@ -392,6 +400,48 @@ function subtractOthers(feature, zoneIdx) {
   return f;
 }
 
+// ===== จุดที่คุณแทรก/ย้ายเอง = จุดล็อก (สีม่วง) ระบบอัตโนมัติจะไม่ลบ =====
+const LOCK_TOL_M = 1.5;
+
+function lockOf(z) { if (!Array.isArray(z.lock)) z.lock = []; return z.lock; }
+
+function addLock(z, p) {
+  const L0 = lockOf(z);
+  if (!L0.some(q => distMeters(q[0], q[1], p[0], p[1]) <= LOCK_TOL_M)) L0.push([p[0], p[1]]);
+}
+
+function removeLockNear(z, p) {
+  z.lock = lockOf(z).filter(q => distMeters(q[0], q[1], p[0], p[1]) > LOCK_TOL_M);
+}
+
+function isLockedPt(z, p) {
+  return lockOf(z).some(q => distMeters(q[0], q[1], p[0], p[1]) <= LOCK_TOL_M);
+}
+
+// หลังคำนวณใหม่ ถ้าจุดล็อกหายไปจากเส้นขอบ ให้แทรกกลับที่เดิม
+function ensureLocked(zi) {
+  const z = ZONES[zi];
+  const keep = [];
+  lockOf(z).forEach(q => {
+    const n = z.pts.length;
+    let vi = -1;
+    for (let i = 0; i < n; i++) {
+      if (distMeters(q[0], q[1], z.pts[i][0], z.pts[i][1]) <= LOCK_TOL_M) { vi = i; break; }
+    }
+    if (vi >= 0) { z.pts[vi] = [q[0], q[1]]; keep.push(q); return; }
+    let bi = -1, bd = Infinity;
+    for (let i = 0; i < n; i++) {
+      const d = pointToSegmentMeters(q, z.pts[i], z.pts[(i + 1) % n]);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    if (bi >= 0 && bd <= 4) {
+      z.pts.splice(bi + 1, 0, [q[0], q[1]]);
+      keep.push(q);
+    }
+  });
+  z.lock = keep;
+}
+
 // ลดจำนวนมุม: ไม่แตะมุมที่เป็นรอยต่อกับโซนอื่น (จึงไม่เกิดช่องว่าง/ทับซ้อน)
 function reduceZonePts(zi, pts, maxPts = MAX_ZONE_PTS, tolM = REDUCE_TOL_M) {
   const ring = pts.map(p => [p[0], p[1]]);
@@ -403,7 +453,7 @@ function reduceZonePts(zi, pts, maxPts = MAX_ZONE_PTS, tolM = REDUCE_TOL_M) {
     }
     return false;
   });
-  const prot = ring.map(isSeam);
+  const prot = ring.map(p => isSeam(p) || isLockedPt(ZONES[zi], p));
 
   while (ring.length > 3) {
     const n = ring.length;
@@ -524,7 +574,9 @@ function coverSeamless(zi, lat, lon) {
 
     pushUndo();
     const before = z.pts.length;
-    z.pts = reduceZonePts(zi, bestPts);
+    z.pts = bestPts;
+    ensureLocked(zi);
+    z.pts = reduceZonePts(zi, z.pts);
     return `คลุมจุดให้ ${z.k} ${z.name} แล้ว · ต่อขอบกับโซนข้างเคียง ${joinedCount} ช่วง · มุม ${before} → ${z.pts.length}`;
   } catch (e) {
     return "คำนวณพลาด: " + (e && e.message ? e.message : e);
@@ -543,7 +595,9 @@ function trimOverlap(zi) {
     const cutM2 = Math.round(before - turf.area(toTurfPoly(newPts)));
     if (cutM2 < 50) return "ไม่มีส่วนล้ำเขต";
     pushUndo();
-    z.pts = reduceZonePts(zi, newPts);
+    z.pts = newPts;
+    ensureLocked(zi);
+    z.pts = reduceZonePts(zi, z.pts);
     return `ตัดส่วนล้ำเขตออก ~${cutM2.toLocaleString()} ตร.ม. (เหลือ ${z.pts.length} มุม)`;
   } catch (e) {
     return "คำนวณพลาด: " + (e && e.message ? e.message : e);
@@ -602,7 +656,7 @@ function autoFixAll(gapTotalM) {
   ZONES.forEach((z, i) => {
     if (!W[i]) return;
     const pts = turfToPts(W[i]);
-    if (pts && pts.length >= 3) z.pts = pts;
+    if (pts && pts.length >= 3) { z.pts = pts; ensureLocked(i); }
   });
   let before = 0, after = 0;
   ZONES.forEach((z, i) => {
@@ -665,7 +719,7 @@ function redraw() {
       radius: isSel ? 11 : 9,
       color: "#000",
       weight: isSel ? 3 : 2,
-      fillColor: mode === "delete" ? "#ef4444" : (isSel ? "#22c55e" : "#facc15"),
+      fillColor: mode === "delete" ? "#ef4444" : (isSel ? "#22c55e" : (isLockedPt(z, p) ? "#a855f7" : "#facc15")),
       fillOpacity: 1,
       interactive: false
     }).addTo(layer);
@@ -727,6 +781,7 @@ function handleTapAt(latlng) {
     if (ins >= 0) {
       pushUndo();
       z.pts.splice(ins, 0, [lat, lon]);
+      addLock(z, [lat, lon]);
       pickedIdx = ins;
       tapGuide = null;
       mode = "move";
@@ -747,6 +802,7 @@ function handleTapAt(latlng) {
       return;
     }
     pushUndo();
+    removeLockNear(z, z.pts[del]);
     z.pts.splice(del, 1);
     pickedIdx = null;
     tapGuide = null;
@@ -765,7 +821,9 @@ function handleTapAt(latlng) {
     }
     const idx = pickedIdx;
     pushUndo();
+    removeLockNear(z, z.pts[idx]);
     z.pts[idx] = [lat, lon];
+    addLock(z, [lat, lon]);
     pickedIdx = null;
     tapGuide = null;
     say(`ย้ายมุมที่ ${idx + 1} แล้ว — แตะจุดอื่นหรือโซนอื่นได้เลย`);
@@ -825,7 +883,7 @@ document.getElementById("copyAllBtn").onclick = async () => {
 document.getElementById("resetAllBtn").onclick = () => {
   if (!confirm("คืนทุกโซนเป็นค่าเริ่มต้น? (ย้อนกลับได้)")) return;
   pushUndo();
-  ZONES.forEach((z, i) => { z.pts = JSON.parse(JSON.stringify(ORIG[i].pts)); });
+  ZONES.forEach((z, i) => { z.pts = JSON.parse(JSON.stringify(ORIG[i].pts)); z.lock = []; });
   pickedIdx = null;
   tapGuide = null;
   say("คืนทุกโซนแล้ว");
@@ -861,6 +919,26 @@ document.getElementById("snapBtn").onclick = () => {
   redraw();
 };
 
+document.getElementById("lockBtn").onclick = () => {
+  const z = ZONES[cur];
+  z.pts.forEach(q => addLock(z, q));
+  say(`ล็อกมุมของ ${z.k} ${z.name} แล้ว ${z.pts.length} มุม (สีม่วง) ระบบอัตโนมัติจะไม่ลบ`);
+  redraw();
+};
+
+document.getElementById("lockAllBtn").onclick = () => {
+  let n = 0;
+  ZONES.forEach(z => { z.pts.forEach(q => addLock(z, q)); n += z.pts.length; });
+  say(`ล็อกมุมทุกโซนแล้ว ${n} มุม`);
+  redraw();
+};
+
+document.getElementById("unlockBtn").onclick = () => {
+  ZONES[cur].lock = [];
+  say(`ปลดล็อก ${ZONES[cur].k} แล้ว`);
+  redraw();
+};
+
 document.getElementById("undoBtn").onclick = () => {
   const snap = undoStack.pop();
   if (!snap) { say("ไม่มีให้ย้อนแล้ว"); return; }
@@ -881,6 +959,7 @@ document.getElementById("toggleOrig").onclick = function () {
 document.getElementById("resetBtn").onclick = () => {
   pushUndo();
   ZONES[cur].pts = JSON.parse(JSON.stringify(ORIG[cur].pts));
+  ZONES[cur].lock = [];
   pickedIdx = null;
   tapGuide = null;
   say("คืนค่าแล้ว");
