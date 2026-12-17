@@ -483,6 +483,30 @@
     border-color:#fecaca;
     color:#991b1b;
   }
+  .ai-filter-bar{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    flex-wrap:wrap;
+    margin-bottom:5px;
+  }
+  .ai-filter-chip{
+    border:1px solid rgba(15,23,42,.18);
+    border-radius:999px;
+    padding:3px 8px;
+    font:700 10.5px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    background:rgba(255,255,255,.78);
+    color:#334155;
+    line-height:1.25;
+  }
+  .ai-filter-chip:active{transform:scale(.97)}
+  .ai-filter-chip.is-on{
+    background:#0f766e;
+    border-color:#0f766e;
+    color:#fff;
+  }
+  .ai-filter-chip:disabled{opacity:.6;cursor:not-allowed}
   .ai-fb-note{
     font-size:10.5px;
     font-weight:700;
@@ -1759,6 +1783,70 @@ function fetchSharedAiStats() {
   });
 }
 
+const AI_FILTERS_STORAGE_KEY = "koh_ai_filters_v4";
+const AI_FIVE_FILTER_DEFS = [
+  { key: "controlZone", label: "คุมโซน" },
+  { key: "nearWork", label: "งานใกล้" },
+  { key: "avoidCrowded", label: "แยกโซน" },
+  { key: "waitingSpot", label: "จุดรองาน" },
+  { key: "goHome", label: "เส้นทางกลับ" }
+];
+
+function defaultAiFiveFilters_() {
+  return {
+    controlZone: false,
+    nearWork: false,
+    avoidCrowded: false,
+    waitingSpot: false,
+    goHome: false
+  };
+}
+
+function loadAiFiveFilters_() {
+  const base = defaultAiFiveFilters_();
+  try {
+    const raw = localStorage.getItem(AI_FILTERS_STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      AI_FIVE_FILTER_DEFS.forEach(d => {
+        base[d.key] = !!parsed[d.key];
+      });
+    }
+  } catch (e) {}
+  return base;
+}
+
+let aiFiveFilters = loadAiFiveFilters_();
+
+function saveAiFiveFilters_() {
+  try {
+    localStorage.setItem(AI_FILTERS_STORAGE_KEY, JSON.stringify(aiFiveFilters));
+  } catch (e) {}
+}
+
+function buildAiFilterBarHtml_(disabledAttr) {
+  const chips = AI_FIVE_FILTER_DEFS.map(d => {
+    const on = !!aiFiveFilters[d.key];
+    return `<button type="button" class="ai-filter-chip${on ? " is-on" : ""} js-ai-filter-btn"${disabledAttr} data-filter-key="${d.key}" aria-pressed="${on ? "true" : "false"}">${escapeHtml(d.label)}</button>`;
+  }).join("");
+  return `<div class="ai-filter-bar js-ai-stop-prop">${chips}</div>`;
+}
+
+window.toggleAiFiveFilter = function(ev, filterKey) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (!AI_FIVE_FILTER_DEFS.some(d => d.key === filterKey)) return;
+  if (serverAiBusy) return;
+  aiFiveFilters[filterKey] = !aiFiveFilters[filterKey];
+  saveAiFiveFilters_();
+  if (typeof playButtonSound === "function") playButtonSound("alert");
+  if (isTraccarLiveForMe_(Date.now())) {
+    syncServerAiSpot_("", "กำลังอัปเดตจุดรองานตามตัวกรอง…");
+  } else {
+    renderMiniHudClock(Date.now());
+  }
+};
+
 function callGasAiApi_(paramsObj) {
   const base = String(GAS_EXEC_URL || "").trim();
   if (!base) return Promise.resolve(null);
@@ -1939,9 +2027,7 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const hasNavCoords = Number.isFinite(rawNavLat) && Number.isFinite(rawNavLon);
 
   const rawMapLink = spot.mapLink || res.mapLink || "";
-  const finalMapLink = rawMapLink || (hasNavCoords
-    ? `https://www.google.com/maps/dir/?api=1&destination=${rawNavLat},${rawNavLon}`
-    : null);
+  const finalMapLink = rawMapLink || (hasNavCoords ? safeMapsDirUrl(rawNavLat, rawNavLon) : null);
 
   spot.navLat = hasNavCoords ? rawNavLat : null;
   spot.navLon = hasNavCoords ? rawNavLon : null;
@@ -2112,7 +2198,8 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
     id: driverId,
     lat: curLat !== null ? curLat.toFixed(6) : "",
     lon: curLon !== null ? curLon.toFixed(6) : "",
-    mode: modeOverride || ""
+    mode: modeOverride || "",
+    filters: JSON.stringify(aiFiveFilters)
   }).then(async res => {
     serverAiBusy = false;
     if (!isTraccarLiveForMe_(Date.now())) {
@@ -2219,7 +2306,8 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     id: driverId,
     lat: curLat !== null ? curLat.toFixed(6) : "",
     lon: curLon !== null ? curLon.toFixed(6) : "",
-    reply: cleanId || cleanLabel
+    reply: cleanId || cleanLabel,
+    filters: JSON.stringify(aiFiveFilters)
   }).then(async res => {
     serverAiBusy = false;
     if (!isTraccarLiveForMe_(Date.now())) {
@@ -2886,6 +2974,7 @@ function buildAiSpotWidgetHtml(nowMs) {
         `</div>` +
         `<button type="button" class="${goBtnCls} js-ai-nav-btn">นำทางไป</button>` +
       `</div>` +
+      buildAiFilterBarHtml_(disabledAttr) +
       buttonsHtml +
       (cleanFeedback ? `<div class="ai-fb-note">${escapeHtml(cleanFeedback)}</div>` : "") +
     `</div>`
@@ -2911,6 +3000,12 @@ function bindAiWidgetEvents_(containerEl) {
       const aId = btn.getAttribute("data-ai-id") || "";
       const aLbl = btn.getAttribute("data-ai-label") || aId;
       window.triggerServerAiReply(ev, aId, aLbl);
+    });
+  });
+  containerEl.querySelectorAll(".js-ai-filter-btn").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      const key = btn.getAttribute("data-filter-key") || "";
+      window.toggleAiFiveFilter(ev, key);
     });
   });
 }
@@ -5717,3 +5812,4 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
+
