@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>แพตช์แผนที่คนขับ</title>
-<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:24px auto;padding:0 16px;line-height:1.6}a,input{display:block;margin:14px 0;font-size:16px}</style>
+<style>[hidden]{display:none!important}body{font-family:system-ui,sans-serif;max-width:480px;margin:24px auto;padding:0 16px;line-height:1.6}a,input{display:block;margin:14px 0;font-size:16px}</style>
 </head>
 <body>
 <h3>เลือกไฟล์ HTML ตัวที่ 1 (ของเดิม)</h3>
@@ -67,7 +67,7 @@ document.getElementById("f").onchange = async e => {
   if (!file) return;
   const src = await file.text();
   const at = src.lastIndexOf("<\/script>");
-  if (at < 0 || !src.includes("AI_FIVE_FILTER_DEFS")) { msg.textContent = "ไม่ใช่ไฟล์ตัวที่ 1"; return; }
+  if (at < 0 || !src.includes("AI_FIVE_FILTER_DEFS")) { msg.textContent = src.includes("ZONE_REFERENCE_POINTS") ? "ไฟล์นี้ไม่มีปุ่มตัวกรอง AI (น่าจะเป็นตัวที่ 2) กรุณาเลือกตัวที่ 1" : "ไม่พบโค้ดแผนที่ในไฟล์นี้ (" + src.length + " ตัวอักษร)"; return; }
   if (src.includes("ให้ตรงกับ GAS v4")) { msg.textContent = "ไฟล์นี้แก้ไปแล้ว"; return; }
   const out = src.slice(0, at) + "\n" + document.getElementById("patch").textContent + src.slice(at);
   dl.href = URL.createObjectURL(new Blob([out], { type: "text/html" }));
