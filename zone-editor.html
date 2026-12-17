@@ -75,6 +75,24 @@
   </div>
 
   <div class="row">
+    <button id="ioBtn" type="button" style="background:#0f172a;border-color:#0f172a;color:#fff">📂 นำเข้า / ส่งออก / สำรอง</button>
+  </div>
+  <div id="ioBox" style="display:none;flex-direction:column;gap:6px;background:#f1f5f9;border-radius:8px;padding:6px">
+    <textarea id="ioText" rows="5" placeholder="วาง GeoJSON จาก geojson.io ที่นี่ (หรือไฟล์สำรองที่เคยก๊อปไว้)" style="width:100%;box-sizing:border-box;font:11px monospace;border:1px solid #94a3b8;border-radius:6px"></textarea>
+    <label style="font-size:11.5px;font-weight:700"><input id="impCur" type="checkbox"> นำเข้าเข้าโซนที่เลือกเท่านั้น (ใช้เมื่อวาดมาโซนเดียว)</label>
+    <div class="row">
+      <button id="impBtn" class="ok" type="button">นำเข้าที่วาง</button>
+      <button id="expCopyBtn" type="button">ก๊อป GeoJSON ทุกโซน</button>
+      <button id="expFileBtn" type="button">ดาวน์โหลด .geojson</button>
+    </div>
+    <div class="row">
+      <button id="bakBtn" class="ok" type="button">💾 สำรองงานเป็นไฟล์</button>
+      <button id="loadBtn" type="button">เปิดไฟล์สำรอง</button>
+      <input id="fileIn" type="file" accept=".json,.geojson,application/json" style="display:none">
+    </div>
+  </div>
+
+  <div class="row">
     <button id="lockBtn" type="button" style="background:#a855f7;border-color:#9333ea;color:#fff">📌 ล็อกมุมโซนนี้</button>
     <button id="lockAllBtn" type="button" style="background:#a855f7;border-color:#9333ea;color:#fff">📌 ล็อกทุกโซน</button>
     <button id="unlockBtn" type="button">ปลดล็อกโซนนี้</button>
@@ -127,6 +145,7 @@ function saveState() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       pts: Object.fromEntries(ZONES.map(z => [z.k, z.pts])),
       lock: Object.fromEntries(ZONES.map(z => [z.k, z.lock || []])),
+      orig: Object.fromEntries(ORIG.map(z => [z.k, z.pts])),
       undo: undoStack
     }));
   } catch (e) {}
@@ -141,6 +160,7 @@ function saveState() {
       if (st.pts && Array.isArray(st.pts[z.k]) && st.pts[z.k].length >= 3) z.pts = st.pts[z.k];
     });
     ZONES.forEach(z => { z.lock = (st.lock && Array.isArray(st.lock[z.k])) ? st.lock[z.k] : []; });
+    ORIG.forEach(z => { if (st.orig && Array.isArray(st.orig[z.k]) && st.orig[z.k].length >= 3) z.pts = st.orig[z.k]; });
     if (Array.isArray(st.undo)) st.undo.forEach(u => undoStack.push(u));
   } catch (e) {}
 })();
@@ -971,6 +991,215 @@ document.getElementById("copyBtn").onclick = async () => {
   try { await navigator.clipboard.writeText(txt); say("ก๊อปพิกัดแล้ว!"); }
   catch { say("กดค้างที่โค้ดด้านล่างเพื่อก๊อป"); }
 };
+
+// ============================================================
+// นำเข้า/ส่งออก GeoJSON + สำรองเป็นไฟล์
+// ============================================================
+function ringToPts(ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return null;
+  const r = ring.slice();
+  const f = r[0], l = r[r.length - 1];
+  if (r.length > 3 && f[0] === l[0] && f[1] === l[1]) r.pop();
+  const pts = r.map(c => [+Number(c[1]).toFixed(6), +Number(c[0]).toFixed(6)]);
+  return pts.every(p => isFinite(p[0]) && isFinite(p[1])) && pts.length >= 3 ? pts : null;
+}
+
+function ringAreaApprox(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const q = pts[(i + 1) % pts.length];
+    a += pts[i][1] * q[0] - q[1] * pts[i][0];
+  }
+  return Math.abs(a / 2);
+}
+
+// อ่าน GeoJSON (FeatureCollection / Feature / Polygon / MultiPolygon) -> [{props, pts}]
+function geojsonToCandidates(obj) {
+  let feats = [];
+  if (obj && obj.type === "FeatureCollection") feats = obj.features || [];
+  else if (obj && obj.type === "Feature") feats = [obj];
+  else if (obj && (obj.type === "Polygon" || obj.type === "MultiPolygon")) feats = [{ properties: {}, geometry: obj }];
+  const out = [];
+  feats.forEach(f => {
+    const g = f && f.geometry;
+    if (!g) return;
+    const polys = g.type === "Polygon" ? [g.coordinates] : (g.type === "MultiPolygon" ? g.coordinates : []);
+    let best = null, bestA = -1;
+    polys.forEach(c => {
+      const pts = ringToPts(c && c[0]);
+      if (!pts) return;
+      const a = ringAreaApprox(pts);
+      if (a > bestA) { bestA = a; best = pts; }
+    });
+    if (best) out.push({ props: (f.properties || {}), pts: best });
+  });
+  return out;
+}
+
+function matchZoneIndex(props, pts, used) {
+  const key = String(props.k || props.key || props.id || "").trim();
+  if (key) { const i = ZONES.findIndex(z => z.k === key); if (i >= 0 && !used.has(i)) return i; }
+  const nm = String(props.name || props.title || props.zone || props.label || "").trim();
+  if (nm) {
+    const i = ZONES.findIndex((z, idx) => !used.has(idx) && (nm === z.name || nm === z.k + " " + z.name || nm.includes(z.name) || nm.includes(z.k)));
+    if (i >= 0) return i;
+  }
+  let hit = ZONES.findIndex((z, idx) => !used.has(idx) && Array.isArray(z.lp) && pointInPolygon(z.lp[0], z.lp[1], pts));
+  if (hit >= 0) return hit;
+  const cLat = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+  const cLon = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  let bi = -1, bd = Infinity;
+  ZONES.forEach((z, idx) => {
+    if (used.has(idx)) return;
+    const c = zoneCenter(z);
+    const d = distMeters(cLat, cLon, c[0], c[1]);
+    if (d < bd) { bd = d; bi = idx; }
+  });
+  return bd <= 3000 ? bi : -1;
+}
+
+function applyZonePts(i, pts) {
+  const z = ZONES[i];
+  z.pts = pts.map(p => [p[0], p[1]]);
+  z.lock = [];
+  z.pts.forEach(q => addLock(z, q));       // มุมที่นำเข้าถือเป็นมุมที่ทำเอง ล็อกไว้
+  ORIG[i].pts = JSON.parse(JSON.stringify(z.pts)); // ให้ "คืนค่า" กลับมาที่ค่าที่นำเข้า
+}
+
+function importText(text, onlyCur) {
+  let obj;
+  try { obj = JSON.parse(text); } catch (e) { return "อ่านไม่ได้: ไม่ใช่ JSON ที่ถูกต้อง"; }
+
+  // ไฟล์สำรองของเครื่องมือนี้
+  if (obj && obj.app === "zone-editor" && obj.pts) {
+    pushUndo();
+    ZONES.forEach((z, i) => {
+      if (Array.isArray(obj.pts[z.k]) && obj.pts[z.k].length >= 3) z.pts = obj.pts[z.k];
+      z.lock = (obj.lock && Array.isArray(obj.lock[z.k])) ? obj.lock[z.k] : [];
+      if (obj.orig && Array.isArray(obj.orig[z.k]) && obj.orig[z.k].length >= 3) ORIG[i].pts = obj.orig[z.k];
+    });
+    return "เปิดไฟล์สำรองแล้ว" + (obj.savedAt ? " (บันทึกเมื่อ " + obj.savedAt + ")" : "");
+  }
+
+  const cands = geojsonToCandidates(obj);
+  if (!cands.length) return "ไม่พบรูปหลายเหลี่ยม (Polygon) ใน GeoJSON นี้";
+
+  pushUndo();
+  const used = new Set();
+  const done = [];
+  let skipped = 0;
+  cands.forEach(c => {
+    let idx = onlyCur ? cur : matchZoneIndex(c.props, c.pts, used);
+    if (idx < 0 && cands.length === 1) idx = cur;
+    if (idx < 0 || used.has(idx)) { skipped++; return; }
+    used.add(idx);
+    applyZonePts(idx, c.pts);
+    done.push(ZONES[idx].k);
+  });
+  if (!done.length) { undoStack.pop(); return "จับคู่กับโซนไม่ได้ ลองติ๊ก «นำเข้าเข้าโซนที่เลือกเท่านั้น»"; }
+  cur = ZONES.findIndex(z => z.k === done[0]);
+  return `นำเข้า ${done.length} โซน: ${done.join(", ")}` + (skipped ? ` (ข้าม ${skipped} รูปที่จับคู่ไม่ได้)` : "");
+}
+
+function toGeoJSON() {
+  return {
+    type: "FeatureCollection",
+    features: ZONES.map(z => {
+      const ring = z.pts.map(p => [p[1], p[0]]);
+      ring.push([z.pts[0][1], z.pts[0][0]]);
+      return {
+        type: "Feature",
+        properties: { k: z.k, name: z.name, stroke: z.color, fill: z.color, "fill-opacity": 0.25 },
+        geometry: { type: "Polygon", coordinates: [ring] }
+      };
+    })
+  };
+}
+
+function downloadText(name, text, mime) {
+  const blob = new Blob([text], { type: mime || "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+
+function stamp() {
+  const d = new Date();
+  const p2 = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
+}
+
+function backupObject() {
+  return {
+    app: "zone-editor",
+    v: 1,
+    savedAt: new Date().toLocaleString("th-TH"),
+    pts: Object.fromEntries(ZONES.map(z => [z.k, z.pts])),
+    lock: Object.fromEntries(ZONES.map(z => [z.k, z.lock || []])),
+    orig: Object.fromEntries(ORIG.map(z => [z.k, z.pts]))
+  };
+}
+
+document.getElementById("ioBtn").onclick = () => {
+  const box = document.getElementById("ioBox");
+  box.style.display = box.style.display === "none" ? "flex" : "none";
+};
+
+document.getElementById("impBtn").onclick = () => {
+  const txt = document.getElementById("ioText").value.trim();
+  if (!txt) { say("ยังไม่ได้วาง GeoJSON"); return; }
+  const msg = importText(txt, document.getElementById("impCur").checked);
+  pickedIdx = null; tapGuide = null;
+  syncButtons();
+  say(msg);
+  redraw();
+  // ซูมไปที่โซนที่นำเข้า
+  try {
+    const z = ZONES[cur];
+    if (z.pts.length >= 3) map.fitBounds(L.latLngBounds(z.pts), { padding: [30, 30] });
+  } catch (e) {}
+};
+
+document.getElementById("expCopyBtn").onclick = async () => {
+  const txt = JSON.stringify(toGeoJSON(), null, 1);
+  document.getElementById("ioText").value = txt;
+  try { await navigator.clipboard.writeText(txt); say("ก๊อป GeoJSON แล้ว นำไปวางที่ geojson.io ได้"); }
+  catch { say("ใส่ไว้ในกล่องข้อความแล้ว กดค้างเลือกทั้งหมดเพื่อก๊อป"); }
+};
+
+document.getElementById("expFileBtn").onclick = () => {
+  downloadText(`zones-${stamp()}.geojson`, JSON.stringify(toGeoJSON(), null, 1), "application/geo+json");
+  say("ดาวน์โหลดไฟล์ .geojson แล้ว (เปิดใน geojson.io ได้)");
+};
+
+document.getElementById("bakBtn").onclick = () => {
+  downloadText(`zone-backup-${stamp()}.json`, JSON.stringify(backupObject()), "application/json");
+  say("สำรองงานเป็นไฟล์แล้ว เก็บไฟล์นี้ไว้ เปิดกลับมาได้ทุกเครื่อง");
+};
+
+document.getElementById("loadBtn").onclick = () => document.getElementById("fileIn").click();
+document.getElementById("fileIn").onchange = (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const msg = importText(String(rd.result || ""), false);
+    pickedIdx = null; tapGuide = null;
+    syncButtons();
+    say(msg);
+    redraw();
+  };
+  rd.readAsText(f);
+  ev.target.value = "";
+};
+
+// กันข้อมูลหาย: ขอให้เบราว์เซอร์เก็บถาวร + บันทึกตอนออกจากหน้า
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+window.addEventListener("pagehide", saveState);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveState(); });
 
 redraw();
 </script>
