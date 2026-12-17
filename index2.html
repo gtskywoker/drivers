@@ -1930,8 +1930,25 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const spot = res.balanceSpot || res.spot || {};
   const convo = res.conversation || {};
 
-  const spotLat = Number(spot.lat);
-  const spotLon = Number(spot.lon);
+  const rawNavLat = (spot.navLat !== undefined && spot.navLat !== null && spot.navLat !== "")
+    ? Number(spot.navLat)
+    : Number(spot.lat);
+  const rawNavLon = (spot.navLon !== undefined && spot.navLon !== null && spot.navLon !== "")
+    ? Number(spot.navLon)
+    : Number(spot.lon);
+  const hasNavCoords = Number.isFinite(rawNavLat) && Number.isFinite(rawNavLon);
+
+  const rawMapLink = spot.mapLink || res.mapLink || "";
+  const finalMapLink = rawMapLink || (hasNavCoords
+    ? `https://www.google.com/maps/dir/?api=1&destination=${rawNavLat},${rawNavLon}`
+    : null);
+
+  spot.navLat = hasNavCoords ? rawNavLat : null;
+  spot.navLon = hasNavCoords ? rawNavLon : null;
+  spot.mapLink = finalMapLink;
+
+  const spotLat = hasNavCoords ? rawNavLat : Number(spot.lat);
+  const spotLon = hasNavCoords ? rawNavLon : Number(spot.lon);
   const hasCoords = Number.isFinite(spotLat) && Number.isFinite(spotLon);
 
   let finalDistM = typeof spot.distM === "number" ? spot.distM : null;
@@ -1960,11 +1977,11 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const cleanMsg = (!aiEnabled || needLocation) ? "" : (stripMapsUrlFromText_(rawMsg) + durMinText);
   const rawQuestion = (!aiEnabled || needLocation) ? "" : sanitizeDisplayText_(convo.question || "", "");
 
-  const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
-  const parsedFromLink = parseLatLonFromAnyUrl_(res.mapLink || "") || parseLatLonFromAnyUrl_(rawMsg);
+  const parsedFromLink = parseLatLonFromAnyUrl_(finalMapLink || "") || parseLatLonFromAnyUrl_(rawMsg);
   const parsedDirUrl = parsedFromLink ? safeMapsDirUrl(parsedFromLink.lat, parsedFromLink.lon) : null;
-  const fallbackUrl = extractMapsUrlFromText_(rawMsg) || res.mapLink || null;
-  const linkUrl = spotDirUrl || parsedDirUrl || fallbackUrl || null;
+  const fallbackUrl = extractMapsUrlFromText_(rawMsg) || finalMapLink || null;
+  const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
+  const linkUrl = finalMapLink || spotDirUrl || parsedDirUrl || fallbackUrl || null;
 
   const cleanSpotId = sanitizeDisplayText_(spot.id || spot.spotId || spotName, "server_spot");
   if (aiEnabled && !needLocation && hasCoords) {
@@ -1973,7 +1990,7 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
       lat: spotLat,
       lon: spotLon,
       name: spotName || "จุดรองาน",
-      url: spotDirUrl || linkUrl
+      url: linkUrl || spotDirUrl
     };
   } else if (aiEnabled && !needLocation && linkUrl) {
     currentBalanceNavTarget = {
@@ -5700,4 +5717,3 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
-
