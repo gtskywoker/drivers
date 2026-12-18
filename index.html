@@ -266,28 +266,27 @@
     position:fixed;
     z-index:1150;
     left:50%;
-    bottom:118px;
+    bottom:124px;
     transform:translateX(-50%);
-    background:#0f172a;
+    background:rgba(15,23,42,.94);
     color:#fff;
-    border:1px solid rgba(45,212,191,.5);
+    border:1px solid rgba(45,212,191,.55);
     border-radius:999px;
-    padding:8px 14px;
-    font:700 12.5px system-ui,"Noto Sans Thai",sans-serif;
-    box-shadow:0 8px 20px rgba(0,0,0,.35);
+    padding:5px 8px 5px 12px;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;
+    box-shadow:0 6px 16px rgba(0,0,0,.32);
     align-items:center;
-    gap:8px;
-    max-width:94vw;
-    flex-wrap:wrap;
-    justify-content:center;
-    text-align:center;
+    gap:6px;
+    max-width:calc(100vw - 24px);
+    white-space:nowrap;
   }
   #secretRouteBanner button{
     border:0;
     border-radius:999px;
-    padding:4px 10px;
+    padding:4px 9px;
     font:700 11.5px system-ui,"Noto Sans Thai",sans-serif;
     cursor:pointer;
+    flex-shrink:0;
   }
   #srBannerDoneBtn{background:#10b981;color:#fff;}
   #srBannerCancelBtn{background:#334155;color:#e2e8f0;}
@@ -1289,8 +1288,8 @@
 <button id="secretRouteFab" type="button" aria-label="ทางเข้าบ้านลูกค้า">🧭 ทางเข้าบ้านลค.</button>
 <div id="secretRouteBanner">
   <span id="srBannerText">กำลังบันทึกทางเข้า...</span>
-  <button id="srBannerDoneBtn" type="button">ถึงแล้ว/บันทึก</button>
-  <button id="srBannerCancelBtn" type="button">ยกเลิก</button>
+  <button id="srBannerDoneBtn" type="button">บันทึก</button>
+  <button id="srBannerCancelBtn" type="button" aria-label="ยกเลิก">✕</button>
 </div>
 <div id="secretRouteModal" role="dialog" aria-modal="true" aria-label="ทางเข้าบ้านลูกค้า">
   <div class="sr-sheet">
@@ -6651,17 +6650,17 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!b || !t || !doneBtn) return;
     if (srWatchId !== null) {
       b.style.display = "inline-flex";
-      t.textContent = (srAutoFromEmpty ? "ไม่พบข้อมูล · กำลังจำทาง (" : "กำลังจำทาง... (") + srRawPts.length + " จุด)";
-      doneBtn.textContent = "ถึงแล้ว/บันทึก";
+      t.textContent = "จำทาง (" + srRawPts.length + ")";
+      doneBtn.textContent = "บันทึก";
       doneBtn.style.display = "inline-block";
     } else if (srPickMode) {
       b.style.display = "inline-flex";
       if (srPickedLatLng) {
-        t.textContent = "หมุด: " + srPickedLatLng.lat.toFixed(5) + ", " + srPickedLatLng.lon.toFixed(5);
+        t.textContent = srPickedLatLng.lat.toFixed(5) + ", " + srPickedLatLng.lon.toFixed(5);
         doneBtn.textContent = "ใช้จุดนี้";
         doneBtn.style.display = "inline-block";
       } else {
-        t.textContent = "แตะวางหมุดบ้านลูกค้า (แตะ/ลากย้ายได้)";
+        t.textContent = "แตะ/ลากวางหมุดบ้านลค.";
         doneBtn.style.display = "none";
       }
     } else {
@@ -6868,8 +6867,14 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     } else {
       srClearActiveRec_();
       const savedDrawId = localStorage.getItem(SR_ACTIVE_DRAW_KEY);
-      if (savedDrawId && srRoutesCache && srRoutesCache[savedDrawId]) {
-        srDrawRouteOnMap_(srRoutesCache[savedDrawId]);
+      if (savedDrawId) {
+        if (srRoutesCache && srRoutesCache[savedDrawId]) {
+          srDrawRouteOnMap_(srRoutesCache[savedDrawId]);
+        } else {
+          srFetchRoutes_().then(() => {
+            if (srRoutesCache && srRoutesCache[savedDrawId]) srDrawRouteOnMap_(srRoutesCache[savedDrawId]);
+          });
+        }
       }
     }
   } catch (e) {}
