@@ -1039,6 +1039,17 @@
         align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-family:system-ui,"Noto Sans Thai",sans-serif}
   #gate h2{margin:0;font-size:22px}#gate p{margin:0;color:#cbd5e1;max-width:320px;line-height:1.5}
   #gate button.primary-gate-btn{border:0;border-radius:14px;padding:16px 24px;font:600 18px inherit;background:#1f8a5b;color:#fff;cursor:pointer}
+  .gate-id-box{width:100%;max-width:300px;display:flex;flex-direction:column;gap:6px;text-align:left}
+  .gate-id-box label{font-size:12.5px;font-weight:700;color:#e2e8f0}
+  #gateDeviceIdInput{
+    width:100%;box-sizing:border-box;border:1.5px solid rgba(148,163,184,.45);border-radius:10px;
+    padding:10px 12px;background:#0f172a;color:#f8fafc;font:600 14px system-ui,"Noto Sans Thai",sans-serif;
+    outline:none
+  }
+  #gateDeviceIdInput:focus{border-color:#22c55e}
+  #gateDeviceIdNote{margin:0;font-size:12px;line-height:1.4;max-width:none}
+  #gateDeviceIdNote.is-warn{color:#fcd34d}
+  #gateDeviceIdNote.is-ok{color:#86efac}
   #clearGateBtn{
     display:none;
     border:1px solid rgba(248,250,252,.28);
@@ -1235,6 +1246,11 @@
 <div id="gate">
   <h2>แชร์ตำแหน่งก่อนดูข้อมูล</h2>
   <p>ต้องเปิดแอปติดตามค้างไว้ และแชร์ตำแหน่งของคุณ ระบบจะตรวจว่าเป็นเครื่องคนขับที่ลงทะเบียนอยู่ จึงจะเห็นข้อมูลได้ ข้อมูลของคุณจะแสดงเป็นจำนวนในโซนเท่านั้น ไม่มีชื่อ</p>
+  <div class="gate-id-box">
+    <label for="gateDeviceIdInput">รหัสเครื่อง Traccar (Device ID — กรอกครั้งเดียว)</label>
+    <input id="gateDeviceIdInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="เช่น 123456 (แนะนำให้กรอก)">
+    <p id="gateDeviceIdNote" class="is-warn">หากไม่กรอก Device ID แล้วนั่งใกล้เครื่องอื่น ข้อมูล/สถิติอาจจับคู่สลับกันได้</p>
+  </div>
   <button id="gobtn" class="primary-gate-btn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
   <p id="gerr" style="color:#fca5a5"></p>
   <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
@@ -1264,6 +1280,7 @@ const SHEET_TIME_MATCH_TOL_MS = 5 * 60 * 1000;
 const DAY_CUTOFF_HOUR = 5;
 const DRV_STORAGE_KEY = "drvId_v7";
 const DRV_DAY_STORAGE_KEY = "drvIdDay_v7";
+const PINNED_DRV_STORAGE_KEY = "drvPinnedId_v1";
 const SEEN_ALERT_MAP_KEY = "seenAlertMap_v1";
 const MINIMIZED_KEY = "uiMinimized_v1";
 const AI_BRAIN_KEY = "koh_ai_brain_v3";
@@ -3773,6 +3790,17 @@ let soloStreakId = null;
 let soloStreakCount = 0;
 try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 try { myIdDay = localStorage.getItem(DRV_DAY_STORAGE_KEY); } catch (e) {}
+let pinnedDrvId = "";
+try {
+  const _qp = new URLSearchParams(window.location.search || "");
+  const _urlId = String(_qp.get("id") || _qp.get("deviceId") || "").trim();
+  if (_urlId && _urlId.length <= 80) {
+    pinnedDrvId = _urlId;
+    localStorage.setItem(PINNED_DRV_STORAGE_KEY, _urlId);
+  } else {
+    pinnedDrvId = String(localStorage.getItem(PINNED_DRV_STORAGE_KEY) || "").trim();
+  }
+} catch (e) {}
 let stats = {
   today: todayKey(),
   hh: bkkParts().hh,
@@ -4013,6 +4041,64 @@ function isPastDailyCutoffForMyId(nowMs = Date.now()) {
   return myIdDay !== curDay;
 }
 
+function savePinnedDrvId_(raw) {
+  const clean = String(raw || "").trim().slice(0, 80);
+  pinnedDrvId = clean;
+  try {
+    if (clean) localStorage.setItem(PINNED_DRV_STORAGE_KEY, clean);
+    else localStorage.removeItem(PINNED_DRV_STORAGE_KEY);
+  } catch (e) {}
+  syncGateDeviceIdUi_();
+  return clean;
+}
+
+function syncGateDeviceIdUi_() {
+  const inputEl = document.getElementById("gateDeviceIdInput");
+  const noteEl = document.getElementById("gateDeviceIdNote");
+  if (inputEl && document.activeElement !== inputEl) {
+    inputEl.value = pinnedDrvId || "";
+  }
+  if (!noteEl) return;
+  if (pinnedDrvId) {
+    noteEl.className = "is-ok";
+    noteEl.textContent = "ผูกกับ Device ID: " + pinnedDrvId + " (จำถาวร ไม่ล้างตอนตี 5)";
+  } else {
+    noteEl.className = "is-warn";
+    noteEl.textContent = "หากไม่กรอก Device ID แล้วนั่งใกล้เครื่องอื่น ข้อมูล/สถิติอาจจับคู่สลับกันได้";
+  }
+}
+
+function isPinnedIdLive_(id, nowMs = Date.now()) {
+  if (!id) return false;
+  const d = store[id];
+  if (d && d.status !== "off" && d.status !== "offline") {
+    const ts = tsOf(d);
+    if (ts && (nowMs - ts) <= OFFLINE_MS) return true;
+  }
+  const s = sheetLiveStatusByDevice && sheetLiveStatusByDevice[id];
+  if (s && s.tsMs && (nowMs - s.tsMs) <= SHEET_FRESH_MS) return true;
+  return false;
+}
+
+(function bindGateDeviceIdInput_() {
+  const inputEl = document.getElementById("gateDeviceIdInput");
+  if (!inputEl) return;
+  inputEl.value = pinnedDrvId || "";
+  syncGateDeviceIdUi_();
+  inputEl.addEventListener("input", () => {
+    const val = String(inputEl.value || "").trim().slice(0, 80);
+    const noteEl = document.getElementById("gateDeviceIdNote");
+    if (!noteEl) return;
+    if (val) {
+      noteEl.className = "is-ok";
+      noteEl.textContent = "ผูกกับ Device ID: " + val + " (จำถาวร ไม่ล้างตอนตี 5)";
+    } else {
+      noteEl.className = "is-warn";
+      noteEl.textContent = "หากไม่กรอก Device ID แล้วนั่งใกล้เครื่องอื่น ข้อมูล/สถิติอาจจับคู่สลับกันได้";
+    }
+  });
+})();
+
 function syncGateClearBtn() {
   const gateEl = document.getElementById("gate");
   const btnEl = document.getElementById("clearGateBtn");
@@ -4028,6 +4114,7 @@ function setGateError(msg) {
 
 function clearAllSiteData() {
   clearSavedMyId();
+  savePinnedDrvId_("");
   pairHint = null;
   kickedFromMap = false;
   prevValidPos = null;
@@ -5686,6 +5773,13 @@ function checkSolo(now) {
 }
 
 function autoConfirm(now = Date.now()) {
+  if (pinnedDrvId) {
+    if (isPinnedIdLive_(pinnedDrvId, now) || store[pinnedDrvId]) {
+      if (myId !== pinnedDrvId || isPastDailyCutoffForMyId(now)) setMyId(pinnedDrvId);
+      pairHint = null;
+    }
+    return;
+  }
   if (!myPos) return;
   evaluateSheetCandidate_(now);
   if (sheetMatchedCandidate && sheetMatchedCandidate.id) {
@@ -5745,6 +5839,23 @@ function clearGateRetryTimer() {
 
 function tryPair(allowGateRetry = false) {
   const now = Date.now();
+  if (pinnedDrvId) {
+    if (isPinnedIdLive_(pinnedDrvId, now)) {
+      clearGateRetryTimer();
+      setMyId(pinnedDrvId);
+      pairHint = null;
+      unlockView();
+      return;
+    }
+    setGateError("ยังไม่พบพิกัดสดจาก Device ID \"" + pinnedDrvId + "\" กรุณาเปิดแอปติดตาม Traccar ของเครื่องคุณแล้วลองใหม่");
+    if (allowGateRetry && !gateRetryTimer) {
+      gateRetryTimer = setTimeout(() => {
+        gateRetryTimer = null;
+        if (!unlocked) tryPair(false);
+      }, 2500);
+    }
+    return;
+  }
   evaluateSheetCandidate_(now);
   if (sheetMatchedCandidate && sheetMatchedCandidate.id) {
     const sId = sheetMatchedCandidate.id;
@@ -5846,6 +5957,8 @@ document.getElementById("switchBtn").onclick = () => {
 
 document.getElementById("gobtn").onclick = () => {
   playButtonSound("refresh");
+  const idInputEl = document.getElementById("gateDeviceIdInput");
+  if (idInputEl) savePinnedDrvId_(idInputEl.value);
   const b = document.getElementById("gobtn");
   setGateError("");
   if (!navigator.geolocation) { setGateError("เบราว์เซอร์นี้ไม่รองรับ GPS"); return; }
