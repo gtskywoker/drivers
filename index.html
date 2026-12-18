@@ -300,6 +300,11 @@
     animation:srLivePulse 1.3s ease-in-out infinite;
   }
   #secretRouteBanner.is-recording{border-color:rgba(239,68,68,.65);}
+  #srBannerRecenterBtn{
+    width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:999px;
+  }
+  #srBannerRecenterBtn:active{background:rgba(255,255,255,.3);}
   #srBannerDoneBtn{background:#10b981;color:#fff;}
   #srBannerCancelBtn{background:#334155;color:#e2e8f0;}
   #secretRouteModal{
@@ -1301,6 +1306,7 @@
 <div id="secretRouteBanner">
   <span id="srLiveDot" class="sr-live-dot" style="display:none;"></span>
   <span id="srBannerText">กำลังบันทึกทางเข้า...</span>
+  <button id="srBannerRecenterBtn" type="button" aria-label="กลับตำแหน่งฉัน" title="กลับตำแหน่งฉัน"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg></button>
   <button id="srBannerDoneBtn" type="button">ถึงแล้ว/บันทึก</button>
   <button id="srBannerCancelBtn" type="button">ยกเลิก</button>
 </div>
@@ -6778,8 +6784,30 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   const searchNearBtn = document.getElementById("srSearchNearBtn");
   const recordBtn = document.getElementById("srRecordBtn");
   const clearMapBtn = document.getElementById("srClearMapBtn");
+  const bannerRecenter = document.getElementById("srBannerRecenterBtn");
   const bannerDone = document.getElementById("srBannerDoneBtn");
   const bannerCancel = document.getElementById("srBannerCancelBtn");
+
+  if (bannerRecenter) bannerRecenter.onclick = () => {
+    if (typeof map === "undefined" || !map) return;
+    if (typeof myPos !== "undefined" && myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
+      map.setView([myPos.lat, myPos.lon], 17, { animate: true });
+      return;
+    }
+    if (srPickedLatLng) {
+      map.setView([srPickedLatLng.lat, srPickedLatLng.lon], 17, { animate: true });
+      return;
+    }
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          map.setView([pos.coords.latitude, pos.coords.longitude], 17, { animate: true });
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+  };
 
   if (fab && modal) {
     fab.onclick = () => {
