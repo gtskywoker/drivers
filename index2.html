@@ -8,6 +8,7 @@
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif;touch-action:manipulation;overflow:hidden}
   #map{position:absolute;inset:0}
+  #map.is-dark-tiles .leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%);}
   #bar{position:absolute;z-index:1000;top:8px;left:10px;right:10px;display:flex;gap:8px;align-items:stretch;pointer-events:none}
   .pill{pointer-events:auto;flex:1;max-width:155px;padding:8px 12px;border-radius:14px;color:#fff;font-weight:600;
         box-shadow:0 2px 6px rgba(0,0,0,.2);display:flex;justify-content:space-between;align-items:baseline}
@@ -266,24 +267,25 @@
     position:fixed;
     z-index:1150;
     left:50%;
-    bottom:124px;
+    bottom:138px;
     transform:translateX(-50%);
-    background:rgba(15,23,42,.94);
+    background:#0f172a;
     color:#fff;
-    border:1px solid rgba(45,212,191,.55);
+    border:1px solid rgba(45,212,191,.5);
     border-radius:999px;
-    padding:5px 8px 5px 12px;
+    padding:7px 12px;
     font:700 12px system-ui,"Noto Sans Thai",sans-serif;
-    box-shadow:0 6px 16px rgba(0,0,0,.32);
+    box-shadow:0 8px 20px rgba(0,0,0,.35);
     align-items:center;
-    gap:6px;
-    max-width:calc(100vw - 24px);
+    gap:7px;
+    flex-wrap:nowrap;
     white-space:nowrap;
+    max-width:96vw;
   }
   #secretRouteBanner button{
     border:0;
     border-radius:999px;
-    padding:4px 9px;
+    padding:4px 10px;
     font:700 11.5px system-ui,"Noto Sans Thai",sans-serif;
     cursor:pointer;
     flex-shrink:0;
@@ -1288,8 +1290,8 @@
 <button id="secretRouteFab" type="button" aria-label="ทางเข้าบ้านลูกค้า">🧭 ทางเข้าบ้านลค.</button>
 <div id="secretRouteBanner">
   <span id="srBannerText">กำลังบันทึกทางเข้า...</span>
-  <button id="srBannerDoneBtn" type="button">บันทึก</button>
-  <button id="srBannerCancelBtn" type="button" aria-label="ยกเลิก">✕</button>
+  <button id="srBannerDoneBtn" type="button">ถึงแล้ว/บันทึก</button>
+  <button id="srBannerCancelBtn" type="button">ยกเลิก</button>
 </div>
 <div id="secretRouteModal" role="dialog" aria-modal="true" aria-label="ทางเข้าบ้านลูกค้า">
   <div class="sr-sheet">
@@ -1623,9 +1625,9 @@ const LEAFLET_MAP_MODES = {
     maxZoom: 19,
     attribution: "© OpenStreetMap"
   }),
-  dark: L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-    maxZoom: 20,
-    attribution: "© OpenStreetMap © CARTO"
+  dark: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "© OpenStreetMap"
   }),
   satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
@@ -1641,6 +1643,7 @@ function setLeafletMapMode(mode) {
   }
   activeLeafletBaseLayer = LEAFLET_MAP_MODES[nextMode];
   activeLeafletBaseLayer.addTo(map);
+  const _mapEl = document.getElementById("map"); if (_mapEl) _mapEl.classList.toggle("is-dark-tiles", nextMode === "dark");
   try { localStorage.setItem("leafletMapMode_v1", nextMode); } catch (e) {}
   document.querySelectorAll("#mapModeBar [data-map-mode]").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.mapMode === nextMode);
@@ -6650,13 +6653,13 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!b || !t || !doneBtn) return;
     if (srWatchId !== null) {
       b.style.display = "inline-flex";
-      t.textContent = "จำทาง (" + srRawPts.length + ")";
-      doneBtn.textContent = "บันทึก";
+      t.textContent = "กำลังจำทาง (" + srRawPts.length + " จุด)";
+      doneBtn.textContent = "ถึงแล้ว/บันทึก";
       doneBtn.style.display = "inline-block";
     } else if (srPickMode) {
       b.style.display = "inline-flex";
       if (srPickedLatLng) {
-        t.textContent = srPickedLatLng.lat.toFixed(5) + ", " + srPickedLatLng.lon.toFixed(5);
+        t.textContent = "หมุด: " + srPickedLatLng.lat.toFixed(5) + ", " + srPickedLatLng.lon.toFixed(5);
         doneBtn.textContent = "ใช้จุดนี้";
         doneBtn.style.display = "inline-block";
       } else {
