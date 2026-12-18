@@ -554,6 +554,47 @@
   .hud-rank-cell.r2 .hud-rank-val{color:rgba(51,65,85,.95)}
   .hud-rank-cell.r3 .hud-rank-val{color:rgba(154,52,18,.95)}
   .hud-rank-cell.rlow .hud-rank-val{color:rgba(30,64,175,.90)}
+  .hud-zone-rank-box{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    margin-top:6px;
+    padding-top:6px;
+    border-top:1px solid rgba(15,23,42,.08);
+  }
+  .hud-zone-rank-head{
+    font-size:10.5px;
+    font-weight:700;
+    color:#475569;
+  }
+  .hud-zone-rank-list{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+  }
+  .hud-zone-rank-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:2px 7px;
+    border-radius:999px;
+    background:rgba(241,245,249,.95);
+    border:1px solid rgba(15,23,42,.12);
+    font:700 10.5px/1.3 system-ui,"Noto Sans Thai",sans-serif;
+    color:#1e293b;
+  }
+  .hud-zone-rank-chip.is-top{
+    background:#fff7ed;
+    border-color:rgba(217,119,36,.45);
+    color:#9a3412;
+  }
+  .hud-zone-rank-chip.is-me-zone{
+    box-shadow:0 0 0 1.5px #0f766e inset;
+  }
+  .hud-zone-rank-num{
+    color:#0f766e;
+    font-weight:800;
+  }
 
   .hud-slotbar-wrap{
     display:flex;
@@ -2524,6 +2565,52 @@ function buildRankStripHtml(scoresList, myScore, scopeShort) {
   );
 }
 
+function buildZoneJobsRankHtml(nowMs) {
+  const activeDay = stats.today || bkkParts(nowMs).day;
+  const myZone = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
+  const myZoneKey = myZone ? myZone.k : null;
+  const zoneTotals = {};
+
+  for (const id in store) {
+    if (!isVerifiedRealDispatch(id)) continue;
+    const d = store[id];
+    if (!d || d.jobsDay !== activeDay) continue;
+    if (!d.jz || typeof d.jz !== "object") continue;
+    for (const zk in d.jz) {
+      const cnt = Number(d.jz[zk]) || 0;
+      if (cnt > 0) {
+        zoneTotals[zk] = (zoneTotals[zk] || 0) + cnt;
+      }
+    }
+  }
+
+  const ranked = Object.keys(zoneTotals)
+    .map(zk => ({ k: zk, name: zoneNameByKey(zk), count: zoneTotals[zk] }))
+    .sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name, "th"));
+
+  if (!ranked.length) {
+    return (
+      `<div class="hud-zone-rank-box">` +
+        `<div class="hud-zone-rank-head">อันดับโซนที่ได้งานวันนี้</div>` +
+        `<div style="font-size:10.5px;color:#64748b;">ยังไม่มีข้อมูลงานรายโซนวันนี้</div>` +
+      `</div>`
+    );
+  }
+
+  const chipsHtml = ranked.map((z, i) => {
+    const topCls = i === 0 ? " is-top" : "";
+    const meCls = (myZoneKey && z.k === myZoneKey) ? " is-me-zone" : "";
+    return `<span class="hud-zone-rank-chip${topCls}${meCls}"><span>${i + 1}. ${escapeHtml(z.name)}</span><span class="hud-zone-rank-num">${z.count}</span></span>`;
+  }).join("");
+
+  return (
+    `<div class="hud-zone-rank-box">` +
+      `<div class="hud-zone-rank-head">อันดับโซนที่ได้งานวันนี้ (มาก → น้อย)</div>` +
+      `<div class="hud-zone-rank-list">${chipsHtml}</div>` +
+    `</div>`
+  );
+}
+
 function possessionGradientByRatio(ratio01, isCurrentSlot, nowMs) {
   const r = Math.max(0, Math.min(1, Number(ratio01) || 0));
   const secPhase = Math.floor((nowMs || Date.now()) / 1000) % 2;
@@ -3040,53 +3127,20 @@ function renderMiniHudClock(nowMs = Date.now()) {
   if (!unlocked || !isUiMinimized) return;
 
   if (miniHudPage === 0) {
-    const parts = bkkParts(nowMs);
-    const activeDay = stats.today || parts.day;
-    const curDriver = (myId && store[myId]) ? store[myId] : null;
-    const isToday = !!(curDriver && curDriver.jobsDay === activeDay);
-    const myTodayJobs = isToday ? (Number(curDriver.jobs) || 0) : 0;
-
-    const z = myPos ? nearestZone(myPos.lat, myPos.lon) : null;
-    const myZoneJobs = (z && isToday && curDriver && curDriver.jz) ? (Number(curDriver.jz[z.k]) || 0) : 0;
-    const zoneLabel = z ? ("โซน" + z.name) : "นอกโซน";
-
-    const tierScores = [];
-    if (z) {
-      for (const id in store) {
-        if (!isVerifiedRealDispatch(id)) continue;
-        const d = store[id];
-        if (!d || d.jobsDay !== activeDay) continue;
-        const c = (d.jz && typeof d.jz === "object") ? (Number(d.jz[z.k]) || 0) : 0;
-        if (c > 0) tierScores.push(c);
-      }
-    } else {
-      for (const id in store) {
-        if (!isVerifiedRealDispatch(id)) continue;
-        const d = store[id];
-        if (!d || d.jobsDay !== activeDay) continue;
-        const c = Number(d.jobs) || 0;
-        if (c > 0) tierScores.push(c);
-      }
-    }
-    const rankStripHtml = buildRankStripHtml(
-      tierScores,
-      curDriver ? (z ? myZoneJobs : myTodayJobs) : 0,
-      z ? zoneLabel : "วันนี้"
-    );
     const aiWidgetHtml = buildAiSpotWidgetHtml(nowMs);
-
     hudEl.innerHTML =
       `<div class="hud-page-stats">` +
         aiWidgetHtml +
-        rankStripHtml +
       `</div>`;
     bindAiWidgetEvents_(hudEl);
   } else if (miniHudPage === 1) {
     const parts = bkkParts(nowMs);
     const slotBarHtml = buildSlotPossessionBarHtml(nowMs, parts.hh, null);
+    const zoneRankHtml = buildZoneJobsRankHtml(nowMs);
     hudEl.innerHTML =
       `<div class="hud-page-stats">` +
         slotBarHtml +
+        zoneRankHtml +
         `<div style="font-size:10.5px;font-weight:700;color:#475569;text-align:right;">แตะเพื่อดูนาฬิกาเข็ม ›</div>` +
       `</div>`;
   } else {
