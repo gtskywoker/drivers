@@ -414,6 +414,29 @@
     color:#0f172a;
     line-height:1.3;
   }
+  .ai-conf-row{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:6px;
+    margin:3px 0 4px;
+    font-size:11.5px;
+    line-height:1.25;
+  }
+  .ai-conf-badge{
+    display:inline-flex;
+    align-items:center;
+    padding:2px 8px;
+    border-radius:999px;
+    font-weight:800;
+    font-size:11px;
+    letter-spacing:.1px;
+  }
+  .ai-conf-badge.is-high{background:#dcfce7;color:#166534;border:1px solid #86efac;}
+  .ai-conf-badge.is-mid{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;}
+  .ai-conf-badge.is-low{background:#ffedd5;color:#9a3412;border:1px solid #fdba74;}
+  .ai-conf-badge.is-new{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;}
+  .ai-conf-meta{color:#475569;font-weight:600;}
   .ai-spot-reason{
     font-size:11px;
     font-weight:600;
@@ -2996,6 +3019,76 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
   return best;
 }
 
+function buildAiConfidenceLineHtml_(displayData, localRec) {
+  const gSpots = (sharedAiStats && sharedAiStats.globalSpots && typeof sharedAiStats.globalSpots === "object")
+    ? sharedAiStats.globalSpots : {};
+  const targetId = String((displayData && displayData.spotId) || (localRec && localRec.spotId) || (currentBalanceNavTarget && currentBalanceNavTarget.spotId) || "").trim();
+  const targetName = String((displayData && (displayData.spotName || displayData.name)) || (localRec && localRec.spotName) || (currentBalanceNavTarget && currentBalanceNavTarget.name) || "").trim().toLowerCase();
+
+  let matched = null;
+  if (targetId && gSpots[targetId]) {
+    matched = gSpots[targetId];
+  } else if (targetName) {
+    for (const sid in gSpots) {
+      const gs = gSpots[sid];
+      if (!gs || !gs.name) continue;
+      const gn = String(gs.name).trim().toLowerCase();
+      if (gn === targetName || gn.includes(targetName) || targetName.includes(gn)) {
+        matched = gs;
+        break;
+      }
+    }
+  }
+
+  const retro = (matched && matched.retro && typeof matched.retro === "object") ? matched.retro : {};
+  const dwellWins = matched ? (Number(matched.dwellWins) || 0) : 0;
+  const arrivedWins = Number(retro.arrivedSpotWins) || 0;
+  const enrouteWins = Number(retro.enrouteWins) || 0;
+  const nearbyWins = Number(retro.nearbyShopWins) || 0;
+  const longWait = Number(retro.longWaitCount) || 0;
+
+  const wins = Math.max(dwellWins, arrivedWins + enrouteWins) + nearbyWins;
+  const totalSamples = wins + longWait;
+
+  let badgeCls = "is-new";
+  let badgeLabel = "ข้อมูลยังน้อย";
+  let metaText = "กำลังเก็บสถิติรอบจริง";
+
+  if (totalSamples >= 5) {
+    const pct = Math.round((wins / totalSamples) * 100);
+    if (pct >= 60) {
+      badgeCls = "is-high";
+      badgeLabel = "โอกาสสูง";
+    } else if (pct >= 40) {
+      badgeCls = "is-mid";
+      badgeLabel = "พอมีลุ้น";
+    } else {
+      badgeCls = "is-low";
+      badgeLabel = "ช่วงนี้เงียบ";
+    }
+    metaText = `${pct}% · ได้งาน ${wins}/${totalSamples} รอบ`;
+  } else if (totalSamples >= 3) {
+    const ratio = wins / totalSamples;
+    if (ratio >= 0.6) {
+      badgeCls = "is-mid";
+      badgeLabel = "พอมีลุ้น";
+    } else {
+      badgeCls = "is-low";
+      badgeLabel = "ลองเสริม";
+    }
+    metaText = `ได้งาน ${wins}/${totalSamples} รอบ (รอครบ 5 รอบจึงคิด %)`;
+  } else if (totalSamples > 0) {
+    metaText = `เก็บได้ ${totalSamples} รอบ (ได้งาน ${wins})`;
+  }
+
+  return (
+    `<div class="ai-conf-row">` +
+      `<span class="ai-conf-badge ${badgeCls}">${escapeHtml(badgeLabel)}</span>` +
+      `<span class="ai-conf-meta">${escapeHtml(metaText)}</span>` +
+    `</div>`
+  );
+}
+
 function buildAiSpotWidgetHtml(nowMs) {
   const traccarLive = isTraccarLiveForMe_(nowMs);
   const localRec = computeDriverAiRecommendation(nowMs, false);
@@ -3108,6 +3201,7 @@ function buildAiSpotWidgetHtml(nowMs) {
       `<div class="ai-target-row">` +
         `<div class="ai-spot-main">` +
           `<div class="ai-spot-title">${escapeHtml(cleanTitle)}</div>` +
+          buildAiConfidenceLineHtml_(displayData, localRec) +
           `<div class="ai-spot-reason">${escapeHtml(cleanReason)}</div>` +
           (cleanQuestion ? `<div class="ai-question-line">${escapeHtml(cleanQuestion)}</div>` : "") +
         `</div>` +
