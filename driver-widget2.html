@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -550,9 +551,9 @@
         <button id="navBtn" class="nav-btn" disabled>นำทางไป</button>
       </div>
       <div class="ai-actions">
-        <button class="act-btn" data-reply="ได้งานแล้ว">ได้งานแล้ว</button>
-        <button class="act-btn" data-reply="ไม่ได้งาน">ไม่ได้งาน</button>
-        <button class="act-btn" data-reply="ขอเปลี่ยนจุด">ขอเปลี่ยนจุด</button>
+        <button class="act-btn" data-reply="ได้งานแล้ว" type="button">ได้งานแล้ว</button>
+        <button class="act-btn" data-reply="ไม่ได้งาน" type="button">ไม่ได้งาน</button>
+        <button class="act-btn" data-reply="ขอเปลี่ยนจุด" type="button">ขอเปลี่ยนจุด</button>
       </div>
       <div id="aiReplyText" class="ai-reply"></div>
     </div>
@@ -740,7 +741,9 @@
 
   <script>
     const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const GAS_EXEC_URL = "https://script.google.com/macros/s/AKfycbzWM6vxuQHgN86DICynNHdlA26xNQ3h16mBsAdr6A5WpYXzjCmHf9B5u_EluGdDRS2o/exec";
     const DRV_STORAGE_KEY = "drvId_v7";
+    const PINNED_DRV_KEY = "drvPinnedId_v1";
     const THEME_STORAGE_KEY = "widget_theme_v1";
     const STYLE_STORAGE_KEY = "widget_style_v1";
     const CUSTOM_COLORS_KEY = "widget_custom_colors_v1";
@@ -938,14 +941,29 @@
     ];
 
     let driversData = {};
-    let myId = localStorage.getItem(DRV_STORAGE_KEY) || "";
+    let myId = localStorage.getItem(PINNED_DRV_KEY) || localStorage.getItem(DRV_STORAGE_KEY) || "";
     let myPos = null;
     let currentAiTarget = null;
+    let excludedZoneKeys = new Set();
     let customColors = {};
 
     try {
       customColors = JSON.parse(localStorage.getItem(CUSTOM_COLORS_KEY) || "{}") || {};
     } catch (e) { customColors = {}; }
+
+    function sendGasAiFeedback(reply) {
+      if (!GAS_EXEC_URL) return;
+      const lat = myPos ? myPos.lat : (currentAiTarget ? currentAiTarget.lat : "");
+      const lon = myPos ? myPos.lon : (currentAiTarget ? currentAiTarget.lon : "");
+      const q = new URLSearchParams({
+        action: "aifeedback",
+        id: myId || "",
+        lat: lat === "" ? "" : String(lat),
+        lon: lon === "" ? "" : String(lon),
+        reply: String(reply || "")
+      });
+      fetch(`${GAS_EXEC_URL}?${q.toString()}`, { method: "GET", cache: "no-store" }).catch(() => {});
+    }
 
     function getThemePalette() {
       const t = document.body.getAttribute("data-theme") || "midnight";
@@ -1154,11 +1172,17 @@
       const refLat = myPos ? myPos.lat : 9.7115;
       const refLon = myPos ? myPos.lon : 99.9895;
 
-      let bestZone = ZONES[0];
+      let pool = ZONES.filter(z => !excludedZoneKeys.has(z.key));
+      if (!pool.length) {
+        excludedZoneKeys.clear();
+        pool = ZONES;
+      }
+
+      let bestZone = pool[0];
       let bestScore = -Infinity;
       let bestReason = "";
 
-      for (const z of ZONES) {
+      for (const z of pool) {
         const c = st.zoneCounts[z.key] || { free: 0, busy: 0 };
         const distKm = distMeters(refLat, refLon, z.lat, z.lon) / 1000;
         const score = (c.busy * 2.4) - (c.free * 1.6) - (distKm * 2.2);
@@ -1186,8 +1210,18 @@
         document.querySelectorAll(".act-btn").forEach(b => b.classList.remove("active-choice"));
         btn.classList.add("active-choice");
         const reply = btn.getAttribute("data-reply");
-        const spotName = currentAiTarget ? currentAiTarget.name : "จุดนี้";
-        document.getElementById("aiReplyText").textContent = `บันทึก "${reply}" ที่ ${spotName} แล้ว`;
+        const prevSpot = currentAiTarget;
+        const spotName = prevSpot ? prevSpot.name : "จุดนี้";
+
+        if (reply === "ขอเปลี่ยนจุด" && prevSpot) {
+          excludedZoneKeys.add(prevSpot.key);
+          computeAiSpot(computeStats());
+          const nextName = currentAiTarget ? currentAiTarget.name : spotName;
+          document.getElementById("aiReplyText").textContent = `เปลี่ยนจาก ${spotName} → ${nextName} แล้ว`;
+        } else {
+          document.getElementById("aiReplyText").textContent = `บันทึก "${reply}" ที่ ${spotName} แล้ว`;
+        }
+        sendGasAiFeedback(reply);
       });
     });
 
@@ -1359,4 +1393,4 @@
   </script>
 </body>
 </html>
-
+```
