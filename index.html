@@ -2,11 +2,11 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>คนขับออนไลน์</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif;touch-action:manipulation;overflow:hidden}
   #map{position:absolute;inset:0}
   #bar{position:absolute;z-index:1000;top:8px;left:10px;right:10px;display:flex;gap:8px;align-items:stretch;pointer-events:none}
   .pill{pointer-events:auto;flex:1;max-width:155px;padding:8px 12px;border-radius:14px;color:#fff;font-weight:600;
@@ -277,8 +277,10 @@
     box-shadow:0 8px 20px rgba(0,0,0,.35);
     align-items:center;
     gap:8px;
-    max-width:92vw;
-    white-space:nowrap;
+    max-width:94vw;
+    flex-wrap:wrap;
+    justify-content:center;
+    text-align:center;
   }
   #secretRouteBanner button{
     border:0;
@@ -325,7 +327,7 @@
   }
   .sr-input{
     width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;
-    padding:9px 11px;font-size:13px;outline:none;margin-bottom:8px;
+    padding:9px 11px;font-size:16px;outline:none;margin-bottom:8px;
   }
   .sr-input:focus{border-color:#0d9488;}
   .sr-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
@@ -6267,6 +6269,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 // ====== ระบบทางเข้าบ้านลูกค้า (MVP Phase 1) ======
 (function initSecretRoutesModule_() {
   const SR_CACHE_KEY = "koh_secret_routes_cache_v1";
+  const SR_ACTIVE_REC_KEY = "koh_sr_active_rec_v1";
+  const SR_ACTIVE_DRAW_KEY = "koh_sr_active_draw_v1";
+  const SR_ACTIVE_REC_TTL_MS = 2 * 60 * 60 * 1000;
   const SR_EXACT_M = 70;
   const SR_NEAR_M = 250;
   const SR_LOOP_M = 22;
@@ -6291,6 +6296,28 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   function srSaveCache_() {
     try { localStorage.setItem(SR_CACHE_KEY, JSON.stringify(srRoutesCache)); } catch (e) {}
+  }
+
+  function srSaveActiveRec_() {
+    try {
+      localStorage.setItem(SR_ACTIVE_REC_KEY, JSON.stringify({
+        rawPts: srRawPts,
+        pendingDest: srPendingDest,
+        autoFromEmpty: srAutoFromEmpty,
+        startedAt: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  function srClearActiveRec_() {
+    try { localStorage.removeItem(SR_ACTIVE_REC_KEY); } catch (e) {}
+  }
+
+  function srSaveActiveDraw_(routeId) {
+    try {
+      if (routeId) localStorage.setItem(SR_ACTIVE_DRAW_KEY, String(routeId));
+      else localStorage.removeItem(SR_ACTIVE_DRAW_KEY);
+    } catch (e) {}
   }
 
   function srDistM_(lat1, lon1, lat2, lon2) {
@@ -6396,6 +6423,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   function srClearMapRoute_() {
     srClearPickPin_();
+    srSaveActiveDraw_(null);
     if (srLayerGroup && typeof map !== "undefined" && map) {
       try { map.removeLayer(srLayerGroup); } catch (e) {}
     }
@@ -6435,6 +6463,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
     group.addTo(map);
     srLayerGroup = group;
+    if (route && route.id) srSaveActiveDraw_(route.id);
     const clrBtn = document.getElementById("srClearMapBtn");
     if (clrBtn) clrBtn.style.display = "inline-block";
     try { map.fitBounds(L.latLngBounds(latLngs), { padding: [48, 48], maxZoom: 18 }); } catch (e) {}
@@ -6647,6 +6676,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srWatchId = null;
     srAutoFromEmpty = false;
     srPickMode = false;
+    srClearActiveRec_();
     srUpdateBanner_();
     if (!shouldSave) {
       srRawPts = [];
@@ -6693,6 +6723,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srPickMode = false;
     srAutoFromEmpty = !!isAutoFromEmpty;
     srRawPts = [];
+    srSaveActiveRec_();
     if (!isAutoFromEmpty) {
       document.getElementById("secretRouteModal").classList.remove("is-open");
     } else {
@@ -6709,6 +6740,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const lat = pos.coords.latitude, lon = pos.coords.longitude;
         if (!srRawPts.length || srDistM_(srRawPts[srRawPts.length - 1][0], srRawPts[srRawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
           srRawPts.push([lat, lon]);
+          srSaveActiveRec_();
           srUpdateBanner_();
         }
       },
@@ -6803,6 +6835,44 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       srSetPickPin_(ev.latlng.lat, ev.latlng.lng);
     });
   }
+
+  // กู้คืนสถานะการจำทางหรือเส้นลูกศรที่เปิดค้างไว้หลังรีเฟรชหน้า
+  try {
+    const savedRec = JSON.parse(localStorage.getItem(SR_ACTIVE_REC_KEY) || "null");
+    if (savedRec && Array.isArray(savedRec.rawPts) && savedRec.startedAt && (Date.now() - savedRec.startedAt) < SR_ACTIVE_REC_TTL_MS) {
+      srRawPts = savedRec.rawPts;
+      srPendingDest = savedRec.pendingDest || null;
+      srAutoFromEmpty = !!savedRec.autoFromEmpty;
+      if (srPendingDest && typeof srPendingDest.lat === "number" && typeof srPendingDest.lon === "number") {
+        const inp = document.getElementById("srDestInput");
+        if (inp) inp.value = srPendingDest.lat.toFixed(6) + ", " + srPendingDest.lon.toFixed(6);
+      }
+      if (navigator.geolocation && srWatchId === null) {
+        srWatchId = navigator.geolocation.watchPosition(
+          pos => {
+            if (!pos || !pos.coords) return;
+            const acc = Number(pos.coords.accuracy) || 999;
+            if (acc > 60) return;
+            const lat = pos.coords.latitude, lon = pos.coords.longitude;
+            if (!srRawPts.length || srDistM_(srRawPts[srRawPts.length - 1][0], srRawPts[srRawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
+              srRawPts.push([lat, lon]);
+              srSaveActiveRec_();
+              srUpdateBanner_();
+            }
+          },
+          () => {},
+          { enableHighAccuracy: true, maximumAge: 3000, timeout: 12000 }
+        );
+      }
+      srUpdateBanner_();
+    } else {
+      srClearActiveRec_();
+      const savedDrawId = localStorage.getItem(SR_ACTIVE_DRAW_KEY);
+      if (savedDrawId && srRoutesCache && srRoutesCache[savedDrawId]) {
+        srDrawRouteOnMap_(srRoutesCache[savedDrawId]);
+      }
+    }
+  } catch (e) {}
 })();
 
 </script>
