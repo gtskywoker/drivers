@@ -1,3 +1,4 @@
+html
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -1787,7 +1788,7 @@ const AI_FILTERS_STORAGE_KEY = "koh_ai_filters_v4";
 const AI_FIVE_FILTER_DEFS = [
   { key: "controlZone", label: "คุมโซน" },
   { key: "nearWork", label: "งานใกล้" },
-  { key: "avoidCrowded", label: "แยกโซน" },
+  { key: "avoidCrowded", label: "แยกกลุ่ม" },
   { key: "waitingSpot", label: "จุดรองาน" },
   { key: "goHome", label: "เส้นทางกลับ" }
 ];
@@ -1825,10 +1826,22 @@ function saveAiFiveFilters_() {
   } catch (e) {}
 }
 
-function buildAiFilterBarHtml_(disabledAttr) {
+let aiFilterDebounceTimer_ = null;
+let aiFilterPendingResync_ = false;
+const AI_FILTER_DEBOUNCE_MS = 400;
+
+function flushPendingAiFilterSync_() {
+  if (!aiFilterPendingResync_ || serverAiBusy) return;
+  aiFilterPendingResync_ = false;
+  if (isTraccarLiveForMe_(Date.now())) {
+    syncServerAiSpot_("", "กำลังอัปเดตจุดรองานตามตัวกรอง…");
+  }
+}
+
+function buildAiFilterBarHtml_() {
   const chips = AI_FIVE_FILTER_DEFS.map(d => {
     const on = !!aiFiveFilters[d.key];
-    return `<button type="button" class="ai-filter-chip${on ? " is-on" : ""} js-ai-filter-btn"${disabledAttr} data-filter-key="${d.key}" aria-pressed="${on ? "true" : "false"}">${escapeHtml(d.label)}</button>`;
+    return `<button type="button" class="ai-filter-chip${on ? " is-on" : ""} js-ai-filter-btn" data-filter-key="${d.key}" aria-pressed="${on ? "true" : "false"}">${escapeHtml(d.label)}</button>`;
   }).join("");
   return `<div class="ai-filter-bar js-ai-stop-prop">${chips}</div>`;
 }
@@ -1836,15 +1849,24 @@ function buildAiFilterBarHtml_(disabledAttr) {
 window.toggleAiFiveFilter = function(ev, filterKey) {
   if (ev && ev.stopPropagation) ev.stopPropagation();
   if (!AI_FIVE_FILTER_DEFS.some(d => d.key === filterKey)) return;
-  if (serverAiBusy) return;
   aiFiveFilters[filterKey] = !aiFiveFilters[filterKey];
   saveAiFiveFilters_();
   if (typeof playButtonSound === "function") playButtonSound("alert");
-  if (isTraccarLiveForMe_(Date.now())) {
-    syncServerAiSpot_("", "กำลังอัปเดตจุดรองานตามตัวกรอง…");
-  } else {
-    renderMiniHudClock(Date.now());
+  renderMiniHudClock(Date.now());
+
+  if (aiFilterDebounceTimer_) {
+    clearTimeout(aiFilterDebounceTimer_);
+    aiFilterDebounceTimer_ = null;
   }
+  if (!isTraccarLiveForMe_(Date.now())) return;
+  aiFilterDebounceTimer_ = setTimeout(() => {
+    aiFilterDebounceTimer_ = null;
+    if (serverAiBusy) {
+      aiFilterPendingResync_ = true;
+      return;
+    }
+    syncServerAiSpot_("", "กำลังอัปเดตจุดรองานตามตัวกรอง…");
+  }, AI_FILTER_DEBOUNCE_MS);
 };
 
 function callGasAiApi_(paramsObj) {
@@ -2216,11 +2238,13 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
       serverAiFeedback = "AI ยังไม่ตอบ ลองกดอีกครั้งได้เลย";
     }
     renderMiniHudClock(Date.now());
+    flushPendingAiFilterSync_();
     return applied;
   }).catch(() => {
     serverAiBusy = false;
     serverAiFeedback = "เชื่อมต่อ AI ไม่สำเร็จ ลองกดอีกครั้ง";
     renderMiniHudClock(Date.now());
+    flushPendingAiFilterSync_();
     return false;
   });
 }
@@ -2974,7 +2998,7 @@ function buildAiSpotWidgetHtml(nowMs) {
         `</div>` +
         `<button type="button" class="${goBtnCls} js-ai-nav-btn">นำทางไป</button>` +
       `</div>` +
-      buildAiFilterBarHtml_(disabledAttr) +
+      buildAiFilterBarHtml_() +
       buttonsHtml +
       (cleanFeedback ? `<div class="ai-fb-note">${escapeHtml(cleanFeedback)}</div>` : "") +
     `</div>`
@@ -5812,4 +5836,3 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
-
