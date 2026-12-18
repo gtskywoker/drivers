@@ -1512,7 +1512,17 @@ let serverAiData = null;
 let serverAiBusy = false;
 let serverAiFeedback = "";
 let currentBalanceNavTarget = null;
+const SHARED_AI_STATS_CACHE_KEY = "koh_shared_ai_stats_v1";
 let sharedAiStats = { globalSpots: {}, driverSpots: {} };
+try {
+  const _cachedAiStats = JSON.parse(localStorage.getItem(SHARED_AI_STATS_CACHE_KEY) || "null");
+  if (_cachedAiStats && typeof _cachedAiStats === "object") {
+    sharedAiStats = {
+      globalSpots: (_cachedAiStats.globalSpots && typeof _cachedAiStats.globalSpots === "object" && !Array.isArray(_cachedAiStats.globalSpots)) ? _cachedAiStats.globalSpots : {},
+      driverSpots: (_cachedAiStats.driverSpots && typeof _cachedAiStats.driverSpots === "object" && !Array.isArray(_cachedAiStats.driverSpots)) ? _cachedAiStats.driverSpots : {}
+    };
+  }
+} catch (e) {}
 let lastAutoAiSyncTs = 0;
 let lastTraccarLiveState = null;
 
@@ -1839,6 +1849,7 @@ function fetchSharedAiStats() {
       globalSpots: (gData && typeof gData === "object" && !Array.isArray(gData)) ? gData : {},
       driverSpots: (dData && typeof dData === "object" && !Array.isArray(dData)) ? dData : {}
     };
+    try { localStorage.setItem(SHARED_AI_STATS_CACHE_KEY, JSON.stringify(sharedAiStats)); } catch (e) {}
   });
 }
 
@@ -5611,8 +5622,11 @@ setInterval(() => {
     }
     if (unlocked && loopTick % 6 === 0) {
       fetchAlertsAndGroups();
+    }
+    if (unlocked && loopTick % 20 === 0) {
       fetchSharedAiStats();
     }
+    load();
   }
   if (unlocked) {
     syncAiWithTraccarStatus_(Date.now());
@@ -5620,7 +5634,6 @@ setInterval(() => {
     renderMiniHudClock(Date.now());
     renderAlertBanner();
   }
-  load();
 }, LOOP_INTERVAL_MS);
 
 function setMeDot(lat, lon) {
