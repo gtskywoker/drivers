@@ -1302,12 +1302,12 @@
       <button id="srPickMapBtn" class="sr-btn" type="button">จิ้มหมุดบนแผนที่</button>
       <button id="srSearchNearBtn" class="sr-btn" type="button">ใกล้ฉัน (250 ม.)</button>
     </div>
-    <div class="sr-hint">หากยังไม่พบเส้นทาง กด “เริ่มค้นหาทาง” แล้วขี่หาบ้านตามปกติ ระบบจะเก็บทางและตัดช่วงวนให้เองเมื่อกดถึงแล้ว (ห้ามใส่ชื่อ/เบอร์ลูกค้า)</div>
+    <div class="sr-hint">เลือกจุดหมายด้านบน 1 แบบ · ถ้ามีทางเดิมจะขึ้นให้เลือก · ถ้าไม่มีระบบจะจำทางให้เองจนกด “ถึงแล้ว/บันทึก” (ห้ามใส่ชื่อ/เบอร์ลูกค้า)</div>
+    <div id="srStatusMsg" class="sr-hint" style="color:#0f766e;font-weight:700;"></div>
     <div class="sr-row">
-      <button id="srRecordBtn" class="sr-btn is-green" type="button">เริ่มค้นหาทาง</button>
+      <button id="srRecordBtn" class="sr-btn is-green" type="button" style="display:none;">+ เก็บทางใหม่เพิ่ม</button>
       <button id="srClearMapBtn" class="sr-btn" type="button" style="display:none;">ล้างลูกศร</button>
     </div>
-    <div id="srStatusMsg" class="sr-hint" style="color:#0f766e;font-weight:700;"></div>
     <div id="srResults"></div>
   </div>
 </div>
@@ -6519,7 +6519,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const box = document.getElementById("srResults");
     if (!box) return;
     const found = srFindMatches_(destLat, destLon);
+    const recBtnEl = document.getElementById("srRecordBtn");
     if (!found.length) {
+      if (recBtnEl) recBtnEl.style.display = "none";
       srSetStatus_("ไม่พบข้อมูลทางเข้าใกล้จุดนี้ — ระบบเริ่มจำทางให้อัตโนมัติแล้ว ขี่หาบ้านได้เลย พอถึงกด “ถึงแล้ว/บันทึก”", true);
       box.innerHTML = "";
       if (srWatchId === null) {
@@ -6527,6 +6529,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
       return;
     }
+    if (recBtnEl) recBtnEl.style.display = "inline-block";
     srSetStatus_("พบ " + found.length + " เส้นทางที่ใกล้ที่สุด เรียงจากคะแนนและระยะห่าง");
     box.innerHTML = found.map((m, idx) => {
       const r = m.route;
