@@ -1260,6 +1260,37 @@
   .mine-top-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .my-st-free{color:#15803d;font-weight:700;white-space:nowrap;margin-left:auto}
   .my-st-busy{color:#c2410c;font-weight:700;white-space:nowrap;margin-left:auto}
+  #info{
+    transition:transform .28s cubic-bezier(.22,.61,.36,1),opacity .22s ease;
+    cursor:pointer;
+    will-change:transform,opacity;
+  }
+  body.info-collapsed #info{
+    transform:translateY(calc(-100% - 90px));
+    opacity:0;
+    pointer-events:none;
+  }
+  #infoExpandChip{
+    display:none;
+    position:fixed;
+    z-index:1005;
+    top:62px;
+    left:50%;
+    transform:translateX(-50%);
+    align-items:center;
+    gap:5px;
+    border:1px solid #cbd5e1;
+    border-radius:999px;
+    padding:5px 14px;
+    background:rgba(255,255,255,.95);
+    color:#0f172a;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;
+    box-shadow:0 3px 10px rgba(15,23,42,.18);
+    cursor:pointer;
+  }
+  body.info-collapsed:not(.ui-minimized) #infoExpandChip{
+    display:inline-flex;
+  }
 </style>
 </head>
 <body>
@@ -1435,6 +1466,7 @@
   <p id="gerr" style="color:#fca5a5"></p>
   <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
 </div>
+<button id="infoExpandChip" type="button" aria-label="แสดงแผงข้อมูล">ข้อมูล ▼</button>
 <div id="info">
   <div id="me" style="display:none"></div>
   <div id="mine" style="display:none"></div>
@@ -6927,6 +6959,56 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
     }
   } catch (e) {}
+})();
+
+
+// ====== แตะหรือสไลด์ขึ้นที่แผงข้อมูล (#info) เพื่อพับเก็บดูแผนที่โล่ง ๆ ======
+(function initInfoSlideToggle_() {
+  const infoEl = document.getElementById("info");
+  const chipEl = document.getElementById("infoExpandChip");
+  if (!infoEl || !chipEl) return;
+
+  function setInfoCollapsed_(collapsed) {
+    document.body.classList.toggle("info-collapsed", !!collapsed);
+  }
+
+  let touchStartY = null;
+  let swiped = false;
+
+  infoEl.addEventListener("touchstart", ev => {
+    if (!ev.touches || !ev.touches.length) return;
+    touchStartY = ev.touches[0].clientY;
+    swiped = false;
+  }, { passive: true });
+
+  infoEl.addEventListener("touchend", ev => {
+    if (touchStartY === null || !ev.changedTouches || !ev.changedTouches.length) return;
+    const dy = ev.changedTouches[0].clientY - touchStartY;
+    touchStartY = null;
+    if (dy < -32) {
+      swiped = true;
+      setInfoCollapsed_(true);
+    }
+  }, { passive: true });
+
+  infoEl.addEventListener("click", ev => {
+    if (swiped) { swiped = false; return; }
+    if (ev.target && ev.target.closest("button, a, input, select, textarea, .js-ai-stop-prop")) return;
+    if (document.body.classList.contains("ui-minimized")) return;
+    setInfoCollapsed_(true);
+  });
+
+  chipEl.addEventListener("click", () => {
+    setInfoCollapsed_(false);
+  });
+
+  // เมื่อกดสลับปุ่ม miniDockBtn ให้ยกเลิกสถานะพับ #info ด้วยเพื่อไม่ให้ชนกัน
+  const dockBtn = document.getElementById("miniDockBtn");
+  if (dockBtn) {
+    dockBtn.addEventListener("click", () => {
+      if (!isUiMinimized) setInfoCollapsed_(false);
+    });
+  }
 })();
 
 </script>
