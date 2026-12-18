@@ -6505,8 +6505,11 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!box) return;
     const found = srFindMatches_(destLat, destLon);
     if (!found.length) {
-      srSetStatus_("ยังไม่พบทางเข้าที่บันทึกไว้ใกล้พิกัดนี้ — กด “เริ่มค้นหาทาง” เพื่อให้ระบบช่วยจำทางไว้ให้คนขับคนถัดไปได้เลยครับ");
+      srSetStatus_("ยังไม่พบข้อมูลทางเข้าใกล้จุดนี้ — ระบบเริ่มเก็บพิกัดให้อัตโนมัติแล้ว ขี่หาบ้านได้เลยครับ พอถึงค่อยกด “ถึงแล้ว/บันทึก”");
       box.innerHTML = "";
+      if (srWatchId === null) {
+        srStartRecording_(true);
+      }
       return;
     }
     srSetStatus_("พบ " + found.length + " เส้นทางที่ใกล้ที่สุด เรียงจากคะแนนและระยะห่าง");
@@ -6601,7 +6604,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!b || !t || !doneBtn) return;
     if (srWatchId !== null) {
       b.style.display = "inline-flex";
-      t.textContent = "กำลังเก็บทางเข้า... (" + srRawPts.length + " จุด)";
+      t.textContent = "กำลังจำทาง... (" + srRawPts.length + " จุด)";
       doneBtn.textContent = "ถึงแล้ว/บันทึก";
       doneBtn.style.display = "inline-block";
     } else if (srPickMode) {
@@ -6663,14 +6666,21 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srRenderMatches_(routeObj.points[routeObj.points.length - 1][0], routeObj.points[routeObj.points.length - 1][1]);
   }
 
-  function srStartRecording_() {
+  function srStartRecording_(isAutoFromEmpty) {
     if (!navigator.geolocation) {
-      alert("อุปกรณ์นี้ไม่รองรับ GPS");
+      if (!isAutoFromEmpty) alert("อุปกรณ์นี้ไม่รองรับ GPS");
       return;
     }
     srPickMode = false;
     srRawPts = [];
-    document.getElementById("secretRouteModal").classList.remove("is-open");
+    if (!isAutoFromEmpty) {
+      document.getElementById("secretRouteModal").classList.remove("is-open");
+    } else {
+      setTimeout(() => {
+        const md = document.getElementById("secretRouteModal");
+        if (md && srWatchId !== null) md.classList.remove("is-open");
+      }, 1800);
+    }
     srWatchId = navigator.geolocation.watchPosition(
       pos => {
         if (!pos || !pos.coords) return;
@@ -6744,7 +6754,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       );
     };
   }
-  if (recordBtn) recordBtn.onclick = srStartRecording_;
+  if (recordBtn) recordBtn.onclick = () => srStartRecording_(false);
   if (clearMapBtn) clearMapBtn.onclick = srClearMapRoute_;
   if (bannerDone) bannerDone.onclick = () => {
     if (srWatchId !== null) {
