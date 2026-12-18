@@ -1302,9 +1302,9 @@
       <button id="srPickMapBtn" class="sr-btn" type="button">จิ้มหมุดบนแผนที่</button>
       <button id="srSearchNearBtn" class="sr-btn" type="button">ใกล้ฉัน (250 ม.)</button>
     </div>
-    <div class="sr-hint">หากยังไม่พบเส้นทาง กดเริ่มบันทึก GPS มือถือเงียบ ๆ ระบบจะตัดทางวน/ย้อนกลับและวาดลูกศร A→B→C ให้อัตโนมัติเมื่อถึงบ้านลูกค้า (ห้ามใส่ชื่อ/เบอร์ลูกค้า)</div>
+    <div class="sr-hint">หากยังไม่พบเส้นทาง กด “เริ่มค้นหาทาง” แล้วขี่หาบ้านตามปกติ ระบบจะเก็บทางและตัดช่วงวนให้เองเมื่อกดถึงแล้ว (ห้ามใส่ชื่อ/เบอร์ลูกค้า)</div>
     <div class="sr-row">
-      <button id="srRecordBtn" class="sr-btn is-green" type="button">เริ่มบันทึกทางเข้า (GPS เงียบ)</button>
+      <button id="srRecordBtn" class="sr-btn is-green" type="button">เริ่มค้นหาทาง</button>
       <button id="srClearMapBtn" class="sr-btn" type="button" style="display:none;">ล้างลูกศร</button>
     </div>
     <div id="srStatusMsg" class="sr-hint" style="color:#0f766e;font-weight:700;"></div>
@@ -6279,6 +6279,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   let srWatchId = null;
   let srRawPts = [];
   let srPendingDest = null;
+  let srPickMarker = null;
+  let srPickRing = null;
+  let srPickedLatLng = null;
 
   try {
     const raw = JSON.parse(localStorage.getItem(SR_CACHE_KEY) || "null");
@@ -6391,6 +6394,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   function srClearMapRoute_() {
+    srClearPickPin_();
     if (srLayerGroup && typeof map !== "undefined" && map) {
       try { map.removeLayer(srLayerGroup); } catch (e) {}
     }
@@ -6501,7 +6505,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!box) return;
     const found = srFindMatches_(destLat, destLon);
     if (!found.length) {
-      srSetStatus_("ยังไม่พบทางเข้าที่บันทึกไว้ใกล้พิกัดนี้ — กด “เริ่มบันทึกทางเข้า (GPS เงียบ)” เพื่อช่วยเก็บเส้นทางให้คนขับคนถัดไปได้เลยครับ");
+      srSetStatus_("ยังไม่พบทางเข้าที่บันทึกไว้ใกล้พิกัดนี้ — กด “เริ่มค้นหาทาง” เพื่อให้ระบบช่วยจำทางไว้ให้คนขับคนถัดไปได้เลยครับ");
       box.innerHTML = "";
       return;
     }
@@ -6545,18 +6549,71 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     });
   }
 
+  function srClearPickPin_() {
+    if (typeof map !== "undefined" && map) {
+      if (srPickMarker) { try { map.removeLayer(srPickMarker); } catch (e) {} }
+      if (srPickRing) { try { map.removeLayer(srPickRing); } catch (e) {} }
+    }
+    srPickMarker = null;
+    srPickRing = null;
+    srPickedLatLng = null;
+  }
+
+  function srSetPickPin_(lat, lon) {
+    if (typeof map === "undefined" || !map || typeof L === "undefined") return;
+    srPickedLatLng = { lat: lat, lon: lon };
+    if (!srPickMarker) {
+      srPickRing = L.circle([lat, lon], {
+        radius: 35, color: "#ef4444", weight: 2, fillColor: "#fca5a5", fillOpacity: 0.25, interactive: false
+      }).addTo(map);
+      srPickMarker = L.marker([lat, lon], {
+        draggable: true,
+        icon: L.divIcon({
+          className: "",
+          html: `<div style="width:22px;height:22px;border-radius:999px;background:#dc2626;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);"></div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        })
+      }).addTo(map);
+      srPickMarker.on("drag", ev => {
+        const ll = ev.target.getLatLng();
+        srPickedLatLng = { lat: ll.lat, lon: ll.lng };
+        if (srPickRing) srPickRing.setLatLng(ll);
+        srUpdateBanner_();
+      });
+      srPickMarker.on("dragend", ev => {
+        const ll = ev.target.getLatLng();
+        srPickedLatLng = { lat: ll.lat, lon: ll.lng };
+        if (srPickRing) srPickRing.setLatLng(ll);
+        srUpdateBanner_();
+      });
+    } else {
+      srPickMarker.setLatLng([lat, lon]);
+      if (srPickRing) srPickRing.setLatLng([lat, lon]);
+    }
+    srUpdateBanner_();
+  }
+
   function srUpdateBanner_() {
     const b = document.getElementById("secretRouteBanner");
     const t = document.getElementById("srBannerText");
-    if (!b || !t) return;
+    const doneBtn = document.getElementById("srBannerDoneBtn");
+    if (!b || !t || !doneBtn) return;
     if (srWatchId !== null) {
       b.style.display = "inline-flex";
       t.textContent = "กำลังเก็บทางเข้า... (" + srRawPts.length + " จุด)";
-      document.getElementById("srBannerDoneBtn").style.display = "inline-block";
+      doneBtn.textContent = "ถึงแล้ว/บันทึก";
+      doneBtn.style.display = "inline-block";
     } else if (srPickMode) {
       b.style.display = "inline-flex";
-      t.textContent = "แตะจุดบ้านลูกค้าบนแผนที่ได้เลย";
-      document.getElementById("srBannerDoneBtn").style.display = "none";
+      if (srPickedLatLng) {
+        t.textContent = "หมุด: " + srPickedLatLng.lat.toFixed(5) + ", " + srPickedLatLng.lon.toFixed(5);
+        doneBtn.textContent = "ใช้จุดนี้";
+        doneBtn.style.display = "inline-block";
+      } else {
+        t.textContent = "แตะวางหมุดบ้านลูกค้า (แตะ/ลากย้ายได้)";
+        doneBtn.style.display = "none";
+      }
     } else {
       b.style.display = "none";
     }
@@ -6664,6 +6721,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   if (pickMapBtn) {
     pickMapBtn.onclick = () => {
       modal.classList.remove("is-open");
+      srClearPickPin_();
       srPickMode = true;
       srUpdateBanner_();
     };
@@ -6688,22 +6746,31 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
   if (recordBtn) recordBtn.onclick = srStartRecording_;
   if (clearMapBtn) clearMapBtn.onclick = srClearMapRoute_;
-  if (bannerDone) bannerDone.onclick = () => srStopRecording_(true);
+  if (bannerDone) bannerDone.onclick = () => {
+    if (srWatchId !== null) {
+      srStopRecording_(true);
+      return;
+    }
+    if (srPickMode && srPickedLatLng) {
+      const lat = srPickedLatLng.lat, lon = srPickedLatLng.lon;
+      srPickMode = false;
+      srUpdateBanner_();
+      document.getElementById("srDestInput").value = lat.toFixed(6) + ", " + lon.toFixed(6);
+      modal.classList.add("is-open");
+      srFetchRoutes_().then(() => srRenderMatches_(lat, lon));
+    }
+  };
   if (bannerCancel) bannerCancel.onclick = () => {
     if (srWatchId !== null) srStopRecording_(false);
     srPickMode = false;
+    srClearPickPin_();
     srUpdateBanner_();
   };
 
   if (typeof map !== "undefined" && map) {
     map.on("click", ev => {
       if (!srPickMode || !ev || !ev.latlng) return;
-      srPickMode = false;
-      srUpdateBanner_();
-      const lat = ev.latlng.lat, lon = ev.latlng.lng;
-      document.getElementById("srDestInput").value = lat.toFixed(6) + ", " + lon.toFixed(6);
-      modal.classList.add("is-open");
-      srFetchRoutes_().then(() => srRenderMatches_(lat, lon));
+      srSetPickPin_(ev.latlng.lat, ev.latlng.lng);
     });
   }
 })();
