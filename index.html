@@ -1218,7 +1218,7 @@ const SECRET = "";
 const GAS_EXEC_URL = "https://script.google.com/macros/s/AKfycbzWM6vxuQHgN86DICynNHdlA26xNQ3h16mBsAdr6A5WpYXzjCmHf9B5u_EluGdDRS2o/exec";
 // =============================
 const OFFLINE_MS = 15 * 60 * 1000;
-const PAIR_FRESH_MS = 6 * 60 * 1000;
+const PAIR_FRESH_MS = 10 * 60 * 1000;
 const SHEET_FRESH_MS = 6 * 60 * 1000;
 const SHEET_TIME_MATCH_TOL_MS = 5 * 60 * 1000;
 const DAY_CUTOFF_HOUR = 5;
@@ -1249,7 +1249,7 @@ const MAX_IMPLIED_SPEED_MPS = 45;
 const MOVEMENT_CHECK_MIN_MOVE_M = 25;
 const CANDIDATE_MIN_SCORE = 50;
 
-const LIVE_MS = 8 * 60 * 1000;
+const LIVE_MS = 10 * 60 * 1000;
 const LOCK_GRACE_MS = 120 * 1000;
 
 const DWELL_RADIUS_M = 28;
@@ -1467,9 +1467,10 @@ let lastSheetFetchTs = 0;
 function isTraccarLiveForMe_(nowMs = Date.now()) {
   if (myId && store && Object.prototype.hasOwnProperty.call(store, myId)) {
     const meObj = store[myId];
-    return !!(meObj && isTrackcarActive(meObj, nowMs) && isLive(meObj, nowMs));
+    if (meObj && isTrackcarActive(meObj, nowMs) && isLive(meObj, nowMs)) return true;
   }
-  return hasLiveNear(nowMs);
+  if (hasLiveNear(nowMs)) return true;
+  return !!(myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number" && onIsland(myPos.lat, myPos.lon));
 }
 
 function buildTraccarOffAiState_() {
