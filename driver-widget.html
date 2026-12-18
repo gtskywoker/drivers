@@ -1246,6 +1246,23 @@
       return null;
     }
 
+    function findNearestZoneKey(lat, lon) {
+      if (typeof lat !== "number" || typeof lon !== "number") return "z0";
+      let bestK = "z0";
+      let bestD = Infinity;
+      for (const k in ZONES) {
+        const d = distKm(lat, lon, ZONES[k].lat, ZONES[k].lon);
+        if (d < bestD) { bestD = d; bestK = k; }
+      }
+      return bestK;
+    }
+
+    function todayBkkKey() {
+      const now = new Date(Date.now() + 7 * 3600 * 1000);
+      const cutoff = new Date(now.getTime() - 5 * 3600 * 1000);
+      return cutoff.toISOString().slice(0, 10);
+    }
+
     const COPY_PACK = {
       std: {
         badge: "SUPREME WIDGET",
@@ -1300,17 +1317,33 @@
       return Math.round(n);
     }
 
+    function isFakeDevId(raw) {
+      const s = String(raw || "").trim().toUpperCase();
+      return !s || s === "DRV-01" || s === "DRV01" || s === "TEST";
+    }
+
     const qs = new URLSearchParams(location.search);
-    let devId = (qs.get("id") || qs.get("device") || readStore("DRV_WIDGET_ID", "DRV-01")).trim() || "DRV-01";
+    const qsId = (qs.get("id") || qs.get("device") || "").trim();
+    const pinnedId = readStore("drvPinnedId_v1", "").trim();
+    const pairedId = readStore("drvId_v7", "").trim();
+    const savedWidgetId = readStore("DRV_WIDGET_ID", "").trim();
+    let devId = (
+      (!isFakeDevId(qsId) ? qsId : "") ||
+      (!isFakeDevId(pinnedId) ? pinnedId : "") ||
+      (!isFakeDevId(pairedId) ? pairedId : "") ||
+      (!isFakeDevId(savedWidgetId) ? savedWidgetId : "") ||
+      "DRV-01"
+    );
 
     function syncIndexLink() {
+      const fake = isFakeDevId(devId);
       const link = $("btnBackIndex");
       if (link) {
-        link.href = `index.html?id=${encodeURIComponent(devId)}`;
+        link.href = fake ? "index.html" : `index.html?id=${encodeURIComponent(devId)}`;
       }
       const w2Link = $("btnGoWidget2");
       if (w2Link) {
-        w2Link.href = `driver-widget2.html?id=${encodeURIComponent(devId)}`;
+        w2Link.href = fake ? "driver-widget2.html" : `driver-widget2.html?id=${encodeURIComponent(devId)}`;
       }
     }
 
@@ -1340,6 +1373,7 @@
 
     let driversMap = {};
     let me = null;
+    let myPos = null;
     let targetNavUrl = "https://www.google.com/maps/dir/?api=1&destination=9.7115,99.9895&travelmode=driving";
     let audioCtx = null;
     let clockTimer = null;
@@ -1802,22 +1836,6 @@
       return cutoffBkk - BKK_OFFSET;
     }
 
-    function isHourInCurrentShift(hourStr, nowMs) {
-      const h = Number(hourStr);
-      if (!Number.isFinite(h) || h < 0 || h > 23) return false;
-      const bkkHour = Number(
-        new Date(nowMs).toLocaleTimeString("en-GB", {
-          timeZone: "Asia/Bangkok",
-          hour: "2-digit",
-          hour12: false
-        })
-      ) || 0;
-      if (bkkHour >= 5) {
-        return h >= 5 && h <= bkkHour;
-      }
-      return h >= 5 || h <= bkkHour;
-    }
-
     function updateClocks(nowMs) {
       const d = new Date(nowMs);
       const bkkStr = d.toLocaleTimeString("th-TH", {
@@ -1842,46 +1860,16 @@
       $("nowSlotPill").textContent = `● ช่วงนี้ ${curHourStr}`;
     }
 
-    function getDriverShiftJobs(drv, nowMs, isFreshInShift) {
-      if (!drv || typeof drv !== "object") return 0;
-      let total = 0;
-
-      if (drv.hz && typeof drv.hz === "object") {
-        for (const hk in drv.hz) {
-          if (!isHourInCurrentShift(hk, nowMs)) continue;
-          const zMap = drv.hz[hk];
-          if (!zMap || typeof zMap !== "object") continue;
-          for (const zk in zMap) {
-            const c = Number(zMap[zk] || 0);
-            if (c > 0) total += c;
-          }
-        }
-      }
-
-      if (total === 0 && drv.jz && typeof drv.jz === "object") {
-        for (const zk in drv.jz) {
-          const c = Number(drv.jz[zk] || 0);
-          if (c > 0) total += c;
-        }
-      }
-
-      if (total === 0 && typeof drv.jobs === "number" && drv.jobs > 0) {
-        const drvTs = Number(drv.ts || 0);
-        if (isFreshInShift || drvTs >= getCurrentShiftStartMs(nowMs)) {
-          total = Number(drv.jobs);
-        }
-      }
-
-      return total;
-    }
-
     function computeStats(allObj, nowMs) {
+      const today = todayBkkKey();
       const zoneJobs = {};
       const zoneFree = {};
-      Object.keys(ZONES).forEach(k => { zoneJobs[k] = 0; zoneFree[k] = 0; });
+      const zoneBusy = {};
+      Object.keys(ZONES).forEach(k => { zoneJobs[k] = 0; zoneFree[k] = 0; zoneBusy[k] = 0; });
 
       const hourTotals = {};
       let grandTotalJobs = 0;
+      let myJobsToday = 0;
       let totalFreshFree = 0;
       let latestHit = null;
       const shiftStartMs = getCurrentShiftStartMs(nowMs);
@@ -1891,38 +1879,43 @@
         if (!drv || typeof drv !== "object") continue;
 
         const drvTs = Number(drv.ts || 0);
-        const isFreshInShift = drvTs >= shiftStartMs && (nowMs - drvTs) < 10 * 60 * 1000;
-
-        let drvShiftJobs = 0;
-        let countedFromHz = false;
-
-        if (drv.hz && typeof drv.hz === "object") {
-          for (const hk in drv.hz) {
-            if (!isHourInCurrentShift(hk, nowMs)) continue;
-            const zMap = drv.hz[hk];
-            if (!zMap || typeof zMap !== "object") continue;
-            let hSum = 0;
-            for (const zk in zMap) {
-              const c = Number(zMap[zk] || 0);
-              if (c > 0) {
-                hSum += c;
-                const resolvedZk = resolveZoneKey(zk);
-                if (resolvedZk && zoneJobs[resolvedZk] !== undefined) {
-                  zoneJobs[resolvedZk] += c;
-                }
-              }
-            }
-            if (hSum > 0) {
-              const normH = String(hk).padStart(2, "0");
-              hourTotals[normH] = (hourTotals[normH] || 0) + hSum;
-              drvShiftJobs += hSum;
-              countedFromHz = true;
-            }
+        const age = nowMs - drvTs;
+        if (typeof drv.lat === "number" && typeof drv.lon === "number" && age <= 15 * 60 * 1000) {
+          const zk = findNearestZoneKey(drv.lat, drv.lon);
+          if (drv.status === "busy") {
+            zoneBusy[zk]++;
+          } else {
+            zoneFree[zk]++;
+            totalFreshFree++;
           }
         }
 
-        if (!countedFromHz) {
-          if (drv.jz && typeof drv.jz === "object") {
+        if (drv.jobsDay === today) {
+          const j = Number(drv.jobs) || 0;
+          grandTotalJobs += j;
+          if (id === devId) myJobsToday = j;
+
+          if (drv.hz && typeof drv.hz === "object") {
+            for (const hk in drv.hz) {
+              const zMap = drv.hz[hk];
+              if (!zMap || typeof zMap !== "object") continue;
+              let hSum = 0;
+              for (const zk in zMap) {
+                const c = Number(zMap[zk] || 0);
+                if (c > 0) {
+                  hSum += c;
+                  const resolvedZk = resolveZoneKey(zk);
+                  if (resolvedZk && zoneJobs[resolvedZk] !== undefined) {
+                    zoneJobs[resolvedZk] += c;
+                  }
+                }
+              }
+              if (hSum > 0) {
+                const normH = String(hk).padStart(2, "0");
+                hourTotals[normH] = (hourTotals[normH] || 0) + hSum;
+              }
+            }
+          } else if (drv.jz && typeof drv.jz === "object") {
             for (const zk in drv.jz) {
               const c = Number(drv.jz[zk] || 0);
               if (c > 0) {
@@ -1930,53 +1923,40 @@
                 if (resolvedZk && zoneJobs[resolvedZk] !== undefined) {
                   zoneJobs[resolvedZk] += c;
                 }
-                drvShiftJobs += c;
-              }
-            }
-          } else if (typeof drv.jobs === "number" && drv.jobs > 0 && (isFreshInShift || drvTs >= shiftStartMs)) {
-            drvShiftJobs = Number(drv.jobs);
-          }
-        }
-
-        grandTotalJobs += drvShiftJobs;
-
-        if (isFreshInShift && drv.status !== "busy") {
-          totalFreshFree++;
-          const resolvedActiveZ = resolveZoneKey(drv.activeZoneKey);
-          if (resolvedActiveZ && zoneFree[resolvedActiveZ] !== undefined) {
-            zoneFree[resolvedActiveZ]++;
-          }
-        }
-
-        const hitTs = Number(drv.lastJobTs || 0);
-        if (hitTs >= shiftStartMs && hitTs <= nowMs + 60000) {
-          let hitZ = resolveZoneKey(drv.activeZoneKey) || drv.activeZoneKey || null;
-          if (drv.zoneLatestSeq && typeof drv.zoneLatestSeq === "object") {
-            let bestTs = -1;
-            for (const sk in drv.zoneLatestSeq) {
-              const sq = drv.zoneLatestSeq[sk];
-              const sqTs = Number((sq && sq.atTs) || 0);
-              if (sq && sqTs >= shiftStartMs && sqTs >= bestTs) {
-                bestTs = sqTs;
-                hitZ = resolveZoneKey(sq.toZone || sk) || sq.toZone || sk;
               }
             }
           }
-          if (hitZ && (!latestHit || hitTs > latestHit.ts)) {
-            latestHit = { zoneKey: hitZ, ts: hitTs };
+
+          const hitTs = Number(drv.lastJobTs || 0);
+          if (hitTs >= shiftStartMs && hitTs <= nowMs + 60000) {
+            let hitZ = resolveZoneKey(drv.activeZoneKey) || (typeof drv.lat === "number" && typeof drv.lon === "number" ? findNearestZoneKey(drv.lat, drv.lon) : null);
+            if (drv.zoneLatestSeq && typeof drv.zoneLatestSeq === "object") {
+              let bestTs = -1;
+              for (const sk in drv.zoneLatestSeq) {
+                const sq = drv.zoneLatestSeq[sk];
+                const sqTs = Number((sq && sq.atTs) || 0);
+                if (sq && sqTs >= shiftStartMs && sqTs >= bestTs) {
+                  bestTs = sqTs;
+                  hitZ = resolveZoneKey(sq.toZone || sk) || sq.toZone || sk;
+                }
+              }
+            }
+            if (hitZ && (!latestHit || hitTs > latestHit.ts)) {
+              latestHit = { zoneKey: hitZ, ts: hitTs };
+            }
           }
         }
       }
 
       const ranked = Object.keys(ZONES)
-        .map(k => ({ k, name: ZONES[k].name, jobs: zoneJobs[k], free: zoneFree[k], lat: ZONES[k].lat, lon: ZONES[k].lon }))
+        .map(k => ({ k, name: ZONES[k].name, jobs: zoneJobs[k], free: zoneFree[k], busy: zoneBusy[k], lat: ZONES[k].lat, lon: ZONES[k].lon }))
         .sort((a, b) => b.jobs - a.jobs || a.free - b.free);
 
       const sortedHours = Object.keys(hourTotals)
         .map(h => ({ label: `${h}.00`, count: hourTotals[h] }))
         .sort((a, b) => b.count - a.count);
 
-      return { ranked, latestHit, sortedHours, grandTotalJobs, totalFreshFree, hourTotals, shiftStartMs };
+      return { ranked, latestHit, sortedHours, grandTotalJobs, myJobsToday, totalFreshFree, hourTotals, shiftStartMs };
     }
 
     let lastRatioData = { sortedHours: [], totalJobs: 0, hourTotals: {} };
@@ -2135,7 +2115,7 @@
         $("devInput").value = devId;
       }
 
-      const { ranked, latestHit, sortedHours, grandTotalJobs, totalFreshFree, hourTotals, shiftStartMs } = computeStats(driversMap, now);
+      const { ranked, latestHit, sortedHours, grandTotalJobs, myJobsToday, totalFreshFree, hourTotals, shiftStartMs } = computeStats(driversMap, now);
 
       const r1 = ranked[0] || { name: "-", jobs: 0 };
       const r2 = ranked[1] || { name: "-", jobs: 0 };
@@ -2153,7 +2133,7 @@
 
       const hero = $("hero");
       const meTs = Number((me && me.ts) || 0);
-      const meFresh = !!(me && meTs >= shiftStartMs && (now - meTs) < 10 * 60 * 1000);
+      const meFresh = !!(me && (now - meTs) <= 15 * 60 * 1000);
       const busy = !!(me && me.status === "busy");
       const stale = !!(me && !meFresh);
 
@@ -2161,20 +2141,23 @@
       hero.classList.toggle("is-stale", stale);
 
       let freeMins = 0;
-      const myShiftJobs = getDriverShiftJobs(me, now, meFresh);
-      const myResolvedZone = resolveZoneKey(me && me.activeZoneKey);
+      const curZoneKey = myPos
+        ? findNearestZoneKey(myPos.lat, myPos.lon)
+        : (me && typeof me.lat === "number" && typeof me.lon === "number"
+          ? findNearestZoneKey(me.lat, me.lon)
+          : (resolveZoneKey(me && me.activeZoneKey) || "z0"));
+      const curZoneName = (ZONES[curZoneKey] && ZONES[curZoneKey].name) || "ท้องศาลา";
 
       if (!me) {
-        $("statusTxt").textContent = "รอข้อมูล";
-        $("curZonePill").textContent = "รอพิกัด";
-        $("sinceLbl").textContent = "ระยะเวลา";
-        $("sinceVal").textContent = "00:00";
-        $("myJobs").textContent = "0";
+        $("statusTxt").textContent = myPos ? "GPS พร้อม" : "รอข้อมูล";
+        $("curZonePill").textContent = myPos ? curZoneName : "รอพิกัด";
+        $("sinceLbl").textContent = myPos ? "โซนปัจจุบัน" : "ระยะเวลา";
+        $("sinceVal").textContent = myPos ? (`ว่าง ${(ranked.find(z => z.k === curZoneKey) || { free: 0 }).free}`) : "00:00";
+        $("myJobs").textContent = String(myJobsToday);
         $("myJobsMin").textContent = "รอข้อมูลเครื่อง";
       } else {
         $("statusTxt").textContent = busy ? "รับงานอยู่" : (meFresh ? "ว่าง" : "รออัปเดต");
-        const zInfo = myResolvedZone ? ZONES[myResolvedZone] : null;
-        $("curZonePill").textContent = zInfo ? zInfo.name : "นอกโซน";
+        $("curZonePill").textContent = curZoneName;
 
         const rawSince = Number(me.statusSinceTs || me.ts || now);
         const clampedSince = Math.max(rawSince, shiftStartMs);
@@ -2188,28 +2171,30 @@
         } else {
           $("sinceLbl").textContent = "ขาดอัปเดต";
           $("sinceVal").textContent = meTs > 0 ? fmtMMSS(Math.max(0, now - meTs)) : "--:--";
-          $("myJobsMin").textContent = "อัปเดตล่าสุดเกิน 10 นาที";
+          $("myJobsMin").textContent = "อัปเดตล่าสุดเกิน 15 นาที";
         }
-        $("myJobs").textContent = String(myShiftJobs);
+        $("myJobs").textContent = String(myJobsToday);
       }
 
-      const baseLat = (me && typeof me.lat === "number") ? me.lat : 9.7185;
-      const baseLon = (me && typeof me.lon === "number") ? me.lon : 99.9845;
-      const candidates = ranked.filter(z => z.k !== myResolvedZone);
-      const pick =
-        candidates.find(z => z.free <= 2 && z.jobs > 0) ||
-        candidates.find(z => z.jobs > 0) ||
-        candidates.find(z => z.free > 0) ||
-        candidates[0] ||
-        r1;
+      const refLat = myPos ? myPos.lat : ((me && typeof me.lat === "number") ? me.lat : 9.7115);
+      const refLon = myPos ? myPos.lon : ((me && typeof me.lon === "number") ? me.lon : 99.9895);
+      let pick = ranked[0] || r1;
+      let bestScore = -Infinity;
+      let pickDistKm = 0;
+      for (const z of ranked) {
+        const d = distKm(refLat, refLon, z.lat, z.lon);
+        const score = (z.busy * 2.4) - (z.free * 1.6) - (d * 2.2);
+        if (score > bestScore) {
+          bestScore = score;
+          pick = z;
+          pickDistKm = d;
+        }
+      }
 
       if (pick) {
-        const dKm = distKm(baseLat, baseLon, pick.lat, pick.lon).toFixed(1);
-        $("sugTitle").textContent = `ไปโซน${pick.name} (~${dKm} กม.)`;
-        const myStateTxt = !me
-          ? "รอพิกัดเครื่อง"
-          : (!meFresh ? "เครื่องรออัปเดต" : (busy ? "กำลังรับงาน" : `ว่าง ${freeMins} นาที`));
-        $("sugMeta").textContent = `${myStateTxt} · โซนนี้เข้า ${pick.jobs} งาน (ว่าง ${pick.free}/${totalFreshFree}) · ห่าง ~${dKm} กม.`;
+        const dKmTxt = pickDistKm.toFixed(1);
+        $("sugTitle").textContent = `ไปโซน${pick.name} (~${dKmTxt} กม.)`;
+        $("sugMeta").textContent = `รับงาน ${pick.busy} · ว่าง ${pick.free} · ห่าง ~${dKmTxt} กม.`;
         targetNavUrl = `https://www.google.com/maps/dir/?api=1&destination=${pick.lat},${pick.lon}&travelmode=driving`;
       }
 
@@ -2270,6 +2255,17 @@
     window.addEventListener("resize", syncViewportHeight);
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", syncViewportHeight);
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.watchPosition(
+        pos => {
+          myPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          render();
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 10000 }
+      );
     }
 
     function toggleClockPanel() {
@@ -2420,4 +2416,3 @@
   </script>
 </body>
 </html>
-
