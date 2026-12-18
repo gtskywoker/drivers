@@ -501,6 +501,39 @@
     }
     .btn-nav:active { transform: scale(0.96); }
 
+    .ai-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .act-btn {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      text-shadow: var(--btn-text-3d);
+      border: 1px solid var(--btn-border);
+      border-radius: 10px;
+      padding: 6px 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: var(--btn-3d-shadow);
+      white-space: nowrap;
+    }
+    .act-btn:active { transform: scale(0.96); }
+    .act-btn.active-choice {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .ai-reply {
+      margin-top: 5px;
+      font-size: 10.5px;
+      color: var(--accent);
+      min-height: 14px;
+    }
+
     .rank-grid {
       margin-top: 7px;
       display: grid;
@@ -964,7 +997,6 @@
             <span>W2</span>
           </a>
           <span id="dot" class="dot"></span>
-          <span id="devTxt">DRV-01</span>
         </div>
         <span id="topClock" class="mono" style="font-size:13px;font-weight:500;color:var(--raw-num);">--:--:--</span>
         <button id="btnSettings" class="btn-ghost" type="button">ตั้งค่าสไตล์</button>
@@ -1003,6 +1035,13 @@
           </div>
           <button id="btnNav" class="btn-nav" type="button">นำทางไป</button>
         </div>
+
+        <div class="ai-actions">
+          <button class="act-btn" data-reply="ได้งานแล้ว" type="button">ได้งานแล้ว</button>
+          <button class="act-btn" data-reply="ไม่ได้งาน" type="button">ไม่ได้งาน</button>
+          <button class="act-btn" data-reply="ขอเปลี่ยนจุด" type="button">ขอเปลี่ยนจุด</button>
+        </div>
+        <div id="aiReplyText" class="ai-reply"></div>
 
         <div class="rank-grid">
           <div class="rank-cell top1">
@@ -1204,11 +1243,7 @@
           <button class="choice-btn" data-sound="off" type="button">🔇 ปิดเสียงสัมผัส</button>
         </div>
 
-        <div class="sec-lbl">รหัสเครื่อง (Device ID)</div>
-        <div style="display:flex;gap:6px;">
-          <input id="devInput" type="text" placeholder="เช่น DRV-01" />
-          <button id="btnSaveDev" class="btn-ghost" type="button">บันทึก</button>
-        </div>
+
       </div>
     </section>
   </div>
@@ -1336,15 +1371,10 @@
     );
 
     function syncIndexLink() {
-      const fake = isFakeDevId(devId);
       const link = $("btnBackIndex");
-      if (link) {
-        link.href = fake ? "index.html" : `index.html?id=${encodeURIComponent(devId)}`;
-      }
+      if (link) link.href = "index.html";
       const w2Link = $("btnGoWidget2");
-      if (w2Link) {
-        w2Link.href = fake ? "driver-widget2.html" : `driver-widget2.html?id=${encodeURIComponent(devId)}`;
-      }
+      if (w2Link) w2Link.href = "driver-widget2.html";
     }
 
     const legacyHue = clampHue(readStore("W_HUE", "-1"));
@@ -1374,6 +1404,9 @@
     let driversMap = {};
     let me = null;
     let myPos = null;
+    let excludedZoneKeys = new Set();
+    let currentPickKey = null;
+    let currentPickName = "";
     let targetNavUrl = "https://www.google.com/maps/dir/?api=1&destination=9.7115,99.9895&travelmode=driving";
     let audioCtx = null;
     let clockTimer = null;
@@ -2110,10 +2143,7 @@
       const now = Date.now();
       updateClocks(now);
       syncIndexLink();
-      $("devTxt").textContent = devId;
-      if (document.activeElement !== $("devInput")) {
-        $("devInput").value = devId;
-      }
+
 
       const { ranked, latestHit, sortedHours, grandTotalJobs, myJobsToday, totalFreshFree, hourTotals, shiftStartMs } = computeStats(driversMap, now);
 
@@ -2178,10 +2208,13 @@
 
       const refLat = myPos ? myPos.lat : ((me && typeof me.lat === "number") ? me.lat : 9.7115);
       const refLon = myPos ? myPos.lon : ((me && typeof me.lon === "number") ? me.lon : 99.9895);
-      let pick = ranked[0] || r1;
+      const availRanked = ranked.filter(z => !excludedZoneKeys.has(z.k));
+      const pool = availRanked.length ? availRanked : ranked;
+      if (!availRanked.length) excludedZoneKeys.clear();
+      let pick = pool[0] || r1;
       let bestScore = -Infinity;
       let pickDistKm = 0;
-      for (const z of ranked) {
+      for (const z of pool) {
         const d = distKm(refLat, refLon, z.lat, z.lon);
         const score = (z.busy * 2.4) - (z.free * 1.6) - (d * 2.2);
         if (score > bestScore) {
@@ -2192,6 +2225,8 @@
       }
 
       if (pick) {
+        currentPickKey = pick.k;
+        currentPickName = pick.name;
         const dKmTxt = pickDistKm.toFixed(1);
         $("sugTitle").textContent = `ไปโซน${pick.name} (~${dKmTxt} กม.)`;
         $("sugMeta").textContent = `รับงาน ${pick.busy} · ว่าง ${pick.free} · ห่าง ~${dKmTxt} กม.`;
@@ -2288,6 +2323,25 @@
       ev.stopPropagation();
       playClick("nav");
       window.open(targetNavUrl, "_blank", "noopener,noreferrer");
+    });
+
+    document.querySelectorAll(".act-btn").forEach(btn => {
+      btn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        playClick("toggle");
+        document.querySelectorAll(".act-btn").forEach(b => b.classList.remove("active-choice"));
+        btn.classList.add("active-choice");
+        const reply = btn.getAttribute("data-reply");
+        const spotName = currentPickName || "จุดนี้";
+        if (reply === "ขอเปลี่ยนจุด" && currentPickKey) {
+          excludedZoneKeys.add(currentPickKey);
+          render();
+          const newSpot = currentPickName || spotName;
+          $("aiReplyText").textContent = `เปลี่ยนจาก ${spotName} → ${newSpot} แล้ว`;
+        } else {
+          $("aiReplyText").textContent = `บันทึก "${reply}" ที่ ${spotName} แล้ว`;
+        }
+      });
     });
 
     $("btnSettings").addEventListener("click", () => {
@@ -2392,20 +2446,7 @@
       });
     });
 
-    $("btnSaveDev").addEventListener("click", () => {
-      playClick("toggle");
-      const v = $("devInput").value.trim();
-      if (!v) return;
-      devId = v;
-      writeStore("DRV_WIDGET_ID", devId);
-      syncIndexLink();
-      try {
-        const u = new URL(location.href);
-        u.searchParams.set("id", devId);
-        history.replaceState({}, "", u.toString());
-      } catch (e) {}
-      poll();
-    });
+
 
     syncIndexLink();
     syncViewportHeight();
