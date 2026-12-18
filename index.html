@@ -290,6 +290,16 @@
     cursor:pointer;
     flex-shrink:0;
   }
+  @keyframes srLivePulse{
+    0%{transform:scale(.95);box-shadow:0 0 0 0 rgba(239,68,68,.75);opacity:1;}
+    70%{transform:scale(1.08);box-shadow:0 0 0 7px rgba(239,68,68,0);opacity:.85;}
+    100%{transform:scale(.95);box-shadow:0 0 0 0 rgba(239,68,68,0);opacity:1;}
+  }
+  .sr-live-dot{
+    width:9px;height:9px;border-radius:999px;background:#ef4444;flex-shrink:0;
+    animation:srLivePulse 1.3s ease-in-out infinite;
+  }
+  #secretRouteBanner.is-recording{border-color:rgba(239,68,68,.65);}
   #srBannerDoneBtn{background:#10b981;color:#fff;}
   #srBannerCancelBtn{background:#334155;color:#e2e8f0;}
   #secretRouteModal{
@@ -1289,6 +1299,7 @@
 </button>
 <button id="secretRouteFab" type="button" aria-label="ทางเข้าบ้านลูกค้า">🧭 ทางเข้าบ้านลค.</button>
 <div id="secretRouteBanner">
+  <span id="srLiveDot" class="sr-live-dot" style="display:none;"></span>
   <span id="srBannerText">กำลังบันทึกทางเข้า...</span>
   <button id="srBannerDoneBtn" type="button">ถึงแล้ว/บันทึก</button>
   <button id="srBannerCancelBtn" type="button">ยกเลิก</button>
@@ -6651,13 +6662,18 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const t = document.getElementById("srBannerText");
     const doneBtn = document.getElementById("srBannerDoneBtn");
     if (!b || !t || !doneBtn) return;
+    const liveDot = document.getElementById("srLiveDot");
     if (srWatchId !== null) {
       b.style.display = "inline-flex";
+      b.classList.add("is-recording");
+      if (liveDot) liveDot.style.display = "inline-block";
       t.textContent = "กำลังจำทาง (" + srRawPts.length + " จุด)";
       doneBtn.textContent = "ถึงแล้ว/บันทึก";
       doneBtn.style.display = "inline-block";
     } else if (srPickMode) {
       b.style.display = "inline-flex";
+      b.classList.remove("is-recording");
+      if (liveDot) liveDot.style.display = "none";
       if (srPickedLatLng) {
         t.textContent = "หมุด: " + srPickedLatLng.lat.toFixed(5) + ", " + srPickedLatLng.lon.toFixed(5);
         doneBtn.textContent = "ใช้จุดนี้";
@@ -6668,6 +6684,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
     } else {
       b.style.display = "none";
+      b.classList.remove("is-recording");
+      if (liveDot) liveDot.style.display = "none";
     }
   }
 
