@@ -1,3 +1,4 @@
+html
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -483,6 +484,30 @@
     border-color:#fecaca;
     color:#991b1b;
   }
+  .ai-filter-bar{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    flex-wrap:wrap;
+    margin-bottom:5px;
+  }
+  .ai-filter-chip{
+    border:1px solid rgba(15,23,42,.18);
+    border-radius:999px;
+    padding:3px 8px;
+    font:700 10.5px system-ui,"Noto Sans Thai",sans-serif;
+    cursor:pointer;
+    background:rgba(255,255,255,.78);
+    color:#334155;
+    line-height:1.25;
+  }
+  .ai-filter-chip:active{transform:scale(.97)}
+  .ai-filter-chip.is-on{
+    background:#0f766e;
+    border-color:#0f766e;
+    color:#fff;
+  }
+  .ai-filter-chip:disabled{opacity:.6;cursor:not-allowed}
   .ai-fb-note{
     font-size:10.5px;
     font-weight:700;
@@ -1759,6 +1784,91 @@ function fetchSharedAiStats() {
   });
 }
 
+const AI_FILTERS_STORAGE_KEY = "koh_ai_filters_v4";
+const AI_FIVE_FILTER_DEFS = [
+  { key: "controlZone", label: "คุมโซน" },
+  { key: "nearWork", label: "งานใกล้" },
+  { key: "avoidCrowded", label: "แยกกลุ่ม" },
+  { key: "waitingSpot", label: "จุดรองาน" },
+  { key: "goHome", label: "เส้นทางกลับ" }
+];
+
+function defaultAiFiveFilters_() {
+  return {
+    controlZone: false,
+    nearWork: false,
+    avoidCrowded: false,
+    waitingSpot: false,
+    goHome: false
+  };
+}
+
+function loadAiFiveFilters_() {
+  const base = defaultAiFiveFilters_();
+  try {
+    const raw = localStorage.getItem(AI_FILTERS_STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      AI_FIVE_FILTER_DEFS.forEach(d => {
+        base[d.key] = !!parsed[d.key];
+      });
+    }
+  } catch (e) {}
+  return base;
+}
+
+let aiFiveFilters = loadAiFiveFilters_();
+
+function saveAiFiveFilters_() {
+  try {
+    localStorage.setItem(AI_FILTERS_STORAGE_KEY, JSON.stringify(aiFiveFilters));
+  } catch (e) {}
+}
+
+let aiFilterDebounceTimer_ = null;
+let aiFilterPendingResync_ = false;
+const AI_FILTER_DEBOUNCE_MS = 400;
+
+function flushPendingAiFilterSync_() {
+  if (!aiFilterPendingResync_ || serverAiBusy) return;
+  aiFilterPendingResync_ = false;
+  if (isTraccarLiveForMe_(Date.now())) {
+    syncServerAiSpot_("", "กำลังอัปเดตจุดรองานตามตัวกรอง…");
+  }
+}
+
+function buildAiFilterBarHtml_() {
+  const chips = AI_FIVE_FILTER_DEFS.map(d => {
+    const on = !!aiFiveFilters[d.key];
+    return `<button type="button" class="ai-filter-chip${on ? " is-on" : ""} js-ai-filter-btn" data-filter-key="${d.key}" aria-pressed="${on ? "true" : "false"}">${escapeHtml(d.label)}</button>`;
+  }).join("");
+  return `<div class="ai-filter-bar js-ai-stop-prop">${chips}</div>`;
+}
+
+window.toggleAiFiveFilter = function(ev, filterKey) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (!AI_FIVE_FILTER_DEFS.some(d => d.key === filterKey)) return;
+  aiFiveFilters[filterKey] = !aiFiveFilters[filterKey];
+  saveAiFiveFilters_();
+  if (typeof playButtonSound === "function") playButtonSound("alert");
+  renderMiniHudClock(Date.now());
+
+  if (aiFilterDebounceTimer_) {
+    clearTimeout(aiFilterDebounceTimer_);
+    aiFilterDebounceTimer_ = null;
+  }
+  if (!isTraccarLiveForMe_(Date.now())) return;
+  aiFilterDebounceTimer_ = setTimeout(() => {
+    aiFilterDebounceTimer_ = null;
+    if (serverAiBusy) {
+      aiFilterPendingResync_ = true;
+      return;
+    }
+    syncServerAiSpot_("", "กำลังอัปเดตจุดรองานตามตัวกรอง…");
+  }, AI_FILTER_DEBOUNCE_MS);
+};
+
 function callGasAiApi_(paramsObj) {
   const base = String(GAS_EXEC_URL || "").trim();
   if (!base) return Promise.resolve(null);
@@ -1930,8 +2040,23 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const spot = res.balanceSpot || res.spot || {};
   const convo = res.conversation || {};
 
-  const spotLat = Number(spot.lat);
-  const spotLon = Number(spot.lon);
+  const rawNavLat = (spot.navLat !== undefined && spot.navLat !== null && spot.navLat !== "")
+    ? Number(spot.navLat)
+    : Number(spot.lat);
+  const rawNavLon = (spot.navLon !== undefined && spot.navLon !== null && spot.navLon !== "")
+    ? Number(spot.navLon)
+    : Number(spot.lon);
+  const hasNavCoords = Number.isFinite(rawNavLat) && Number.isFinite(rawNavLon);
+
+  const rawMapLink = spot.mapLink || res.mapLink || "";
+  const finalMapLink = rawMapLink || (hasNavCoords ? safeMapsDirUrl(rawNavLat, rawNavLon) : null);
+
+  spot.navLat = hasNavCoords ? rawNavLat : null;
+  spot.navLon = hasNavCoords ? rawNavLon : null;
+  spot.mapLink = finalMapLink;
+
+  const spotLat = hasNavCoords ? rawNavLat : Number(spot.lat);
+  const spotLon = hasNavCoords ? rawNavLon : Number(spot.lon);
   const hasCoords = Number.isFinite(spotLat) && Number.isFinite(spotLon);
 
   let finalDistM = typeof spot.distM === "number" ? spot.distM : null;
@@ -1960,11 +2085,11 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
   const cleanMsg = (!aiEnabled || needLocation) ? "" : (stripMapsUrlFromText_(rawMsg) + durMinText);
   const rawQuestion = (!aiEnabled || needLocation) ? "" : sanitizeDisplayText_(convo.question || "", "");
 
-  const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
-  const parsedFromLink = parseLatLonFromAnyUrl_(res.mapLink || "") || parseLatLonFromAnyUrl_(rawMsg);
+  const parsedFromLink = parseLatLonFromAnyUrl_(finalMapLink || "") || parseLatLonFromAnyUrl_(rawMsg);
   const parsedDirUrl = parsedFromLink ? safeMapsDirUrl(parsedFromLink.lat, parsedFromLink.lon) : null;
-  const fallbackUrl = extractMapsUrlFromText_(rawMsg) || res.mapLink || null;
-  const linkUrl = spotDirUrl || parsedDirUrl || fallbackUrl || null;
+  const fallbackUrl = extractMapsUrlFromText_(rawMsg) || finalMapLink || null;
+  const spotDirUrl = hasCoords ? safeMapsDirUrl(spotLat, spotLon) : null;
+  const linkUrl = finalMapLink || spotDirUrl || parsedDirUrl || fallbackUrl || null;
 
   const cleanSpotId = sanitizeDisplayText_(spot.id || spot.spotId || spotName, "server_spot");
   if (aiEnabled && !needLocation && hasCoords) {
@@ -1973,7 +2098,7 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
       lat: spotLat,
       lon: spotLon,
       name: spotName || "จุดรองาน",
-      url: spotDirUrl || linkUrl
+      url: linkUrl || spotDirUrl
     };
   } else if (aiEnabled && !needLocation && linkUrl) {
     currentBalanceNavTarget = {
@@ -2095,7 +2220,8 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
     id: driverId,
     lat: curLat !== null ? curLat.toFixed(6) : "",
     lon: curLon !== null ? curLon.toFixed(6) : "",
-    mode: modeOverride || ""
+    mode: modeOverride || "",
+    filters: JSON.stringify(aiFiveFilters)
   }).then(async res => {
     serverAiBusy = false;
     if (!isTraccarLiveForMe_(Date.now())) {
@@ -2112,11 +2238,13 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
       serverAiFeedback = "AI ยังไม่ตอบ ลองกดอีกครั้งได้เลย";
     }
     renderMiniHudClock(Date.now());
+    flushPendingAiFilterSync_();
     return applied;
   }).catch(() => {
     serverAiBusy = false;
     serverAiFeedback = "เชื่อมต่อ AI ไม่สำเร็จ ลองกดอีกครั้ง";
     renderMiniHudClock(Date.now());
+    flushPendingAiFilterSync_();
     return false;
   });
 }
@@ -2202,7 +2330,8 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     id: driverId,
     lat: curLat !== null ? curLat.toFixed(6) : "",
     lon: curLon !== null ? curLon.toFixed(6) : "",
-    reply: cleanId || cleanLabel
+    reply: cleanId || cleanLabel,
+    filters: JSON.stringify(aiFiveFilters)
   }).then(async res => {
     serverAiBusy = false;
     if (!isTraccarLiveForMe_(Date.now())) {
@@ -2869,6 +2998,7 @@ function buildAiSpotWidgetHtml(nowMs) {
         `</div>` +
         `<button type="button" class="${goBtnCls} js-ai-nav-btn">นำทางไป</button>` +
       `</div>` +
+      buildAiFilterBarHtml_() +
       buttonsHtml +
       (cleanFeedback ? `<div class="ai-fb-note">${escapeHtml(cleanFeedback)}</div>` : "") +
     `</div>`
@@ -2894,6 +3024,12 @@ function bindAiWidgetEvents_(containerEl) {
       const aId = btn.getAttribute("data-ai-id") || "";
       const aLbl = btn.getAttribute("data-ai-label") || aId;
       window.triggerServerAiReply(ev, aId, aLbl);
+    });
+  });
+  containerEl.querySelectorAll(".js-ai-filter-btn").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      const key = btn.getAttribute("data-filter-key") || "";
+      window.toggleAiFiveFilter(ev, key);
     });
   });
 }
@@ -5700,4 +5836,3 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
-
