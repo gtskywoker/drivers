@@ -6277,6 +6277,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   let srLayerGroup = null;
   let srPickMode = false;
   let srWatchId = null;
+  let srAutoFromEmpty = false;
   let srRawPts = [];
   let srPendingDest = null;
   let srPickMarker = null;
@@ -6439,9 +6440,23 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     try { map.fitBounds(L.latLngBounds(latLngs), { padding: [48, 48], maxZoom: 18 }); } catch (e) {}
   }
 
-  function srSetStatus_(msg) {
+  function srSetStatus_(msg, isEmpty) {
     const el = document.getElementById("srStatusMsg");
-    if (el) el.textContent = msg || "";
+    if (!el) return;
+    el.textContent = msg || "";
+    if (isEmpty) {
+      el.style.background = "#fef3c7";
+      el.style.color = "#92400e";
+      el.style.border = "1px solid #fcd34d";
+      el.style.padding = "8px 10px";
+      el.style.borderRadius = "10px";
+    } else {
+      el.style.background = "";
+      el.style.color = "#0f766e";
+      el.style.border = "";
+      el.style.padding = "";
+      el.style.borderRadius = "";
+    }
   }
 
   function srFetchRoutes_() {
@@ -6505,7 +6520,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!box) return;
     const found = srFindMatches_(destLat, destLon);
     if (!found.length) {
-      srSetStatus_("ยังไม่พบข้อมูลทางเข้าใกล้จุดนี้ — ระบบเริ่มเก็บพิกัดให้อัตโนมัติแล้ว ขี่หาบ้านได้เลยครับ พอถึงค่อยกด “ถึงแล้ว/บันทึก”");
+      srSetStatus_("ไม่พบข้อมูลทางเข้าใกล้จุดนี้ — ระบบเริ่มจำทางให้อัตโนมัติแล้ว ขี่หาบ้านได้เลย พอถึงกด “ถึงแล้ว/บันทึก”", true);
       box.innerHTML = "";
       if (srWatchId === null) {
         srStartRecording_(true);
@@ -6604,7 +6619,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!b || !t || !doneBtn) return;
     if (srWatchId !== null) {
       b.style.display = "inline-flex";
-      t.textContent = "กำลังจำทาง... (" + srRawPts.length + " จุด)";
+      t.textContent = (srAutoFromEmpty ? "ไม่พบข้อมูล · กำลังจำทาง (" : "กำลังจำทาง... (") + srRawPts.length + " จุด)";
       doneBtn.textContent = "ถึงแล้ว/บันทึก";
       doneBtn.style.display = "inline-block";
     } else if (srPickMode) {
@@ -6627,6 +6642,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       try { navigator.geolocation.clearWatch(srWatchId); } catch (e) {}
     }
     srWatchId = null;
+    srAutoFromEmpty = false;
     srPickMode = false;
     srUpdateBanner_();
     if (!shouldSave) {
@@ -6672,6 +6688,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       return;
     }
     srPickMode = false;
+    srAutoFromEmpty = !!isAutoFromEmpty;
     srRawPts = [];
     if (!isAutoFromEmpty) {
       document.getElementById("secretRouteModal").classList.remove("is-open");
@@ -6679,7 +6696,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       setTimeout(() => {
         const md = document.getElementById("secretRouteModal");
         if (md && srWatchId !== null) md.classList.remove("is-open");
-      }, 1800);
+      }, 3000);
     }
     srWatchId = navigator.geolocation.watchPosition(
       pos => {
@@ -6787,4 +6804,4 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
 </script>
 </body>
-</html
+</html>
