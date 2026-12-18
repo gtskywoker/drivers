@@ -70,10 +70,10 @@ html
     background:#fafaf9f2;
     color:#1e293b;
     border:1.5px solid rgba(51,65,85,.22);
-    border-radius:10px;
-    padding:4px 8px;
+    border-radius:9px;
+    padding:2.5px 7px;
     text-align:center;
-    font:600 12px system-ui,'Noto Sans Thai',sans-serif;
+    font:600 11px/1.25 system-ui,'Noto Sans Thai',sans-serif;
     box-shadow:0 1px 4px rgba(15,23,42,.18);
     position:absolute;
     left:0;top:0;
@@ -5400,6 +5400,11 @@ function load() {
       lastZoneMarkersSig = nextZoneSig;
       layer.clearLayers();
 
+      const ZONE_LABEL_OFFSET_PX = {
+        z9: [-14, -18],  // วกตุ่ม: ขยับขึ้นซ้ายนิดหน่อย
+        z6: [48, -2],    // บ้านในสวน: ดึงออกขวาให้พ้นวกตุ่มและท้องศาลา
+        z0: [-22, 22]    // ท้องศาลา: ขยับลงซ้ายเล็กน้อย
+      };
       for (const z of ZONES) {
         if (z.f + z.b === 0) continue;
         const hCount = Number(hourMap[z.k]) || 0;
@@ -5407,12 +5412,14 @@ function load() {
         const cCls = (chaseZoneKey && z.k === chaseZoneKey) ? " latest-chase" : "";
         const canOpenDrawer = z.b > 0;
         const bCls = canOpenDrawer ? " has-busy" : "";
+        const off = ZONE_LABEL_OFFSET_PX[z.k];
+        const offStyle = off ? ` style="transform:translate(calc(-50% + ${off[0]}px),calc(-50% + ${off[1]}px))"` : "";
         const marker = L.marker([z.lat, z.lon], {
           zIndexOffset: canOpenDrawer ? 250 : 0,
           icon: L.divIcon({
             className: "",
             iconSize: [0, 0],
-            html: `<div class="zone ${hCls}${cCls}${bCls}"><div class="zn">${escapeHtml(z.name)}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
+            html: `<div class="zone ${hCls}${cCls}${bCls}"${offStyle}><div class="zn">${escapeHtml(z.name)}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
           })
         }).addTo(layer);
 
