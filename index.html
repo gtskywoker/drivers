@@ -3791,14 +3791,23 @@ let soloStreakCount = 0;
 try { myId = localStorage.getItem(DRV_STORAGE_KEY); } catch (e) {}
 try { myIdDay = localStorage.getItem(DRV_DAY_STORAGE_KEY); } catch (e) {}
 let pinnedDrvId = "";
+function isPlaceholderDrvId_(raw) {
+  const s = String(raw || "").trim().toUpperCase();
+  return !s || s === "DRV-01" || s === "DRV01" || s === "TEST";
+}
 try {
   const _qp = new URLSearchParams(window.location.search || "");
   const _urlId = String(_qp.get("id") || _qp.get("deviceId") || "").trim();
-  if (_urlId && _urlId.length <= 80) {
+  if (_urlId && _urlId.length <= 80 && !isPlaceholderDrvId_(_urlId)) {
     pinnedDrvId = _urlId;
     localStorage.setItem(PINNED_DRV_STORAGE_KEY, _urlId);
   } else {
-    pinnedDrvId = String(localStorage.getItem(PINNED_DRV_STORAGE_KEY) || "").trim();
+    const _savedPin = String(localStorage.getItem(PINNED_DRV_STORAGE_KEY) || "").trim();
+    if (_savedPin && !isPlaceholderDrvId_(_savedPin)) {
+      pinnedDrvId = _savedPin;
+    } else if (_savedPin) {
+      localStorage.removeItem(PINNED_DRV_STORAGE_KEY);
+    }
   }
 } catch (e) {}
 let stats = {
@@ -4042,7 +4051,8 @@ function isPastDailyCutoffForMyId(nowMs = Date.now()) {
 }
 
 function savePinnedDrvId_(raw) {
-  const clean = String(raw || "").trim().slice(0, 80);
+  const _rawClean = String(raw || "").trim().slice(0, 80);
+  const clean = isPlaceholderDrvId_(_rawClean) ? "" : _rawClean;
   pinnedDrvId = clean;
   try {
     if (clean) localStorage.setItem(PINNED_DRV_STORAGE_KEY, clean);
