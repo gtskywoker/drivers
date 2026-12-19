@@ -457,6 +457,17 @@
     transform:scale(.99);
     background:rgba(255,255,255,.97);
   }
+  #miniHudClock.is-clock-page{
+    padding:0;
+    background:transparent;
+    border:0;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+    box-shadow:none;
+  }
+  #miniHudClock.is-clock-page:active{
+    background:transparent;
+  }
   .hud-page-stats{
     display:flex;
     flex-direction:column;
@@ -3456,6 +3467,7 @@ function renderMiniHudClock(nowMs = Date.now()) {
   if (!hudEl) return;
   if (!unlocked || !isUiMinimized) return;
 
+  hudEl.classList.toggle("is-clock-page", miniHudPage !== 0 && miniHudPage !== 1);
   if (miniHudPage === 0) {
     const aiWidgetHtml = buildAiSpotWidgetHtml(nowMs);
     hudEl.innerHTML =
