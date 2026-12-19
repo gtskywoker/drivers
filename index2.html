@@ -431,6 +431,11 @@
     align-items:center;justify-content:center;
   }
   .sr-merge-photo-pick.is-selected .sr-merge-photo-chk{display:flex;}
+  .sr-merge-map{
+    width:100%;height:175px;border-radius:10px;border:1.5px solid #c4b5fd;
+    margin:6px 0 4px;overflow:hidden;background:#e2e8f0;
+  }
+  .sr-merge-map-legend{font-size:11px;color:#475569;margin:0 0 8px;line-height:1.3;}
   .sr-rev-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
   .sr-btn.is-rev{flex:0 0 auto;padding:6px 10px;font-size:12px;border-color:#cbd5e1;background:#fff;color:#334155;}
   .sr-btn.is-rev.is-active{border-color:#0d9488;background:#ccfbf1;color:#115e59;}
@@ -1472,6 +1477,8 @@
       <div class="sr-save-title" style="color:#5b21b6;">🔀 รวมรายการซ้ำ (เลือกเองทุกส่วน)</div>
       <div class="sr-field-label">1. เลือกเส้นทางที่จะเก็บไว้ (ลูกศรและพิกัด)</div>
       <div id="srMergeRouteChoices"></div>
+      <div id="srMergeMiniMap" class="sr-merge-map" aria-label="เปรียบเทียบเส้นทางบนแผนที่"></div>
+      <div class="sr-merge-map-legend">เส้นทึบสีเขียว = เส้นที่เลือกเก็บ · เส้นประสีส้ม = อีกเส้น · จุดฟ้า = เริ่ม · จุดแดง = บ้าน</div>
       <label class="sr-field-label" for="srMergeNoteInput">2. รายละเอียดที่จะใช้</label>
       <textarea id="srMergeNoteInput" class="sr-input sr-textarea" rows="3" maxlength="500" style="min-height:72px;"></textarea>
       <div class="sr-field-label">3. เลือกรูปบ้าน (แตะเลือกได้สูงสุด 2 รูป)</div>
@@ -6468,6 +6475,58 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   let srLastListMode = null; // null | "mine" | "all"
   let srMergePickId = null;
   let srMergeState = null; // { idA, idB, keepId, photos: [], selectedIdx: [] }
+  let srMergeMap = null;
+  let srMergeMapLayer = null;
+
+  function srDestroyMergeMap_() {
+    if (srMergeMap) {
+      try { srMergeMap.remove(); } catch (e) {}
+    }
+    srMergeMap = null;
+    srMergeMapLayer = null;
+  }
+
+  function srRenderMergeMiniMap_() {
+    const el = document.getElementById("srMergeMiniMap");
+    const st = srMergeState;
+    if (!el || !st || typeof L === "undefined") return;
+    const rA = srRoutesCache[st.idA];
+    const rB = srRoutesCache[st.idB];
+    if (!rA || !rB) return;
+    if (!srMergeMap) {
+      srMergeMap = L.map(el, {
+        zoomControl: false,
+        attributionControl: false,
+        dragging: true,
+        scrollWheelZoom: false
+      });
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 }).addTo(srMergeMap);
+      srMergeMapLayer = L.layerGroup().addTo(srMergeMap);
+    }
+    srMergeMapLayer.clearLayers();
+    const keepR = st.keepId === rA.id ? rA : rB;
+    const otherR = st.keepId === rA.id ? rB : rA;
+    const toLL = r => (Array.isArray(r.points) ? r.points.map(p => [Number(p[0]), Number(p[1])]) : []);
+    const otherLL = toLL(otherR);
+    const keepLL = toLL(keepR);
+    const allLL = otherLL.concat(keepLL);
+    if (otherLL.length >= 2) {
+      L.polyline(otherLL, { color: "#f59e0b", weight: 3, opacity: 0.8, dashArray: "6 5" }).addTo(srMergeMapLayer);
+    }
+    if (keepLL.length >= 2) {
+      L.polyline(keepLL, { color: "#ffffff", weight: 7, opacity: 0.9 }).addTo(srMergeMapLayer);
+      L.polyline(keepLL, { color: "#0d9488", weight: 4.5, opacity: 1 }).addTo(srMergeMapLayer);
+      L.circleMarker(keepLL[0], { radius: 5, color: "#fff", weight: 2, fillColor: "#2563eb", fillOpacity: 1 }).addTo(srMergeMapLayer);
+      L.circleMarker(keepLL[keepLL.length - 1], { radius: 6, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 }).addTo(srMergeMapLayer);
+    }
+    if (allLL.length >= 2) {
+      setTimeout(() => {
+        if (!srMergeMap) return;
+        srMergeMap.invalidateSize();
+        try { srMergeMap.fitBounds(L.latLngBounds(allLL), { padding: [20, 20], maxZoom: 19 }); } catch (e) {}
+      }, 60);
+    }
+  }
   let srPendingSaveDraft = null;
   let srEditingRouteId = null;
   let srEditRemovePhoto = false;
@@ -7608,6 +7667,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   function srCancelMerge_() {
+    srDestroyMergeMap_();
     srMergePickId = null;
     srMergeState = null;
     const form = document.getElementById("srMergeForm");
@@ -7696,6 +7756,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         });
       }
     }
+    srRenderMergeMiniMap_();
     const vEl = document.getElementById("srMergeVotesInfo");
     if (vEl && rA && rB) {
       const okSum = (Number(rA.okCount) || 0) + (Number(rB.okCount) || 0);
@@ -7794,6 +7855,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (srActiveDrawId === dropId) {
       srDrawRouteOnMap_(keepR);
     }
+    srDestroyMergeMap_();
     srMergeState = null;
     srMergePickId = null;
     const form = document.getElementById("srMergeForm");
