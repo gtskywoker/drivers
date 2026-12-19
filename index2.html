@@ -398,6 +398,39 @@
   .sr-card-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px;}
   .sr-card-photo-box{margin:6px 0 8px;}
   .sr-btn.is-edit{padding:5px 10px;font-size:12px;border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;}
+  .sr-btn.is-merge{padding:5px 10px;font-size:12px;border-color:#c4b5fd;background:#f5f3ff;color:#5b21b6;}
+  .sr-btn.is-merge.is-picked{background:#6d28d9;border-color:#6d28d9;color:#fff;}
+  .sr-card.is-merge-picked{border-color:#7c3aed;background:#f5f3ff;}
+  .sr-merge-bar{
+    display:none;align-items:center;justify-content:space-between;gap:8px;
+    background:#ede9fe;border:1px solid #c4b5fd;color:#4c1d95;border-radius:10px;
+    padding:7px 10px;margin-bottom:8px;font-size:12px;font-weight:700;
+  }
+  .sr-merge-bar.is-open{display:flex;}
+  .sr-merge-form{
+    display:none;border:1.5px solid #7c3aed;background:#faf5ff;border-radius:12px;
+    padding:11px 12px;margin-bottom:10px;
+  }
+  .sr-merge-form.is-open{display:block;}
+  .sr-merge-opt{
+    display:flex;align-items:flex-start;gap:8px;padding:8px 9px;border-radius:10px;
+    border:1.5px solid #ddd6fe;background:#fff;margin-bottom:6px;cursor:pointer;
+    font-size:12px;line-height:1.35;color:#0f172a;
+  }
+  .sr-merge-opt.is-selected{border-color:#7c3aed;background:#f5f3ff;}
+  .sr-merge-opt input{margin-top:2px;flex-shrink:0;}
+  .sr-merge-photo-pick{
+    position:relative;width:82px;height:62px;border-radius:9px;overflow:hidden;
+    border:2px solid #cbd5e1;cursor:pointer;opacity:.58;
+  }
+  .sr-merge-photo-pick.is-selected{border-color:#7c3aed;opacity:1;box-shadow:0 0 0 2px rgba(124,58,237,.22);}
+  .sr-merge-photo-pick img{width:100%;height:100%;object-fit:cover;display:block;}
+  .sr-merge-photo-chk{
+    position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:999px;
+    background:#7c3aed;color:#fff;font-size:11px;font-weight:900;display:none;
+    align-items:center;justify-content:center;
+  }
+  .sr-merge-photo-pick.is-selected .sr-merge-photo-chk{display:flex;}
   .sr-rev-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
   .sr-btn.is-rev{flex:0 0 auto;padding:6px 10px;font-size:12px;border-color:#cbd5e1;background:#fff;color:#334155;}
   .sr-btn.is-rev.is-active{border-color:#0d9488;background:#ccfbf1;color:#115e59;}
@@ -1430,6 +1463,24 @@
     </div>
     <div class="sr-row">
       <button id="srRecordBtn" class="sr-btn is-green" type="button" style="display:none;">+ เก็บทางใหม่เพิ่ม</button>
+    </div>
+    <div id="srMergeBar" class="sr-merge-bar" role="status">
+      <span id="srMergeBarText">เลือกอีก 1 รายการของคุณเพื่อรวม</span>
+      <button id="srMergeBarCancelBtn" type="button" class="sr-btn" style="flex:0 0 auto;padding:4px 9px;font-size:11.5px;">ยกเลิก</button>
+    </div>
+    <div id="srMergeForm" class="sr-merge-form" role="region" aria-label="รวมรายการซ้ำ">
+      <div class="sr-save-title" style="color:#5b21b6;">🔀 รวมรายการซ้ำ (เลือกเองทุกส่วน)</div>
+      <div class="sr-field-label">1. เลือกเส้นทางที่จะเก็บไว้ (ลูกศรและพิกัด)</div>
+      <div id="srMergeRouteChoices"></div>
+      <label class="sr-field-label" for="srMergeNoteInput">2. รายละเอียดที่จะใช้</label>
+      <textarea id="srMergeNoteInput" class="sr-input sr-textarea" rows="3" maxlength="500" style="min-height:72px;"></textarea>
+      <div class="sr-field-label">3. เลือกรูปบ้าน (แตะเลือกได้สูงสุด 2 รูป)</div>
+      <div id="srMergePhotoChoices" class="sr-photo-list" style="margin-bottom:8px;"></div>
+      <div id="srMergeVotesInfo" class="sr-hint" style="margin:0 0 8px;color:#4c1d95;font-weight:700;"></div>
+      <div class="sr-row" style="margin-bottom:0;">
+        <button id="srMergeConfirmBtn" class="sr-btn is-green" type="button">ยืนยันรวม &amp; ลบตัวซ้ำ</button>
+        <button id="srMergeCancelBtn" class="sr-btn" type="button">ยกเลิก</button>
+      </div>
     </div>
     <div id="srResults"></div>
   </div>
@@ -6415,6 +6466,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   let srPickedLatLng = null;
   let srActiveDrawId = null;
   let srLastListMode = null; // null | "mine" | "all"
+  let srMergePickId = null;
+  let srMergeState = null; // { idA, idB, keepId, photos: [], selectedIdx: [] }
   let srPendingSaveDraft = null;
   let srEditingRouteId = null;
   let srEditRemovePhoto = false;
@@ -6935,7 +6988,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         if (d && typeof d === "object" && !Array.isArray(d)) {
-          srRoutesCache = Object.assign({}, srRoutesCache, d);
+          srRoutesCache = d;
           srSaveCache_();
         }
         return srRoutesCache;
@@ -7061,7 +7114,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       const isDrawn = srActiveDrawId === r.id;
       const myVote = srMyVotes[r.id] || null;
       return (
-        `<div class="sr-card">` +
+        `<div class="sr-card${srMergePickId === r.id ? " is-merge-picked" : ""}">` +
           `<div class="sr-card-top">` +
             `<div class="sr-card-title sr-card-detail">#${idx + 1} ${safeNote}</div>` +
             `<span class="sr-badge">${escapeHtml(badge)}</span>` +
@@ -7072,6 +7125,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
               `<div class="sr-card-tools">` +
                 (r.hasPhoto ? `<button type="button" class="sr-btn js-sr-photo-view" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;padding:5px 10px;font-size:12px;">📷 ดูรูปบ้าน${Number(r.photoCount) > 1 ? " (" + Number(r.photoCount) + ")" : ""}</button>` : "") +
                 (srIsOwner_(r) ? `<button type="button" class="sr-btn is-edit js-sr-edit" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">✏️ แก้ไข</button>` : "") +
+                (srIsOwner_(r) ? `<button type="button" class="sr-btn is-merge js-sr-merge${srMergePickId === r.id ? " is-picked" : ""}" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">${srMergePickId === r.id ? "✓ เลือกแล้ว" : (srMergePickId ? "รวมกับอันนี้" : "🔀 รวม")}</button>` : "") +
               `</div>` +
             `</div>`
           ) : "") +
@@ -7106,6 +7160,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     });
     box.querySelectorAll(".js-sr-edit").forEach(btn => {
       btn.addEventListener("click", () => srOpenEditForm_(btn.getAttribute("data-sr-id")));
+    });
+    box.querySelectorAll(".js-sr-merge").forEach(btn => {
+      btn.addEventListener("click", () => srHandleMergePick_(btn.getAttribute("data-sr-id")));
     });
     box.querySelectorAll(".js-sr-photo-view").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -7536,6 +7593,216 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srSetStatus_(wasEdit ? "ยกเลิกการแก้ไขแล้ว" : "ยกเลิกการบันทึกเส้นทางแล้ว");
   }
 
+  function srUpdateMergeBar_() {
+    const bar = document.getElementById("srMergeBar");
+    const txt = document.getElementById("srMergeBarText");
+    if (!bar) return;
+    if (srMergePickId && !srMergeState) {
+      bar.classList.add("is-open");
+      const r = srRoutesCache[srMergePickId];
+      const lbl = r ? String(r.note || "รายการที่เลือก").slice(0, 26) : "รายการที่เลือก";
+      if (txt) txt.textContent = "เลือกอีก 1 รายการของคุณเพื่อรวมกับ “" + lbl + "”";
+    } else {
+      bar.classList.remove("is-open");
+    }
+  }
+
+  function srCancelMerge_() {
+    srMergePickId = null;
+    srMergeState = null;
+    const form = document.getElementById("srMergeForm");
+    if (form) form.classList.remove("is-open");
+    srUpdateMergeBar_();
+    srRefreshCurrentView_();
+  }
+
+  function srHandleMergePick_(routeId) {
+    const r = srRoutesCache[routeId];
+    if (!r || !srIsOwner_(r)) {
+      srSetStatus_("รวมได้เฉพาะรายการของคุณเองครับ");
+      return;
+    }
+    if (!srMergePickId) {
+      srMergePickId = routeId;
+      srUpdateMergeBar_();
+      srRefreshCurrentView_();
+      return;
+    }
+    if (srMergePickId === routeId) {
+      srCancelMerge_();
+      return;
+    }
+    const idA = srMergePickId;
+    srMergePickId = null;
+    srUpdateMergeBar_();
+    srOpenMergeForm_(idA, routeId);
+  }
+
+  function srRenderMergeChoices_() {
+    const st = srMergeState;
+    if (!st) return;
+    const rA = srRoutesCache[st.idA];
+    const rB = srRoutesCache[st.idB];
+    const box = document.getElementById("srMergeRouteChoices");
+    if (box && rA && rB) {
+      const pair = [
+        { label: "รายการที่ 1", r: rA },
+        { label: "รายการที่ 2", r: rB }
+      ];
+      box.innerHTML = pair.map(item => {
+        const r = item.r;
+        const checked = st.keepId === r.id;
+        const len = Number(r.lengthM) || srTotalLenM_(r.points);
+        const ptsCount = Array.isArray(r.points) ? r.points.length : 0;
+        const shortNote = escapeHtml(String(r.note || "ทางเข้าบ้านลูกค้า").slice(0, 80));
+        return (
+          `<label class="sr-merge-opt${checked ? " is-selected" : ""}">` +
+            `<input type="radio" name="srMergeKeep" value="${escapeHtml(r.id)}" ${checked ? "checked" : ""} />` +
+            `<span><b>${item.label}:</b> ${shortNote}<br><span style="color:#475569;">ระยะทาง ~${len} ม. · ${ptsCount} จุด</span></span>` +
+          `</label>`
+        );
+      }).join("");
+      box.querySelectorAll('input[name="srMergeKeep"]').forEach(inp => {
+        inp.addEventListener("change", () => {
+          st.keepId = inp.value;
+          srRenderMergeChoices_();
+        });
+      });
+    }
+    const pBox = document.getElementById("srMergePhotoChoices");
+    if (pBox) {
+      if (!st.photos.length) {
+        pBox.innerHTML = `<span class="sr-hint" style="margin:0;">ไม่มีรูปบ้านในทั้ง 2 รายการ</span>`;
+      } else {
+        pBox.innerHTML = "";
+        st.photos.forEach((dataUrl, idx) => {
+          const sel = st.selectedIdx.includes(idx);
+          const wrap = document.createElement("div");
+          wrap.className = "sr-merge-photo-pick" + (sel ? " is-selected" : "");
+          wrap.innerHTML = `<img src="${dataUrl}" alt="รูปที่ ${idx + 1}" /><span class="sr-merge-photo-chk">✓</span>`;
+          wrap.addEventListener("click", () => {
+            const pos = st.selectedIdx.indexOf(idx);
+            if (pos >= 0) {
+              st.selectedIdx.splice(pos, 1);
+            } else if (st.selectedIdx.length < SR_MAX_PHOTOS) {
+              st.selectedIdx.push(idx);
+            } else {
+              srSetStatus_("เลือกได้สูงสุด " + SR_MAX_PHOTOS + " รูปครับ (กดรูปที่เลือกอยู่เพื่อเอาออกก่อน)");
+              return;
+            }
+            srRenderMergeChoices_();
+          });
+          pBox.appendChild(wrap);
+        });
+      }
+    }
+    const vEl = document.getElementById("srMergeVotesInfo");
+    if (vEl && rA && rB) {
+      const okSum = (Number(rA.okCount) || 0) + (Number(rB.okCount) || 0);
+      const badSum = (Number(rA.badCount) || 0) + (Number(rB.badCount) || 0);
+      vEl.textContent = "คะแนนโหวตรวม: ใช้ได้ " + okSum + " / ผิด " + badSum + " (เลือกรูปไว้ " + st.selectedIdx.length + "/" + SR_MAX_PHOTOS + ")";
+    }
+  }
+
+  function srOpenMergeForm_(idA, idB) {
+    const rA = srRoutesCache[idA];
+    const rB = srRoutesCache[idB];
+    if (!rA || !rB || !srIsOwner_(rA) || !srIsOwner_(rB)) return;
+    const saveForm = document.getElementById("srSaveForm");
+    if (saveForm) saveForm.classList.remove("is-open");
+    srEditingRouteId = null;
+    srPendingSaveDraft = null;
+    srMergeState = { idA, idB, keepId: idA, photos: [], selectedIdx: [] };
+    const noteA = String(rA.note || "").trim();
+    const noteB = String(rB.note || "").trim();
+    const noteInp = document.getElementById("srMergeNoteInput");
+    if (noteInp) {
+      if (noteA && noteB && noteA !== noteB) noteInp.value = noteA + "\n" + noteB;
+      else noteInp.value = noteA || noteB || "";
+    }
+    const form = document.getElementById("srMergeForm");
+    if (form) form.classList.add("is-open");
+    srRenderMergeChoices_();
+    const pBox = document.getElementById("srMergePhotoChoices");
+    if (pBox && (rA.hasPhoto || rB.hasPhoto)) {
+      pBox.innerHTML = `<span class="sr-hint" style="margin:0;">กำลังโหลดรูปจากทั้ง 2 รายการ...</span>`;
+    }
+    Promise.all([
+      rA.hasPhoto ? srFetchRoutePhotos_(idA) : Promise.resolve([]),
+      rB.hasPhoto ? srFetchRoutePhotos_(idB) : Promise.resolve([])
+    ]).then(([phA, phB]) => {
+      if (!srMergeState || srMergeState.idA !== idA || srMergeState.idB !== idB) return;
+      const seen = new Set();
+      const combined = [];
+      (phA || []).concat(phB || []).forEach(u => {
+        if (u && !seen.has(u)) {
+          seen.add(u);
+          combined.push(u);
+        }
+      });
+      srMergeState.photos = combined;
+      srMergeState.selectedIdx = combined.slice(0, SR_MAX_PHOTOS).map((_, i) => i);
+      srRenderMergeChoices_();
+    });
+    srSetStatus_("เลือกเส้นทางที่จะเก็บไว้และรูปที่ต้องการ แล้วกด “ยืนยันรวม & ลบตัวซ้ำ”");
+  }
+
+  function srCommitMerge_() {
+    const st = srMergeState;
+    if (!st) return;
+    const keepId = st.keepId;
+    const dropId = keepId === st.idA ? st.idB : st.idA;
+    const keepR = srRoutesCache[keepId];
+    const dropR = srRoutesCache[dropId];
+    if (!keepR || !dropR || !srIsOwner_(keepR) || !srIsOwner_(dropR)) {
+      srCancelMerge_();
+      return;
+    }
+    const noteVal = (document.getElementById("srMergeNoteInput")?.value || "").trim();
+    const chosenPhotos = st.selectedIdx.map(i => st.photos[i]).filter(Boolean).slice(0, SR_MAX_PHOTOS);
+    keepR.note = noteVal || "ทางเข้าบ้านลูกค้า";
+    keepR.okCount = (Number(keepR.okCount) || 0) + (Number(dropR.okCount) || 0);
+    keepR.badCount = (Number(keepR.badCount) || 0) + (Number(dropR.badCount) || 0);
+    keepR.hasPhoto = chosenPhotos.length > 0;
+    keepR.photoCount = chosenPhotos.length;
+    keepR.updatedAt = Date.now();
+
+    srRoutesCache[keepId] = keepR;
+    delete srRoutesCache[dropId];
+    srSaveCache_();
+
+    if (chosenPhotos.length) {
+      srPhotoCache[keepId] = chosenPhotos;
+      fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(keepId) + ".json"), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photos: chosenPhotos, updatedAt: Date.now() })
+      }).catch(() => {});
+    } else {
+      delete srPhotoCache[keepId];
+      fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(keepId) + ".json"), { method: "DELETE" }).catch(() => {});
+    }
+    delete srPhotoCache[dropId];
+    fetch(dbNodeUrl("secretRoutes/" + encodeURIComponent(keepId) + ".json"), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(keepR)
+    }).catch(() => {});
+    fetch(dbNodeUrl("secretRoutes/" + encodeURIComponent(dropId) + ".json"), { method: "DELETE" }).catch(() => {});
+    fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(dropId) + ".json"), { method: "DELETE" }).catch(() => {});
+
+    if (srActiveDrawId === dropId) {
+      srDrawRouteOnMap_(keepR);
+    }
+    srMergeState = null;
+    srMergePickId = null;
+    const form = document.getElementById("srMergeForm");
+    if (form) form.classList.remove("is-open");
+    srUpdateMergeBar_();
+    srSetStatus_("รวมรายการเรียบร้อยและลบตัวซ้ำแล้วครับ");
+    srRefreshCurrentView_();
+  }
+
   function srStartRecording_(isAutoFromEmpty) {
     if (!navigator.geolocation) {
       if (!isAutoFromEmpty) alert("อุปกรณ์นี้ไม่รองรับ GPS");
@@ -7671,6 +7938,12 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       );
     };
   }
+  const mergeBarCancelBtn = document.getElementById("srMergeBarCancelBtn");
+  const mergeConfirmBtn = document.getElementById("srMergeConfirmBtn");
+  const mergeCancelBtn = document.getElementById("srMergeCancelBtn");
+  if (mergeBarCancelBtn) mergeBarCancelBtn.onclick = srCancelMerge_;
+  if (mergeCancelBtn) mergeCancelBtn.onclick = srCancelMerge_;
+  if (mergeConfirmBtn) mergeConfirmBtn.onclick = srCommitMerge_;
   const saveConfirmBtn = document.getElementById("srSaveConfirmBtn");
   const saveCancelBtn = document.getElementById("srSaveCancelBtn");
   if (saveConfirmBtn) saveConfirmBtn.onclick = srCommitPendingSave_;
