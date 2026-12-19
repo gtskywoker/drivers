@@ -6416,6 +6416,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   let srPickRing = null;
   let srPickedLatLng = null;
   let srActiveDrawId = null;
+  let srLastListMode = null; // null | "mine" | "all"
   let srPendingSaveDraft = null;
   let srEditingRouteId = null;
   let srEditRemovePhoto = false;
@@ -6668,7 +6669,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srLayerGroup = null;
     const clrBtn = document.getElementById("srClearMapBtn");
     if (clrBtn) clrBtn.style.display = "none";
-    if (srPendingDest) srRenderMatches_(srPendingDest.lat, srPendingDest.lon);
+    srRefreshCurrentView_();
   }
 
   let srDrawSeq = 0;
@@ -6827,10 +6828,46 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       body: JSON.stringify(r)
     }).catch(() => {});
     srSetStatus_(prevVote ? "เปลี่ยนผลโหวตเป็น “" + (isGood ? "ใช้ได้จริง" : "ทางผิด") + "” แล้วครับ" : "ขอบคุณที่ช่วยโหวตครับ");
+    srRefreshCurrentView_();
+  }
+
+  function srRefreshCurrentView_() {
+    if (srLastListMode === "mine" || srLastListMode === "all") {
+      srRenderListByMode_(srLastListMode);
+      return;
+    }
     if (srPendingDest) srRenderMatches_(srPendingDest.lat, srPendingDest.lon);
   }
 
+  function srRenderListByMode_(mode) {
+    srLastListMode = mode;
+    srPendingDest = null;
+    const box = document.getElementById("srResults");
+    if (!box) return;
+    const recBtnEl = document.getElementById("srRecordBtn");
+    const clrBtnEl = document.getElementById("srClearMapBtn");
+    const all = Object.values(srRoutesCache || {}).filter(r => r && Array.isArray(r.points) && r.points.length >= 2);
+    const list = mode === "mine" ? all.filter(r => srIsOwner_(r)) : all;
+    list.sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0));
+    if (recBtnEl) recBtnEl.style.display = "none";
+    if (!list.length) {
+      if (clrBtnEl) clrBtnEl.style.display = srActiveDrawId ? "inline-block" : "none";
+      srSetStatus_(mode === "mine" ? "ยังไม่พบเส้นทางที่บันทึกจากเครื่องนี้" : "ยังไม่มีข้อมูลเส้นทางในระบบ");
+      box.innerHTML = "";
+      return;
+    }
+    const items = list.map(r => ({
+      route: r,
+      badge: srIsOwner_(r) ? "ของคุณ" : "ของคนขับอื่น"
+    }));
+    const drawnInCards = items.some(m => m.route.id === srActiveDrawId);
+    if (clrBtnEl) clrBtnEl.style.display = (srActiveDrawId && !drawnInCards) ? "inline-block" : "none";
+    srSetStatus_((mode === "mine" ? "รายการที่คุณบันทึกทั้งหมด " : "รายการทั้งหมดของทุกคน ") + items.length + " เส้นทาง (เรียงจากล่าสุด)");
+    srRenderRouteCards_(box, items);
+  }
+
   function srRenderMatches_(destLat, destLon) {
+    srLastListMode = null;
     srPendingDest = { lat: destLat, lon: destLon };
     const box = document.getElementById("srResults");
     if (!box) return;
@@ -6847,15 +6884,23 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
       return;
     }
-    const drawnInCards = found.some(m => m.route.id === srActiveDrawId);
+    const items = found.map(m => ({
+      route: m.route,
+      badge: m.isExact ? "ตรงหมุดปลายทาง" : ("ห่าง ~" + m.distM + " ม.")
+    }));
+    const drawnInCards = items.some(m => m.route.id === srActiveDrawId);
     if (recBtnEl) recBtnEl.style.display = "inline-block";
     if (clrBtnEl) clrBtnEl.style.display = (srActiveDrawId && !drawnInCards) ? "inline-block" : "none";
-    srSetStatus_("พบ " + found.length + " เส้นทางที่ใกล้ที่สุด เรียงจากคะแนนและระยะห่าง");
-    box.innerHTML = found.map((m, idx) => {
+    srSetStatus_("พบ " + items.length + " เส้นทางที่ใกล้ที่สุด เรียงจากคะแนนและระยะห่าง");
+    srRenderRouteCards_(box, items);
+  }
+
+  function srRenderRouteCards_(box, items) {
+    box.innerHTML = items.map((m, idx) => {
       const r = m.route;
       const mapsUrl = srBuildMapsDirUrl_(r.points);
       const safeNote = escapeHtml(r.note || ("ทางเข้าบ้าน #" + (idx + 1)));
-      const badge = m.isExact ? "ตรงหมุดปลายทาง" : ("ห่าง ~" + m.distM + " ม.");
+      const badge = m.badge || "";
       const isDrawn = srActiveDrawId === r.id;
       const myVote = srMyVotes[r.id] || null;
       return (
@@ -7210,7 +7255,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }).catch(() => {});
       if (shouldReverse && srActiveDrawId === editId) srDrawRouteOnMap_(r);
       srSetStatus_(shouldReverse ? "อัปเดตรายละเอียดและกลับทิศทางเรียบร้อยแล้วครับ" : "อัปเดตรายละเอียดเรียบร้อยแล้วครับ");
-      if (srPendingDest) srRenderMatches_(srPendingDest.lat, srPendingDest.lon);
+      srRefreshCurrentView_();
       return;
     }
 
@@ -7349,7 +7394,17 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
   if (searchLinkBtn) {
     searchLinkBtn.onclick = () => {
-      const val = document.getElementById("srDestInput").value;
+      const val = String(document.getElementById("srDestInput").value || "").trim();
+      if (val === "*") {
+        srSetStatus_("กำลังโหลดรายการที่คุณบันทึกไว้...");
+        srFetchRoutes_().then(() => srRenderListByMode_("mine"));
+        return;
+      }
+      if (val === "*&*") {
+        srSetStatus_("กำลังโหลดรายการทั้งหมด...");
+        srFetchRoutes_().then(() => srRenderListByMode_("all"));
+        return;
+      }
       const pt = parseMapsPinCoords_(val);
       if (!pt) {
         srSetStatus_("ไม่พบพิกัดในข้อความ กรุณาวางลิงก์ Google Maps หรือพิกัดเช่น 9.7367, 100.0005");
@@ -7357,6 +7412,15 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
       srFetchRoutes_().then(() => srRenderMatches_(pt.lat, pt.lon));
     };
+    const destInp = document.getElementById("srDestInput");
+    if (destInp) {
+      destInp.addEventListener("keydown", ev => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          searchLinkBtn.click();
+        }
+      });
+    }
   }
   if (pickMapBtn) {
     pickMapBtn.onclick = () => {
