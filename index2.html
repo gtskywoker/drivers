@@ -405,6 +405,8 @@
     width:100%;max-height:180px;object-fit:cover;border-radius:10px;
     border:1px solid #cbd5e1;display:block;cursor:pointer;
   }
+  .sr-photo-list{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .sr-card-photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-top:6px;}
   .sr-vote-row{
     display:flex;align-items:center;justify-content:space-between;gap:8px;
     margin-top:7px;padding-top:7px;border-top:1px dashed #cbd5e1;
@@ -1413,12 +1415,9 @@
       <textarea id="srSaveNoteInput" class="sr-input sr-textarea" rows="4" maxlength="500" placeholder="กรอกรายละเอียด..."></textarea>
       <div class="sr-photo-row">
         <input id="srPhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" />
-        <button id="srPhotoBtn" class="sr-btn" type="button" style="flex:0 0 auto;">📷 ถ่ายรูปบ้านลูกค้า</button>
-        <div id="srPhotoPreviewWrap" class="sr-photo-preview-wrap" style="display:none;">
-          <img id="srPhotoPreviewImg" class="sr-photo-preview" alt="ตัวอย่างรูปบ้านลูกค้า" />
-          <button id="srPhotoRemoveBtn" class="sr-photo-rm" type="button" aria-label="ลบรูป">×</button>
-        </div>
+        <button id="srPhotoBtn" class="sr-btn" type="button" style="flex:0 0 auto;">📷 ถ่ายรูปบ้านลูกค้า (0/2)</button>
         <span id="srPhotoStatus" class="sr-hint" style="margin:0;"></span>
+        <div id="srPhotoPreviewList" class="sr-photo-list" style="width:100%;"></div>
       </div>
       <div class="sr-rev-row">
         <button id="srReverseBtn" class="sr-btn is-rev" type="button">⇄ กลับทิศ (ต้นทาง ↔ ปลายทาง)</button>
@@ -1431,7 +1430,6 @@
     </div>
     <div class="sr-row">
       <button id="srRecordBtn" class="sr-btn is-green" type="button" style="display:none;">+ เก็บทางใหม่เพิ่ม</button>
-      <button id="srClearMapBtn" class="sr-btn is-clear" type="button" style="display:none;">ซ่อนเส้นบนแผนที่</button>
     </div>
     <div id="srResults"></div>
   </div>
@@ -6434,8 +6432,179 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
     }
   }
-  let srPendingPhotoDataUrl = null;
+  const SR_MAX_PHOTOS = 2;
+  let srPendingPhotos = [];
+  let srEditPhotosChanged = false;
   const srPhotoCache = {};
+
+  // ====== เสียงบันทึก (Web Audio API) & โหมดสอบเทียบขาออกอัตโนมัติ ======
+  let srAudioCtx = null;
+  let srBeepTimer = null;
+  let srCalibWatchId = null;
+  let srCalibCtx = null;
+  let srCalibToastTimer = null;
+  let srCalibToastText = "";
+  const SR_CALIB_MAX_MS = 12 * 60 * 1000;
+  const SR_CALIB_LEAVE_M = 25;
+  const SR_CALIB_MATCH_M = 60;
+  const SR_CALIB_MIN_SAVE_M = 40;
+  const SR_CALIB_MIN_RATIO = 0.85;
+
+  function srUnlockAudio_() {
+    try {
+      if (!srAudioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        srAudioCtx = new AC();
+      }
+      if (srAudioCtx.state === "suspended") srAudioCtx.resume().catch(() => {});
+      return srAudioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function srTone_(ctx, freq, startOffset, dur, gainPeak, wave) {
+    const now = ctx.currentTime + (startOffset || 0);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = wave || "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0008, now);
+    gain.gain.linearRampToValueAtTime(gainPeak || 0.12, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function srPlayBeep_(kind) {
+    const ctx = srUnlockAudio_();
+    if (!ctx) return;
+    try {
+      if (kind === "start") {
+        srTone_(ctx, 560, 0, 0.10, 0.15, "triangle");
+        srTone_(ctx, 820, 0.11, 0.13, 0.16, "triangle");
+      } else if (kind === "tick") {
+        srTone_(ctx, 640, 0, 0.085, 0.10, "sine");
+      } else if (kind === "stop") {
+        srTone_(ctx, 780, 0, 0.09, 0.15, "triangle");
+        srTone_(ctx, 1020, 0.11, 0.14, 0.16, "triangle");
+      } else if (kind === "calibrated") {
+        srTone_(ctx, 660, 0, 0.09, 0.16, "triangle");
+        srTone_(ctx, 880, 0.10, 0.09, 0.16, "triangle");
+        srTone_(ctx, 1120, 0.21, 0.18, 0.18, "triangle");
+      }
+    } catch (e) {}
+  }
+
+  function srStartRecSoundLoop_() {
+    srStopRecSoundLoop_();
+    srBeepTimer = setInterval(() => {
+      if (srWatchId !== null) srPlayBeep_("tick");
+      else srStopRecSoundLoop_();
+    }, 2500);
+  }
+
+  function srStopRecSoundLoop_() {
+    if (srBeepTimer) {
+      clearInterval(srBeepTimer);
+      srBeepTimer = null;
+    }
+  }
+
+  function srStopCalibration_() {
+    if (srCalibWatchId !== null && navigator.geolocation) {
+      try { navigator.geolocation.clearWatch(srCalibWatchId); } catch (e) {}
+    }
+    srCalibWatchId = null;
+    srCalibCtx = null;
+    srUpdateBanner_();
+  }
+
+  function srShowCalibToast_(msg) {
+    srCalibToastText = msg || "";
+    if (srCalibToastTimer) clearTimeout(srCalibToastTimer);
+    srUpdateBanner_();
+    srCalibToastTimer = setTimeout(() => {
+      srCalibToastText = "";
+      srUpdateBanner_();
+    }, 6000);
+  }
+
+  function srStartCalibration_(routeObj) {
+    srStopCalibration_();
+    if (!navigator.geolocation || !routeObj || !Array.isArray(routeObj.points) || routeObj.points.length < 2) return;
+    const entryLen = Number(routeObj.lengthM) || srTotalLenM_(routeObj.points);
+    if (entryLen < SR_CALIB_MIN_SAVE_M) return;
+    srCalibCtx = {
+      routeId: routeObj.id,
+      entryStart: routeObj.points[0],
+      houseEnd: routeObj.points[routeObj.points.length - 1],
+      entryLen: entryLen,
+      startedAt: Date.now(),
+      rawPts: [],
+      leftHouse: false
+    };
+    srCalibWatchId = navigator.geolocation.watchPosition(
+      pos => {
+        const c = srCalibCtx;
+        if (!c || !pos || !pos.coords) return;
+        if ((Date.now() - c.startedAt) > SR_CALIB_MAX_MS) {
+          srStopCalibration_();
+          return;
+        }
+        const acc = Number(pos.coords.accuracy) || 999;
+        if (acc > 60) return;
+        const lat = pos.coords.latitude, lon = pos.coords.longitude;
+        if (!c.rawPts.length || srDistM_(c.rawPts[c.rawPts.length - 1][0], c.rawPts[c.rawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
+          c.rawPts.push([lat, lon]);
+        }
+        const dFromHouse = srDistM_(lat, lon, c.houseEnd[0], c.houseEnd[1]);
+        if (dFromHouse >= SR_CALIB_LEAVE_M) c.leftHouse = true;
+        const curExitLen = srTotalLenM_(c.rawPts);
+        if (curExitLen > (c.entryLen * 1.3 + 200)) {
+          // ขับเลยระยะเดิมไปไกล (น่าจะออกคนละทางหรือไปงานอื่นต่อ) ปิดสอบเทียบเงียบ ๆ
+          srStopCalibration_();
+          return;
+        }
+        if (c.leftHouse && c.rawPts.length >= 2) {
+          const dToEntry = srDistM_(lat, lon, c.entryStart[0], c.entryStart[1]);
+          if (dToEntry <= SR_CALIB_MATCH_M) {
+            const cleanExit = srSimplifyPoints_(srRemoveLoops_(c.rawPts), SR_MAX_PTS);
+            const exitLen = srTotalLenM_(cleanExit);
+            const oldId = c.routeId;
+            const oldLen = c.entryLen;
+            srStopCalibration_();
+            const existing = srRoutesCache[oldId];
+            if (!existing || !srIsOwner_(existing)) return;
+            if (cleanExit.length >= 2 && exitLen <= oldLen * SR_CALIB_MIN_RATIO && (oldLen - exitLen) >= SR_CALIB_MIN_SAVE_M) {
+              existing.points = cleanExit.slice().reverse().map(p => [Number(p[0].toFixed(6)), Number(p[1].toFixed(6))]);
+              existing.lengthM = exitLen;
+              existing.updatedAt = Date.now();
+              existing.calibratedAt = Date.now();
+              srRoutesCache[oldId] = existing;
+              srSaveCache_();
+              fetch(dbNodeUrl("secretRoutes/" + encodeURIComponent(oldId) + ".json"), {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(existing)
+              }).catch(() => {});
+              if (srActiveDrawId === oldId) srDrawRouteOnMap_(existing);
+              srPlayBeep_("calibrated");
+              srShowCalibToast_("สอบเทียบแล้ว: " + oldLen + " → " + exitLen + " ม.");
+              srSetStatus_("สอบเทียบเส้นทางอัตโนมัติแล้ว (เดิม ~" + oldLen + " ม. → ใหม่ ~" + exitLen + " ม.)");
+              srRefreshCurrentView_();
+            }
+          }
+        }
+      },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 12000 }
+    );
+    srUpdateBanner_();
+  }
 
   function srGetOwnerId_() {
     try {
@@ -6667,8 +6836,6 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       try { map.removeLayer(srLayerGroup); } catch (e) {}
     }
     srLayerGroup = null;
-    const clrBtn = document.getElementById("srClearMapBtn");
-    if (clrBtn) clrBtn.style.display = "none";
     srRefreshCurrentView_();
   }
 
@@ -6727,8 +6894,6 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srLayerGroup = group;
     srActiveDrawId = (route && route.id) ? String(route.id) : null;
     if (srActiveDrawId) srSaveActiveDraw_(srActiveDrawId);
-    const clrBtn = document.getElementById("srClearMapBtn");
-    if (clrBtn) clrBtn.style.display = srPendingDest ? "none" : "inline-block";
     try { map.fitBounds(L.latLngBounds(rawLatLngs), { padding: [48, 48], maxZoom: 18 }); } catch (e) {}
 
     // ลองดึงเส้นให้เกาะถนนจริงด้วย OSRM (ถ้าซอยไม่มีในแผนที่/ออฟไลน์/อ้อมผิดปกติ จะคงเส้น GPS เดิมไว้)
@@ -6845,13 +7010,11 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const box = document.getElementById("srResults");
     if (!box) return;
     const recBtnEl = document.getElementById("srRecordBtn");
-    const clrBtnEl = document.getElementById("srClearMapBtn");
     const all = Object.values(srRoutesCache || {}).filter(r => r && Array.isArray(r.points) && r.points.length >= 2);
     const list = mode === "mine" ? all.filter(r => srIsOwner_(r)) : all;
     list.sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0));
     if (recBtnEl) recBtnEl.style.display = "none";
     if (!list.length) {
-      if (clrBtnEl) clrBtnEl.style.display = srActiveDrawId ? "inline-block" : "none";
       srSetStatus_(mode === "mine" ? "ยังไม่พบเส้นทางที่บันทึกจากเครื่องนี้" : "ยังไม่มีข้อมูลเส้นทางในระบบ");
       box.innerHTML = "";
       return;
@@ -6860,8 +7023,6 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       route: r,
       badge: srIsOwner_(r) ? "ของคุณ" : "ของคนขับอื่น"
     }));
-    const drawnInCards = items.some(m => m.route.id === srActiveDrawId);
-    if (clrBtnEl) clrBtnEl.style.display = (srActiveDrawId && !drawnInCards) ? "inline-block" : "none";
     srSetStatus_((mode === "mine" ? "รายการที่คุณบันทึกทั้งหมด " : "รายการทั้งหมดของทุกคน ") + items.length + " เส้นทาง (เรียงจากล่าสุด)");
     srRenderRouteCards_(box, items);
   }
@@ -6873,10 +7034,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!box) return;
     const found = srFindMatches_(destLat, destLon);
     const recBtnEl = document.getElementById("srRecordBtn");
-    const clrBtnEl = document.getElementById("srClearMapBtn");
     if (!found.length) {
       if (recBtnEl) recBtnEl.style.display = "none";
-      if (clrBtnEl) clrBtnEl.style.display = srActiveDrawId ? "inline-block" : "none";
       srSetStatus_("ไม่พบข้อมูลทางเข้าใกล้จุดนี้ — ระบบเริ่มจำทางให้อัตโนมัติแล้ว ขี่หาบ้านได้เลย พอถึงกด “ถึงแล้ว/บันทึก”", true);
       box.innerHTML = "";
       if (srWatchId === null) {
@@ -6888,9 +7047,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       route: m.route,
       badge: m.isExact ? "ตรงหมุดปลายทาง" : ("ห่าง ~" + m.distM + " ม.")
     }));
-    const drawnInCards = items.some(m => m.route.id === srActiveDrawId);
     if (recBtnEl) recBtnEl.style.display = "inline-block";
-    if (clrBtnEl) clrBtnEl.style.display = (srActiveDrawId && !drawnInCards) ? "inline-block" : "none";
     srSetStatus_("พบ " + items.length + " เส้นทางที่ใกล้ที่สุด เรียงจากคะแนนและระยะห่าง");
     srRenderRouteCards_(box, items);
   }
@@ -6913,14 +7070,15 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
           ((r.hasPhoto || srIsOwner_(r)) ? (
             `<div class="sr-card-photo-box" data-sr-photo-box="${escapeHtml(r.id)}">` +
               `<div class="sr-card-tools">` +
-                (r.hasPhoto ? `<button type="button" class="sr-btn js-sr-photo-view" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;padding:5px 10px;font-size:12px;">📷 ดูรูปบ้าน</button>` : "") +
+                (r.hasPhoto ? `<button type="button" class="sr-btn js-sr-photo-view" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;padding:5px 10px;font-size:12px;">📷 ดูรูปบ้าน${Number(r.photoCount) > 1 ? " (" + Number(r.photoCount) + ")" : ""}</button>` : "") +
                 (srIsOwner_(r) ? `<button type="button" class="sr-btn is-edit js-sr-edit" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">✏️ แก้ไข</button>` : "") +
               `</div>` +
             `</div>`
           ) : "") +
           `<div class="sr-row" style="margin-bottom:0;">` +
-            `<button type="button" class="sr-btn is-teal js-sr-draw" data-sr-id="${escapeHtml(r.id)}">${isDrawn ? "ดูเส้นบนแผนที่" : "วาดลูกศรบนแผนที่"}</button>` +
-            (isDrawn ? `<button type="button" class="sr-btn is-clear js-sr-clear">ซ่อนเส้น</button>` : "") +
+            (isDrawn
+              ? `<button type="button" class="sr-btn is-clear js-sr-clear" data-sr-id="${escapeHtml(r.id)}">ซ่อนเส้นบนแผนที่</button>`
+              : `<button type="button" class="sr-btn is-teal js-sr-draw" data-sr-id="${escapeHtml(r.id)}">วาดลูกศรบนแผนที่</button>`) +
             `<a class="sr-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">เปิดนำทาง</a>` +
           `</div>` +
           `<div class="sr-vote-row">` +
@@ -6954,33 +7112,39 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const id = btn.getAttribute("data-sr-id");
         const pBox = box.querySelector(`[data-sr-photo-box="${id}"]`);
         if (!pBox) return;
-        const existing = pBox.querySelector("img.sr-card-photo-img");
+        const existing = pBox.querySelector(".sr-card-photo-grid");
+        const cnt = Number(srRoutesCache[id] && srRoutesCache[id].photoCount) || 0;
+        const showLabel = "📷 ดูรูปบ้าน" + (cnt > 1 ? " (" + cnt + ")" : "");
         if (existing) {
           existing.remove();
-          btn.textContent = "📷 ดูรูปบ้าน";
+          btn.textContent = showLabel;
           return;
         }
         btn.disabled = true;
         btn.textContent = "กำลังโหลดรูป...";
-        srFetchRoutePhoto_(id).then(dataUrl => {
+        srFetchRoutePhotos_(id).then(photos => {
           btn.disabled = false;
-          if (!dataUrl) {
+          if (!photos || !photos.length) {
             btn.textContent = "ไม่พบรูป";
             return;
           }
-          btn.textContent = "ซ่อนรูปบ้าน";
-          const im = document.createElement("img");
-          im.className = "sr-card-photo-img";
-          im.src = dataUrl;
-          im.alt = "รูปบ้านลูกค้า";
-          im.style.marginTop = "6px";
-          im.addEventListener("click", () => {
-            const w = window.open("", "_blank");
-            if (w) {
-              w.document.write(`<title>รูปบ้านลูกค้า</title><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${dataUrl}" style="max-width:100%;max-height:100vh;object-fit:contain;"></body>`);
-            }
+          btn.textContent = "ซ่อนรูปบ้าน" + (photos.length > 1 ? " (" + photos.length + ")" : "");
+          const grid = document.createElement("div");
+          grid.className = "sr-card-photo-grid";
+          photos.forEach((dataUrl, i) => {
+            const im = document.createElement("img");
+            im.className = "sr-card-photo-img";
+            im.src = dataUrl;
+            im.alt = "รูปบ้านลูกค้า #" + (i + 1);
+            im.addEventListener("click", () => {
+              const w = window.open("", "_blank");
+              if (w) {
+                w.document.write(`<title>รูปบ้านลูกค้า #${i + 1}</title><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${dataUrl}" style="max-width:100%;max-height:100vh;object-fit:contain;"></body>`);
+              }
+            });
+            grid.appendChild(im);
           });
-          pBox.appendChild(im);
+          pBox.appendChild(grid);
         });
       });
     });
@@ -7041,8 +7205,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const b = document.getElementById("secretRouteBanner");
     const t = document.getElementById("srBannerText");
     const doneBtn = document.getElementById("srBannerDoneBtn");
+    const cancelBtn = document.getElementById("srBannerCancelBtn");
     if (!b || !t || !doneBtn) return;
     const liveDot = document.getElementById("srLiveDot");
+    if (cancelBtn) cancelBtn.style.display = (srWatchId !== null || srPickMode) ? "inline-block" : "none";
     if (srWatchId !== null) {
       b.style.display = "inline-flex";
       b.classList.add("is-recording");
@@ -7062,6 +7228,18 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         t.textContent = "แตะ/ลากวางหมุดบ้านลค.";
         doneBtn.style.display = "none";
       }
+    } else if (srCalibToastText) {
+      b.style.display = "inline-flex";
+      b.classList.remove("is-recording");
+      if (liveDot) liveDot.style.display = "none";
+      t.textContent = srCalibToastText;
+      doneBtn.style.display = "none";
+    } else if (srCalibWatchId !== null && srCalibCtx) {
+      b.style.display = "inline-flex";
+      b.classList.remove("is-recording");
+      if (liveDot) liveDot.style.display = "none";
+      t.textContent = "สอบเทียบขาออกอัตโนมัติ...";
+      doneBtn.style.display = "none";
     } else {
       b.style.display = "none";
       b.classList.remove("is-recording");
@@ -7102,40 +7280,81 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     });
   }
 
-  function srClearPendingPhoto_(markRemoved) {
-    srPendingPhotoDataUrl = null;
-    if (markRemoved && srEditingRouteId) srEditRemovePhoto = true;
-    const inp = document.getElementById("srPhotoInput");
-    const wrap = document.getElementById("srPhotoPreviewWrap");
-    const img = document.getElementById("srPhotoPreviewImg");
-    const st = document.getElementById("srPhotoStatus");
-    if (inp) inp.value = "";
-    if (img) img.src = "";
-    if (wrap) wrap.style.display = "none";
-    if (st) st.textContent = markRemoved && srEditingRouteId ? "จะลบรูปเดิมเมื่อบันทึก" : "";
+  function srRenderPendingPhotos_() {
+    const list = document.getElementById("srPhotoPreviewList");
+    const btn = document.getElementById("srPhotoBtn");
+    if (btn) {
+      btn.textContent = "📷 ถ่ายรูปบ้านลูกค้า (" + srPendingPhotos.length + "/" + SR_MAX_PHOTOS + ")";
+      btn.disabled = srPendingPhotos.length >= SR_MAX_PHOTOS;
+    }
+    if (!list) return;
+    list.innerHTML = "";
+    srPendingPhotos.forEach((dataUrl, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "sr-photo-preview-wrap";
+      const im = document.createElement("img");
+      im.className = "sr-photo-preview";
+      im.src = dataUrl;
+      im.alt = "รูปบ้านลูกค้า #" + (idx + 1);
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "sr-photo-rm";
+      rm.textContent = "×";
+      rm.setAttribute("aria-label", "ลบรูป #" + (idx + 1));
+      rm.addEventListener("click", () => {
+        srPendingPhotos.splice(idx, 1);
+        if (srEditingRouteId) srEditPhotosChanged = true;
+        srRenderPendingPhotos_();
+        const st = document.getElementById("srPhotoStatus");
+        if (st) st.textContent = srPendingPhotos.length ? ("มีรูป " + srPendingPhotos.length + "/" + SR_MAX_PHOTOS + " รูป") : (srEditingRouteId ? "จะลบรูปเดิมเมื่อบันทึก" : "");
+      });
+      wrap.appendChild(im);
+      wrap.appendChild(rm);
+      list.appendChild(wrap);
+    });
   }
 
-  function srFetchRoutePhoto_(routeId) {
-    if (srPhotoCache[routeId]) return Promise.resolve(srPhotoCache[routeId]);
+  function srClearPendingPhoto_() {
+    srPendingPhotos = [];
+    srEditPhotosChanged = false;
+    const inp = document.getElementById("srPhotoInput");
+    const st = document.getElementById("srPhotoStatus");
+    if (inp) inp.value = "";
+    if (st) st.textContent = "";
+    srRenderPendingPhotos_();
+  }
+
+  function srFetchRoutePhotos_(routeId) {
+    if (Array.isArray(srPhotoCache[routeId])) return Promise.resolve(srPhotoCache[routeId]);
+    if (typeof srPhotoCache[routeId] === "string") return Promise.resolve([srPhotoCache[routeId]]);
     return fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(routeId) + ".json"), { cache: "no-store" })
       .then(r => r.ok ? r.json() : null)
       .then(val => {
-        const dataUrl = (val && typeof val === "object" && val.dataUrl) ? val.dataUrl : (typeof val === "string" ? val : null);
-        if (dataUrl) srPhotoCache[routeId] = dataUrl;
-        return dataUrl;
+        let arr = [];
+        if (val && typeof val === "object" && Array.isArray(val.photos)) {
+          arr = val.photos.filter(x => typeof x === "string" && x);
+        } else if (val && typeof val === "object" && typeof val.dataUrl === "string" && val.dataUrl) {
+          arr = [val.dataUrl];
+        } else if (typeof val === "string" && val) {
+          arr = [val];
+        }
+        srPhotoCache[routeId] = arr;
+        return arr;
       })
-      .catch(() => null);
+      .catch(() => []);
   }
 
   function srStopRecording_(shouldSave) {
     if (srWatchId !== null && navigator.geolocation) {
       try { navigator.geolocation.clearWatch(srWatchId); } catch (e) {}
     }
+    srStopRecSoundLoop_();
     srWatchId = null;
     srAutoFromEmpty = false;
     srPickMode = false;
     srClearActiveRec_();
     srUpdateBanner_();
+    srPlayBeep_("stop");
     if (!shouldSave) {
       srRawPts = [];
       return;
@@ -7161,7 +7380,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const confirmBtn = document.getElementById("srSaveConfirmBtn");
     if (noteInp) noteInp.value = "";
     if (confirmBtn) confirmBtn.textContent = "บันทึกเส้นทาง";
-    srClearPendingPhoto_(false);
+    srClearPendingPhoto_();
     if (saveForm) saveForm.classList.add("is-open");
     document.getElementById("secretRouteModal").classList.add("is-open");
     srSetStatus_("เก็บเส้นทางได้ " + srPendingSaveDraft.points.length + " จุด (~" + srPendingSaveDraft.lengthM + " ม.) กรอกรายละเอียดแล้วกด “บันทึกเส้นทาง” ครับ");
@@ -7179,7 +7398,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srEditRemovePhoto = false;
     srSaveReversed = false;
     srUpdateReverseUi_();
-    srClearPendingPhoto_(false);
+    srClearPendingPhoto_();
     const saveForm = document.getElementById("srSaveForm");
     const noteInp = document.getElementById("srSaveNoteInput");
     const confirmBtn = document.getElementById("srSaveConfirmBtn");
@@ -7189,17 +7408,12 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (saveForm) saveForm.classList.add("is-open");
     if (r.hasPhoto) {
       if (st) st.textContent = "กำลังโหลดรูปเดิม...";
-      srFetchRoutePhoto_(routeId).then(dataUrl => {
+      srFetchRoutePhotos_(routeId).then(photos => {
         if (srEditingRouteId !== routeId) return;
-        const wrap = document.getElementById("srPhotoPreviewWrap");
-        const img = document.getElementById("srPhotoPreviewImg");
-        if (dataUrl && img && wrap) {
-          img.src = dataUrl;
-          wrap.style.display = "inline-block";
-          if (st) st.textContent = "รูปปัจจุบัน (กดถ่ายใหม่เพื่อเปลี่ยน หรือ × เพื่อลบ)";
-        } else if (st) {
-          st.textContent = "";
-        }
+        srPendingPhotos = (photos || []).slice(0, SR_MAX_PHOTOS);
+        srEditPhotosChanged = false;
+        srRenderPendingPhotos_();
+        if (st) st.textContent = srPendingPhotos.length ? ("รูปปัจจุบัน " + srPendingPhotos.length + "/" + SR_MAX_PHOTOS + " รูป (เพิ่มหรือกด × เพื่อลบได้)") : "";
       });
     }
     srSetStatus_("กำลังแก้ไขรายละเอียดเส้นทางนี้");
@@ -7208,18 +7422,18 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   function srCommitPendingSave_() {
     const noteVal = (document.getElementById("srSaveNoteInput")?.value || "").trim();
-    const photoToSave = srPendingPhotoDataUrl;
+    const photosToSave = srPendingPhotos.slice(0, SR_MAX_PHOTOS);
 
     if (srEditingRouteId) {
       const editId = srEditingRouteId;
       const r = srRoutesCache[editId];
       srEditingRouteId = null;
-      const removeOldPhoto = srEditRemovePhoto && !photoToSave;
+      const photosChanged = srEditPhotosChanged;
       const shouldReverse = srSaveReversed;
       srEditRemovePhoto = false;
       srSaveReversed = false;
       srUpdateReverseUi_();
-      srClearPendingPhoto_(false);
+      srClearPendingPhoto_();
       const saveForm = document.getElementById("srSaveForm");
       if (saveForm) saveForm.classList.remove("is-open");
       if (!r || !srIsOwner_(r)) {
@@ -7231,20 +7445,24 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         r.points = r.points.slice().reverse();
       }
       r.updatedAt = Date.now();
-      if (photoToSave) {
-        r.hasPhoto = true;
-        srPhotoCache[editId] = photoToSave;
-        fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(editId) + ".json"), {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dataUrl: photoToSave, updatedAt: Date.now() })
-        }).catch(() => {});
-      } else if (removeOldPhoto) {
-        r.hasPhoto = false;
-        delete srPhotoCache[editId];
-        fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(editId) + ".json"), {
-          method: "DELETE"
-        }).catch(() => {});
+      if (photosChanged) {
+        if (photosToSave.length) {
+          r.hasPhoto = true;
+          r.photoCount = photosToSave.length;
+          srPhotoCache[editId] = photosToSave;
+          fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(editId) + ".json"), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ photos: photosToSave, updatedAt: Date.now() })
+          }).catch(() => {});
+        } else {
+          r.hasPhoto = false;
+          r.photoCount = 0;
+          delete srPhotoCache[editId];
+          fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(editId) + ".json"), {
+            method: "DELETE"
+          }).catch(() => {});
+        }
       }
       srRoutesCache[editId] = r;
       srSaveCache_();
@@ -7269,7 +7487,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       note: noteVal || "ทางเข้าบ้านลูกค้า",
       points: finalPts,
       lengthM: srPendingSaveDraft.lengthM,
-      hasPhoto: !!photoToSave,
+      hasPhoto: photosToSave.length > 0,
+      photoCount: photosToSave.length,
       okCount: 1,
       badCount: 0,
       createdAt: Date.now(),
@@ -7278,15 +7497,15 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srPendingSaveDraft = null;
     srSaveReversed = false;
     srUpdateReverseUi_();
-    srClearPendingPhoto_(false);
+    srClearPendingPhoto_();
     const saveForm = document.getElementById("srSaveForm");
     if (saveForm) saveForm.classList.remove("is-open");
-    if (photoToSave) {
-      srPhotoCache[id] = photoToSave;
+    if (photosToSave.length) {
+      srPhotoCache[id] = photosToSave;
       fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(id) + ".json"), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataUrl: photoToSave, updatedAt: Date.now() })
+        body: JSON.stringify({ photos: photosToSave, updatedAt: Date.now() })
       }).catch(() => {});
     }
     srMyVotes[id] = "ok";
@@ -7301,6 +7520,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     }).catch(() => {});
     srSetStatus_("บันทึกทางเข้าเรียบร้อย (" + routeObj.points.length + " จุด" + (wasReversed ? " · กลับทิศแล้ว" : "") + " · ตัดทางวนออกแล้ว) และวาดลูกศรบนแผนที่ให้แล้วครับ");
     srRenderMatches_(routeObj.points[routeObj.points.length - 1][0], routeObj.points[routeObj.points.length - 1][1]);
+    if (!wasReversed) srStartCalibration_(routeObj);
   }
 
   function srCancelPendingSave_() {
@@ -7310,7 +7530,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srEditRemovePhoto = false;
     srSaveReversed = false;
     srUpdateReverseUi_();
-    srClearPendingPhoto_(false);
+    srClearPendingPhoto_();
     const saveForm = document.getElementById("srSaveForm");
     if (saveForm) saveForm.classList.remove("is-open");
     srSetStatus_(wasEdit ? "ยกเลิกการแก้ไขแล้ว" : "ยกเลิกการบันทึกเส้นทางแล้ว");
@@ -7321,9 +7541,12 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       if (!isAutoFromEmpty) alert("อุปกรณ์นี้ไม่รองรับ GPS");
       return;
     }
+    srStopCalibration_();
     srPickMode = false;
     srAutoFromEmpty = !!isAutoFromEmpty;
     srRawPts = [];
+    srPlayBeep_("start");
+    srStartRecSoundLoop_();
     srSaveActiveRec_();
     if (!isAutoFromEmpty) {
       document.getElementById("secretRouteModal").classList.remove("is-open");
@@ -7358,7 +7581,6 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   const pickMapBtn = document.getElementById("srPickMapBtn");
   const searchNearBtn = document.getElementById("srSearchNearBtn");
   const recordBtn = document.getElementById("srRecordBtn");
-  const clearMapBtn = document.getElementById("srClearMapBtn");
   const bannerRecenter = document.getElementById("srBannerRecenterBtn");
   const bannerDone = document.getElementById("srBannerDoneBtn");
   const bannerCancel = document.getElementById("srBannerCancelBtn");
@@ -7386,6 +7608,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   if (fab && modal) {
     fab.onclick = () => {
+      srUnlockAudio_();
       modal.classList.add("is-open");
       srFetchRoutes_();
     };
@@ -7459,31 +7682,33 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   };
   const photoBtn = document.getElementById("srPhotoBtn");
   const photoInput = document.getElementById("srPhotoInput");
-  const photoRmBtn = document.getElementById("srPhotoRemoveBtn");
-  if (photoBtn && photoInput) photoBtn.onclick = () => photoInput.click();
-  if (photoRmBtn) photoRmBtn.onclick = () => srClearPendingPhoto_(true);
+  if (photoBtn && photoInput) photoBtn.onclick = () => {
+    if (srPendingPhotos.length >= SR_MAX_PHOTOS) return;
+    photoInput.click();
+  };
   if (photoInput) {
     photoInput.addEventListener("change", () => {
       const file = photoInput.files && photoInput.files[0];
       const st = document.getElementById("srPhotoStatus");
+      photoInput.value = "";
       if (!file) return;
+      if (srPendingPhotos.length >= SR_MAX_PHOTOS) {
+        if (st) st.textContent = "ครบ " + SR_MAX_PHOTOS + " รูปแล้วครับ";
+        return;
+      }
       if (st) st.textContent = "กำลังย่อรูป...";
       srCompressImageFile_(file).then(dataUrl => {
-        srPendingPhotoDataUrl = dataUrl;
-        srEditRemovePhoto = false;
-        const wrap = document.getElementById("srPhotoPreviewWrap");
-        const img = document.getElementById("srPhotoPreviewImg");
-        if (img) img.src = dataUrl;
-        if (wrap) wrap.style.display = "inline-block";
-        if (st) st.textContent = "พร้อมบันทึก (~" + Math.round(dataUrl.length * 0.75 / 1024) + " KB)";
+        srPendingPhotos.push(dataUrl);
+        if (srEditingRouteId) srEditPhotosChanged = true;
+        srRenderPendingPhotos_();
+        const totalKb = srPendingPhotos.reduce((s, d) => s + Math.round(d.length * 0.75 / 1024), 0);
+        if (st) st.textContent = "พร้อมบันทึก " + srPendingPhotos.length + "/" + SR_MAX_PHOTOS + " รูป (~" + totalKb + " KB)";
       }).catch(() => {
-        srPendingPhotoDataUrl = null;
         if (st) st.textContent = "อ่านรูปไม่สำเร็จ ลองถ่ายใหม่ครับ";
       });
     });
   }
   if (recordBtn) recordBtn.onclick = () => srStartRecording_(false);
-  if (clearMapBtn) clearMapBtn.onclick = srClearMapRoute_;
   if (bannerDone) bannerDone.onclick = () => {
     if (srWatchId !== null) {
       srStopRecording_(true);
