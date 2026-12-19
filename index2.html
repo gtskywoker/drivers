@@ -1,4 +1,4 @@
-a<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
 <meta charset="utf-8">
@@ -306,6 +306,47 @@ a<!DOCTYPE html>
   }
   #srBannerRecenterBtn:active{background:rgba(255,255,255,.3);}
   #srBannerDoneBtn{background:#10b981;color:#fff;}
+  #srNearBanner{
+    display:none;
+    position:fixed;
+    z-index:1140;
+    left:50%;
+    bottom:138px;
+    transform:translateX(-50%);
+    background:rgba(15,118,110,.96);
+    color:#fff;
+    border:1px solid rgba(255,255,255,.32);
+    border-radius:999px;
+    padding:7px 8px 7px 13px;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;
+    box-shadow:0 8px 20px rgba(0,0,0,.32);
+    align-items:center;
+    gap:8px;
+    max-width:94vw;
+  }
+  #srNearBanner.is-open{display:flex;}
+  #srNearBannerText{
+    cursor:pointer;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    max-width:74vw;
+  }
+  #srNearDismissBtn{
+    border:0;
+    width:22px;
+    height:22px;
+    border-radius:999px;
+    background:rgba(255,255,255,.2);
+    color:#fff;
+    font:700 14px/1 system-ui,sans-serif;
+    cursor:pointer;
+    flex:0 0 auto;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
+  #srNearDismissBtn:active{background:rgba(255,255,255,.36);}
   #srBannerCancelBtn{background:#334155;color:#e2e8f0;}
   #secretRouteModal{
     display:none;
@@ -1440,6 +1481,10 @@ a<!DOCTYPE html>
   <button id="srBannerRecenterBtn" type="button" aria-label="กลับตำแหน่งฉัน" title="กลับตำแหน่งฉัน"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg></button>
   <button id="srBannerDoneBtn" type="button">ถึงแล้ว/บันทึก</button>
   <button id="srBannerCancelBtn" type="button">ยกเลิก</button>
+</div>
+<div id="srNearBanner" role="status" aria-live="polite">
+  <span id="srNearBannerText"></span>
+  <button id="srNearDismissBtn" type="button" aria-label="ปิดแจ้งเตือน">×</button>
 </div>
 <div id="secretRouteModal" role="dialog" aria-modal="true" aria-label="ทางเข้าบ้านลูกค้า">
   <div class="sr-sheet">
@@ -8165,6 +8210,79 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
     }
   } catch (e) {}
+
+  let srNearDismissedId = null;
+  let srNearCurrentRoute = null;
+  const srNearEl = document.getElementById("srNearBanner");
+  const srNearTextEl = document.getElementById("srNearBannerText");
+  const srNearDismissBtn = document.getElementById("srNearDismissBtn");
+
+  function srHideNearBanner_() {
+    srNearCurrentRoute = null;
+    if (srNearEl) srNearEl.classList.remove("is-open");
+  }
+
+  function srCheckNearBanner_() {
+    try {
+      if (!srNearEl || !srNearTextEl) return;
+      const modal = document.getElementById("secretRouteModal");
+      if (srWatchId !== null || (modal && modal.classList.contains("is-open"))) {
+        srHideNearBanner_();
+        return;
+      }
+      if (typeof myPos === "undefined" || !myPos || typeof myPos.lat !== "number" || typeof myPos.lon !== "number") {
+        srHideNearBanner_();
+        return;
+      }
+      const matches = srFindMatches_(myPos.lat, myPos.lon);
+      if (!matches.length) {
+        srNearDismissedId = null;
+        srHideNearBanner_();
+        return;
+      }
+      const best = matches[0];
+      if (!best || !best.route || !best.route.id) {
+        srHideNearBanner_();
+        return;
+      }
+      if (srActiveDrawId === best.route.id) {
+        srHideNearBanner_();
+        return;
+      }
+      if (srNearDismissedId && srNearDismissedId === best.route.id) {
+        srHideNearBanner_();
+        return;
+      }
+      if (srNearDismissedId && srNearDismissedId !== best.route.id && best.distM > 300) {
+        srNearDismissedId = null;
+      }
+      srNearCurrentRoute = best.route;
+      const title = String(best.route.note || "ทางเข้าบ้านลูกค้า").split(/\r?\n/)[0].trim();
+      const extra = matches.length > 1 ? ` (+${matches.length - 1})` : "";
+      srNearTextEl.textContent = `📍 ทางเข้าบ้าน (~${best.distM} ม.): ${title}${extra}`;
+      srNearEl.classList.add("is-open");
+    } catch (e) {}
+  }
+
+  if (srNearTextEl) {
+    srNearTextEl.addEventListener("click", () => {
+      if (srNearCurrentRoute) {
+        srDrawRouteOnMap_(srNearCurrentRoute);
+        srHideNearBanner_();
+      }
+    });
+  }
+  if (srNearDismissBtn) {
+    srNearDismissBtn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      if (srNearCurrentRoute && srNearCurrentRoute.id) {
+        srNearDismissedId = srNearCurrentRoute.id;
+      }
+      srHideNearBanner_();
+    });
+  }
+  setInterval(srCheckNearBanner_, 6000);
+  setTimeout(srCheckNearBanner_, 2500);
 })();
 
 
