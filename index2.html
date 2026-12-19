@@ -371,6 +371,32 @@
     color:#0f766e;font-size:16px;font-weight:900;text-shadow:0 0 3px #fff,0 0 5px #fff;
     line-height:1;display:flex;align-items:center;justify-content:center;
   }
+  .sr-save-form{
+    border:1.5px solid #0d9488;background:#f0fdfa;border-radius:12px;
+    padding:11px 12px;margin-bottom:10px;display:none;
+  }
+  .sr-save-form.is-open{display:block;}
+  .sr-save-title{font-size:13.5px;font-weight:800;color:#115e59;margin-bottom:8px;}
+  .sr-field-label{display:block;font-size:11.5px;font-weight:700;color:#334155;margin:4px 0 3px;}
+  .sr-local-note{
+    font-size:11.5px;color:#92400e;background:#fef3c7;border:1px solid #fde68a;
+    border-radius:8px;padding:4px 8px;margin-bottom:7px;line-height:1.35;
+  }
+  .sr-vote-row{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin-top:7px;padding-top:7px;border-top:1px dashed #cbd5e1;
+  }
+  .sr-vote-label{font-size:11.5px;font-weight:700;color:#334155;white-space:nowrap;}
+  .sr-vote-btns{display:flex;gap:6px;}
+  .sr-vote-btn{
+    border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:8px;
+    padding:5px 10px;font:700 12px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer;
+  }
+  .sr-vote-btn.is-ok{border-color:#86efac;color:#166534;background:#f0fdf4;}
+  .sr-vote-btn.is-ok.is-voted{background:#15803d;border-color:#15803d;color:#fff;}
+  .sr-vote-btn.is-bad{border-color:#fca5a5;color:#991b1b;background:#fef2f2;}
+  .sr-vote-btn.is-bad.is-voted{background:#b91c1c;border-color:#b91c1c;color:#fff;}
+  .sr-btn.is-clear{border-color:#cbd5e1;background:#fff;color:#334155;padding:7px 9px;}
 
   #miniDockBtn{
     display:none;
@@ -1359,9 +1385,22 @@
     </div>
     <div class="sr-hint">เลือกจุดหมายด้านบน 1 แบบ · ถ้ามีทางเดิมจะขึ้นให้เลือก · ถ้าไม่มีระบบจะจำทางให้เองจนกด “ถึงแล้ว/บันทึก”</div>
     <div id="srStatusMsg" class="sr-hint" style="color:#0f766e;font-weight:700;"></div>
+    <div id="srSaveForm" class="sr-save-form" role="region" aria-label="บันทึกรายละเอียดทางเข้า">
+      <div class="sr-save-title">📝 บันทึกรายละเอียดทางเข้า</div>
+      <label class="sr-field-label" for="srSaveNoteInput">หมายเหตุ / จุดสังเกต (แชร์ให้คนขับทุกคนเห็น)</label>
+      <input id="srSaveNoteInput" class="sr-input" type="text" maxlength="140" placeholder="เช่น เข้าซอยข้างร้านส้มตำ ประตูเหล็กสีดำ ทางชัน" />
+      <label class="sr-field-label" for="srSaveLocalNameInput">ชื่อลูกค้า / ชื่อบ้าน (🔒 เก็บเฉพาะเครื่องนี้)</label>
+      <input id="srSaveLocalNameInput" class="sr-input" type="text" maxlength="80" placeholder="ไม่บังคับ — ไม่ส่งขึ้นเซิร์ฟเวอร์ส่วนกลาง" />
+      <label class="sr-field-label" for="srSaveLocalPhoneInput">เบอร์โทร / หมายเหตุส่วนตัว (🔒 เก็บเฉพาะเครื่องนี้)</label>
+      <input id="srSaveLocalPhoneInput" class="sr-input" type="text" maxlength="80" placeholder="ไม่บังคับ — ไม่ส่งขึ้นเซิร์ฟเวอร์ส่วนกลาง" />
+      <div class="sr-row" style="margin-bottom:0;">
+        <button id="srSaveConfirmBtn" class="sr-btn is-green" type="button">บันทึกเส้นทาง</button>
+        <button id="srSaveCancelBtn" class="sr-btn" type="button">ยกเลิก</button>
+      </div>
+    </div>
     <div class="sr-row">
       <button id="srRecordBtn" class="sr-btn is-green" type="button" style="display:none;">+ เก็บทางใหม่เพิ่ม</button>
-      <button id="srClearMapBtn" class="sr-btn" type="button" style="display:none;">ล้างลูกศร</button>
+      <button id="srClearMapBtn" class="sr-btn is-clear" type="button" style="display:none;">ซ่อนเส้นบนแผนที่</button>
     </div>
     <div id="srResults"></div>
   </div>
@@ -6326,12 +6365,14 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   const SR_CACHE_KEY = "koh_secret_routes_cache_v1";
   const SR_ACTIVE_REC_KEY = "koh_sr_active_rec_v1";
   const SR_ACTIVE_DRAW_KEY = "koh_sr_active_draw_v1";
+  const SR_LOCAL_NOTES_KEY = "koh_sr_local_notes_v1";
+  const SR_VOTES_KEY = "koh_sr_votes_v1";
   const SR_ACTIVE_REC_TTL_MS = 2 * 60 * 60 * 1000;
   const SR_EXACT_M = 70;
   const SR_NEAR_M = 250;
   const SR_LOOP_M = 22;
   const SR_MIN_STEP_M = 10;
-  const SR_MAX_PTS = 18;
+  const SR_MAX_PTS = 45;
 
   let srRoutesCache = {};
   let srLayerGroup = null;
@@ -6343,14 +6384,32 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   let srPickMarker = null;
   let srPickRing = null;
   let srPickedLatLng = null;
+  let srActiveDrawId = null;
+  let srPendingSaveDraft = null;
+  let srLocalNotes = {};
+  let srMyVotes = {};
 
   try {
     const raw = JSON.parse(localStorage.getItem(SR_CACHE_KEY) || "null");
     if (raw && typeof raw === "object" && !Array.isArray(raw)) srRoutesCache = raw;
   } catch (e) {}
+  try {
+    const rawNotes = JSON.parse(localStorage.getItem(SR_LOCAL_NOTES_KEY) || "null");
+    if (rawNotes && typeof rawNotes === "object" && !Array.isArray(rawNotes)) srLocalNotes = rawNotes;
+  } catch (e) {}
+  try {
+    const rawVotes = JSON.parse(localStorage.getItem(SR_VOTES_KEY) || "null");
+    if (rawVotes && typeof rawVotes === "object" && !Array.isArray(rawVotes)) srMyVotes = rawVotes;
+  } catch (e) {}
 
   function srSaveCache_() {
     try { localStorage.setItem(SR_CACHE_KEY, JSON.stringify(srRoutesCache)); } catch (e) {}
+  }
+  function srSaveLocalNotes_() {
+    try { localStorage.setItem(SR_LOCAL_NOTES_KEY, JSON.stringify(srLocalNotes)); } catch (e) {}
+  }
+  function srSaveMyVotes_() {
+    try { localStorage.setItem(SR_VOTES_KEY, JSON.stringify(srMyVotes)); } catch (e) {}
   }
 
   function srSaveActiveRec_() {
@@ -6434,16 +6493,89 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     return out;
   }
 
-  function srSimplifyPoints_(pts, maxPts) {
-    if (!Array.isArray(pts) || pts.length <= maxPts) return pts || [];
-    const keep = [pts[0]];
-    const step = (pts.length - 1) / (maxPts - 1);
-    for (let i = 1; i < maxPts - 1; i++) {
-      const idx = Math.round(i * step);
-      keep.push(pts[idx]);
+  function srPerpDistM_(pt, a, b) {
+    const cosLat = Math.cos(((a[0] + b[0]) / 2) * Math.PI / 180);
+    const mPerDegLat = 111194.9;
+    const mPerDegLon = 111194.9 * cosLat;
+    const ax = a[1] * mPerDegLon, ay = a[0] * mPerDegLat;
+    const bx = b[1] * mPerDegLon, by = b[0] * mPerDegLat;
+    const px = pt[1] * mPerDegLon, py = pt[0] * mPerDegLat;
+    const dx = bx - ax, dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-6) return Math.hypot(px - ax, py - ay);
+    let t = ((px - ax) * dx + (py - ay) * dy) / lenSq;
+    if (t < 0) t = 0;
+    else if (t > 1) t = 1;
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+
+  function srRdp_(pts, tolM) {
+    if (!Array.isArray(pts) || pts.length <= 2) return pts ? pts.slice() : [];
+    const first = pts[0], last = pts[pts.length - 1];
+    let maxD = -1, idx = -1;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const d = srPerpDistM_(pts[i], first, last);
+      if (d > maxD) {
+        maxD = d;
+        idx = i;
+      }
     }
-    keep.push(pts[pts.length - 1]);
-    return keep;
+    if (maxD > tolM && idx > 0) {
+      const left = srRdp_(pts.slice(0, idx + 1), tolM);
+      const right = srRdp_(pts.slice(idx), tolM);
+      return left.slice(0, -1).concat(right);
+    }
+    return [first, last];
+  }
+
+  function srSimplifyPoints_(pts, maxPts) {
+    if (!Array.isArray(pts) || pts.length <= 2) return pts || [];
+    let tol = 4;
+    let out = srRdp_(pts, tol);
+    while (out.length > maxPts && tol < 80) {
+      tol *= 1.35;
+      out = srRdp_(pts, tol);
+    }
+    if (out.length > maxPts) {
+      const keep = [out[0]];
+      const step = (out.length - 1) / (maxPts - 1);
+      for (let i = 1; i < maxPts - 1; i++) keep.push(out[Math.round(i * step)]);
+      keep.push(out[out.length - 1]);
+      return keep;
+    }
+    return out;
+  }
+
+  function srFetchOsrmRoadPath_(pts) {
+    if (!Array.isArray(pts) || pts.length < 2) return Promise.resolve(null);
+    const maxWaypoints = 20;
+    let sampled = pts;
+    if (pts.length > maxWaypoints) {
+      sampled = [pts[0]];
+      const step = (pts.length - 1) / (maxWaypoints - 1);
+      for (let i = 1; i < maxWaypoints - 1; i++) sampled.push(pts[Math.round(i * step)]);
+      sampled.push(pts[pts.length - 1]);
+    }
+    const coordStr = sampled.map(p => Number(p[1]).toFixed(6) + "," + Number(p[0]).toFixed(6)).join(";");
+    const url = "https://router.project-osrm.org/route/v1/driving/" + coordStr + "?overview=full&geometries=geojson";
+    return fetch(url)
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => {
+        const route = j && j.routes && j.routes[0];
+        if (!route || !route.geometry || !Array.isArray(route.geometry.coordinates) || route.geometry.coordinates.length < 2) {
+          return null;
+        }
+        const snapped = route.geometry.coordinates.map(c => [Number(c[1]), Number(c[0])]);
+        const rawLen = srTotalLenM_(pts);
+        const roadLen = Number(route.distance) || srTotalLenM_(snapped);
+        const realEnd = pts[pts.length - 1];
+        const snapEnd = snapped[snapped.length - 1];
+        const endGapM = srDistM_(realEnd[0], realEnd[1], snapEnd[0], snapEnd[1]);
+        if (roadLen > rawLen * 1.9 + 200) return null;
+        if (endGapM > 180) return null;
+        return snapped;
+      })
+      .catch(() => null);
   }
 
   function srTotalLenM_(pts) {
@@ -6478,6 +6610,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   function srClearMapRoute_() {
     srClearPickPin_();
+    srActiveDrawId = null;
     srSaveActiveDraw_(null);
     if (srLayerGroup && typeof map !== "undefined" && map) {
       try { map.removeLayer(srLayerGroup); } catch (e) {}
@@ -6485,43 +6618,80 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srLayerGroup = null;
     const clrBtn = document.getElementById("srClearMapBtn");
     if (clrBtn) clrBtn.style.display = "none";
+    if (srPendingDest) srRenderMatches_(srPendingDest.lat, srPendingDest.lon);
   }
 
-  function srDrawRouteOnMap_(route) {
-    if (!route || !Array.isArray(route.points) || route.points.length < 2 || typeof map === "undefined" || !map || typeof L === "undefined") return;
-    srClearMapRoute_();
-    const latLngs = route.points.map(p => [Number(p[0]), Number(p[1])]);
-    const group = L.layerGroup();
+  let srDrawSeq = 0;
 
+  function srRenderPolylineToGroup_(group, latLngs, route) {
+    group.clearLayers();
     L.polyline(latLngs, { color: "#ffffff", weight: 8, opacity: 0.9 }).addTo(group);
     L.polyline(latLngs, { color: "#0d9488", weight: 4.5, opacity: 0.95 }).addTo(group);
 
+    // วางลูกศรเว้นระยะตามระยะทางจริง (~55 ม.) ไม่ให้ไปกองกันแน่นตรงหัวโค้ง
+    const totalLen = srTotalLenM_(latLngs);
+    const arrowSpacingM = totalLen < 120 ? Math.max(30, totalLen / 2) : 55;
+    let accumM = 0;
+    let nextArrowAt = Math.min(arrowSpacingM * 0.6, totalLen * 0.5);
+    let arrowCount = 0;
+
     for (let i = 0; i < latLngs.length - 1; i++) {
       const a = latLngs[i], b = latLngs[i + 1];
-      if (srDistM_(a[0], a[1], b[0], b[1]) < 18) continue;
-      const midLat = (a[0] + b[0]) / 2;
-      const midLon = (a[1] + b[1]) / 2;
-      const ang = srBearing_(a[0], a[1], b[0], b[1]);
-      const icon = L.divIcon({
-        className: "sr-arrow-icon",
-        html: `<span style="display:inline-block;transform:rotate(${Math.round(ang)}deg);">▲</span>`,
-        iconSize: [18, 18],
-        iconAnchor: [9, 9]
-      });
-      L.marker([midLat, midLon], { icon: icon, interactive: false }).addTo(group);
+      const segLen = srDistM_(a[0], a[1], b[0], b[1]);
+      if (segLen < 1) continue;
+      while (accumM + segLen >= nextArrowAt && arrowCount < 25) {
+        const t = (nextArrowAt - accumM) / segLen;
+        const mLat = a[0] + (b[0] - a[0]) * t;
+        const mLon = a[1] + (b[1] - a[1]) * t;
+        const ang = srBearing_(a[0], a[1], b[0], b[1]);
+        const icon = L.divIcon({
+          className: "sr-arrow-icon",
+          html: `<span style="display:inline-block;transform:rotate(${Math.round(ang)}deg);">▲</span>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+        L.marker([mLat, mLon], { icon: icon, interactive: false }).addTo(group);
+        arrowCount++;
+        nextArrowAt += arrowSpacingM;
+      }
+      accumM += segLen;
     }
 
     L.circleMarker(latLngs[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#2563eb", fillOpacity: 1 })
       .bindPopup("จุดเริ่มเข้า: " + escapeHtml(route.note || "ทางเข้าบ้านลูกค้า")).addTo(group);
     L.circleMarker(latLngs[latLngs.length - 1], { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 })
       .bindPopup("ปลายทางบ้านลูกค้า: " + escapeHtml(route.note || "")).addTo(group);
+  }
 
+  function srDrawRouteOnMap_(route) {
+    if (!route || !Array.isArray(route.points) || route.points.length < 2 || typeof map === "undefined" || !map || typeof L === "undefined") return;
+    srClearMapRoute_();
+    const mySeq = ++srDrawSeq;
+    const rawLatLngs = route.points.map(p => [Number(p[0]), Number(p[1])]);
+    const group = L.layerGroup();
+
+    srRenderPolylineToGroup_(group, rawLatLngs, route);
     group.addTo(map);
     srLayerGroup = group;
-    if (route && route.id) srSaveActiveDraw_(route.id);
+    srActiveDrawId = (route && route.id) ? String(route.id) : null;
+    if (srActiveDrawId) srSaveActiveDraw_(srActiveDrawId);
     const clrBtn = document.getElementById("srClearMapBtn");
-    if (clrBtn) clrBtn.style.display = "inline-block";
-    try { map.fitBounds(L.latLngBounds(latLngs), { padding: [48, 48], maxZoom: 18 }); } catch (e) {}
+    if (clrBtn) clrBtn.style.display = srPendingDest ? "none" : "inline-block";
+    try { map.fitBounds(L.latLngBounds(rawLatLngs), { padding: [48, 48], maxZoom: 18 }); } catch (e) {}
+
+    // ลองดึงเส้นให้เกาะถนนจริงด้วย OSRM (ถ้าซอยไม่มีในแผนที่/ออฟไลน์/อ้อมผิดปกติ จะคงเส้น GPS เดิมไว้)
+    srFetchOsrmRoadPath_(rawLatLngs).then(snapped => {
+      if (mySeq !== srDrawSeq || srLayerGroup !== group || !snapped || snapped.length < 2) return;
+      srRenderPolylineToGroup_(group, snapped, route);
+      // ต่อปลายทางจริงถ้าจุดจบของ OSRM ห่างจากหมุดบ้านลูกค้า > 10 ม.
+      const realEnd = rawLatLngs[rawLatLngs.length - 1];
+      const snapEnd = snapped[snapped.length - 1];
+      if (srDistM_(realEnd[0], realEnd[1], snapEnd[0], snapEnd[1]) > 10) {
+        L.polyline([snapEnd, realEnd], { color: "#0d9488", weight: 3.5, opacity: 0.85, dashArray: "6 6" }).addTo(group);
+        L.circleMarker(realEnd, { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 })
+          .bindPopup("ปลายทางบ้านลูกค้า: " + escapeHtml(route.note || "")).addTo(group);
+      }
+    });
   }
 
   function srSetStatus_(msg, isEmpty) {
@@ -6586,15 +6756,26 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   function srVoteRoute_(routeId, isGood) {
     const r = srRoutesCache[routeId];
     if (!r) return;
+    const nextVote = isGood ? "ok" : "bad";
+    const prevVote = srMyVotes[routeId] || null;
+    if (prevVote === nextVote) {
+      srSetStatus_("คุณโหวต “" + (isGood ? "ใช้ได้จริง" : "ทางผิด") + "” สำหรับเส้นทางนี้ไปแล้วครับ");
+      return;
+    }
+    if (prevVote === "ok") r.okCount = Math.max(0, (Number(r.okCount) || 0) - 1);
+    if (prevVote === "bad") r.badCount = Math.max(0, (Number(r.badCount) || 0) - 1);
     if (isGood) r.okCount = (Number(r.okCount) || 0) + 1;
     else r.badCount = (Number(r.badCount) || 0) + 1;
     r.updatedAt = Date.now();
+    srMyVotes[routeId] = nextVote;
+    srSaveMyVotes_();
     srSaveCache_();
     fetch(dbNodeUrl("secretRoutes/" + encodeURIComponent(routeId) + ".json"), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(r)
     }).catch(() => {});
+    srSetStatus_(prevVote ? "เปลี่ยนผลโหวตเป็น “" + (isGood ? "ใช้ได้จริง" : "ทางผิด") + "” แล้วครับ" : "ขอบคุณที่ช่วยโหวตครับ");
     if (srPendingDest) srRenderMatches_(srPendingDest.lat, srPendingDest.lon);
   }
 
@@ -6604,8 +6785,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!box) return;
     const found = srFindMatches_(destLat, destLon);
     const recBtnEl = document.getElementById("srRecordBtn");
+    const clrBtnEl = document.getElementById("srClearMapBtn");
     if (!found.length) {
       if (recBtnEl) recBtnEl.style.display = "none";
+      if (clrBtnEl) clrBtnEl.style.display = srActiveDrawId ? "inline-block" : "none";
       srSetStatus_("ไม่พบข้อมูลทางเข้าใกล้จุดนี้ — ระบบเริ่มจำทางให้อัตโนมัติแล้ว ขี่หาบ้านได้เลย พอถึงกด “ถึงแล้ว/บันทึก”", true);
       box.innerHTML = "";
       if (srWatchId === null) {
@@ -6613,13 +6796,24 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
       return;
     }
+    const drawnInCards = found.some(m => m.route.id === srActiveDrawId);
     if (recBtnEl) recBtnEl.style.display = "inline-block";
+    if (clrBtnEl) clrBtnEl.style.display = (srActiveDrawId && !drawnInCards) ? "inline-block" : "none";
     srSetStatus_("พบ " + found.length + " เส้นทางที่ใกล้ที่สุด เรียงจากคะแนนและระยะห่าง");
     box.innerHTML = found.map((m, idx) => {
       const r = m.route;
       const mapsUrl = srBuildMapsDirUrl_(r.points);
       const safeNote = escapeHtml(r.note || ("ทางเข้าบ้าน #" + (idx + 1)));
       const badge = m.isExact ? "ตรงหมุดปลายทาง" : ("ห่าง ~" + m.distM + " ม.");
+      const isDrawn = srActiveDrawId === r.id;
+      const ln = srLocalNotes[r.id];
+      const localParts = [];
+      if (ln && ln.name) localParts.push(ln.name);
+      if (ln && ln.phone) localParts.push(ln.phone);
+      const localHtml = localParts.length
+        ? `<div class="sr-local-note">🔒 เฉพาะเครื่องนี้: ${escapeHtml(localParts.join(" · "))}</div>`
+        : "";
+      const myVote = srMyVotes[r.id] || null;
       return (
         `<div class="sr-card">` +
           `<div class="sr-card-top">` +
@@ -6627,11 +6821,18 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
             `<span class="sr-badge">${escapeHtml(badge)}</span>` +
           `</div>` +
           `<div class="sr-card-meta">ระยะทาง ~${Number(r.lengthM) || srTotalLenM_(r.points)} ม. · ${r.points.length} จุด · ใช้ได้ ${Number(r.okCount) || 0} / ผิด ${Number(r.badCount) || 0}</div>` +
+          localHtml +
           `<div class="sr-row" style="margin-bottom:0;">` +
-            `<button type="button" class="sr-btn is-teal js-sr-draw" data-sr-id="${escapeHtml(r.id)}">วาดลูกศรบนแผนที่</button>` +
+            `<button type="button" class="sr-btn is-teal js-sr-draw" data-sr-id="${escapeHtml(r.id)}">${isDrawn ? "ดูเส้นบนแผนที่" : "วาดลูกศรบนแผนที่"}</button>` +
+            (isDrawn ? `<button type="button" class="sr-btn is-clear js-sr-clear">ซ่อนเส้น</button>` : "") +
             `<a class="sr-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">เปิดนำทาง</a>` +
-            `<button type="button" class="sr-btn is-green js-sr-ok" data-sr-id="${escapeHtml(r.id)}">✅</button>` +
-            `<button type="button" class="sr-btn is-red js-sr-bad" data-sr-id="${escapeHtml(r.id)}">❌</button>` +
+          `</div>` +
+          `<div class="sr-vote-row">` +
+            `<span class="sr-vote-label">ทางนี้ใช้ได้จริงไหม?</span>` +
+            `<div class="sr-vote-btns">` +
+              `<button type="button" class="sr-vote-btn is-ok js-sr-ok${myVote === "ok" ? " is-voted" : ""}" data-sr-id="${escapeHtml(r.id)}">✅ ใช่</button>` +
+              `<button type="button" class="sr-vote-btn is-bad js-sr-bad${myVote === "bad" ? " is-voted" : ""}" data-sr-id="${escapeHtml(r.id)}">❌ ผิด</button>` +
+            `</div>` +
           `</div>` +
         `</div>`
       );
@@ -6645,6 +6846,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
           document.getElementById("secretRouteModal").classList.remove("is-open");
         }
       });
+    });
+    box.querySelectorAll(".js-sr-clear").forEach(btn => {
+      btn.addEventListener("click", () => srClearMapRoute_());
     });
     box.querySelectorAll(".js-sr-ok").forEach(btn => {
       btn.addEventListener("click", () => srVoteRoute_(btn.getAttribute("data-sr-id"), true));
@@ -6751,18 +6955,49 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     }
     const cleanLoopFree = srRemoveLoops_(srRawPts);
     const simplified = srSimplifyPoints_(cleanLoopFree, SR_MAX_PTS);
-    const note = String(window.prompt("ระบุจุดสังเกตสั้น ๆ ของทางเข้า (ห้ามใส่ชื่อ/เบอร์ลูกค้า)\nเช่น: เข้าซอยข้างร้านส้มตำ / ทางชัน", "") || "").trim().slice(0, 80);
+    srRawPts = [];
+    srPendingSaveDraft = {
+      points: simplified.map(p => [Number(p[0].toFixed(6)), Number(p[1].toFixed(6))]),
+      lengthM: srTotalLenM_(simplified)
+    };
+    const saveForm = document.getElementById("srSaveForm");
+    const noteInp = document.getElementById("srSaveNoteInput");
+    const nameInp = document.getElementById("srSaveLocalNameInput");
+    const phoneInp = document.getElementById("srSaveLocalPhoneInput");
+    if (noteInp) noteInp.value = "";
+    if (nameInp) nameInp.value = "";
+    if (phoneInp) phoneInp.value = "";
+    if (saveForm) saveForm.classList.add("is-open");
+    document.getElementById("secretRouteModal").classList.add("is-open");
+    srSetStatus_("เก็บเส้นทางได้ " + srPendingSaveDraft.points.length + " จุด (~" + srPendingSaveDraft.lengthM + " ม.) กรอกรายละเอียดแล้วกด “บันทึกเส้นทาง” ครับ");
+    if (noteInp) setTimeout(() => noteInp.focus(), 120);
+  }
+
+  function srCommitPendingSave_() {
+    if (!srPendingSaveDraft) return;
+    const noteVal = (document.getElementById("srSaveNoteInput")?.value || "").trim();
+    const localName = (document.getElementById("srSaveLocalNameInput")?.value || "").trim();
+    const localPhone = (document.getElementById("srSaveLocalPhoneInput")?.value || "").trim();
     const id = "sr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
     const routeObj = {
       id: id,
-      note: note || "ทางเข้าบ้านลูกค้า",
-      points: simplified.map(p => [Number(p[0].toFixed(6)), Number(p[1].toFixed(6))]),
-      lengthM: srTotalLenM_(simplified),
+      note: noteVal || "ทางเข้าบ้านลูกค้า",
+      points: srPendingSaveDraft.points,
+      lengthM: srPendingSaveDraft.lengthM,
       okCount: 1,
       badCount: 0,
       createdAt: Date.now(),
       updatedAt: Date.now()
     };
+    srPendingSaveDraft = null;
+    const saveForm = document.getElementById("srSaveForm");
+    if (saveForm) saveForm.classList.remove("is-open");
+    if (localName || localPhone) {
+      srLocalNotes[id] = { name: localName, phone: localPhone, updatedAt: Date.now() };
+      srSaveLocalNotes_();
+    }
+    srMyVotes[id] = "ok";
+    srSaveMyVotes_();
     srRoutesCache[id] = routeObj;
     srSaveCache_();
     srDrawRouteOnMap_(routeObj);
@@ -6771,10 +7006,15 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(routeObj)
     }).catch(() => {});
-    srRawPts = [];
-    document.getElementById("secretRouteModal").classList.add("is-open");
     srSetStatus_("บันทึกทางเข้าเรียบร้อย (" + routeObj.points.length + " จุด · ตัดทางวนออกแล้ว) และวาดลูกศรบนแผนที่ให้แล้วครับ");
     srRenderMatches_(routeObj.points[routeObj.points.length - 1][0], routeObj.points[routeObj.points.length - 1][1]);
+  }
+
+  function srCancelPendingSave_() {
+    srPendingSaveDraft = null;
+    const saveForm = document.getElementById("srSaveForm");
+    if (saveForm) saveForm.classList.remove("is-open");
+    srSetStatus_("ยกเลิกการบันทึกเส้นทางแล้ว");
   }
 
   function srStartRecording_(isAutoFromEmpty) {
@@ -6890,6 +7130,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       );
     };
   }
+  const saveConfirmBtn = document.getElementById("srSaveConfirmBtn");
+  const saveCancelBtn = document.getElementById("srSaveCancelBtn");
+  if (saveConfirmBtn) saveConfirmBtn.onclick = srCommitPendingSave_;
+  if (saveCancelBtn) saveCancelBtn.onclick = srCancelPendingSave_;
   if (recordBtn) recordBtn.onclick = () => srStartRecording_(false);
   if (clearMapBtn) clearMapBtn.onclick = srClearMapRoute_;
   if (bannerDone) bannerDone.onclick = () => {
