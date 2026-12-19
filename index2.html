@@ -3397,8 +3397,55 @@ function buildAiConfidenceLineHtml_(displayData, localRec) {
       badgeLabel = "ลองเสริม";
     }
     metaText = `ได้งาน ${wins}/${totalSamples} รอบ (รอครบ 5 รอบจึงคิด %)`;
-  } else if (totalSamples > 0) {
-    metaText = `เก็บได้ ${totalSamples} รอบ (ได้งาน ${wins})`;
+  } else {
+    let targetZoneObj = null;
+    const zKey = String((displayData && displayData.zoneKey) || (localRec && localRec.zoneKey) || "").trim();
+    if (zKey && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
+      targetZoneObj = ZONES.find(z => z && z.k === zKey) || null;
+    }
+    if (!targetZoneObj && typeof nearestZone === "function") {
+      const zLat = Number((displayData && displayData.lat) ?? (localRec && localRec.lat) ?? (currentBalanceNavTarget && currentBalanceNavTarget.lat));
+      const zLon = Number((displayData && displayData.lon) ?? (localRec && localRec.lon) ?? (currentBalanceNavTarget && currentBalanceNavTarget.lon));
+      if (isFinite(zLat) && isFinite(zLon)) {
+        targetZoneObj = nearestZone(zLat, zLon) || null;
+      }
+    }
+    if (!targetZoneObj && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
+      const zName = String((displayData && displayData.zoneName) || (localRec && localRec.zoneName) || "").trim().toLowerCase();
+      if (zName) {
+        targetZoneObj = ZONES.find(z => z && z.name && (String(z.name).toLowerCase() === zName || zName.includes(String(z.name).toLowerCase()) || String(z.name).toLowerCase().includes(zName))) || null;
+      }
+    }
+
+    if (targetZoneObj) {
+      const hJobs = Number((typeof stats !== "undefined" && stats && stats.hourZoneSum && stats.hourZoneSum[targetZoneObj.k]) || 0);
+      const freeCars = Number(targetZoneObj.f) || 0;
+      const hhRaw = (typeof stats !== "undefined" && stats && stats.hh != null)
+        ? String(stats.hh)
+        : (typeof bkkParts === "function" ? String(bkkParts().hh) : "");
+      const hhText = hhRaw ? `${hhRaw.padStart(2, "0")}.00 น.` : "ชั่วโมงนี้";
+
+      if (hJobs >= 3) {
+        badgeCls = "is-high";
+        badgeLabel = "โซนงานดี";
+      } else if (hJobs >= 1) {
+        badgeCls = "is-mid";
+        badgeLabel = "โซนมีงาน";
+      } else if (freeCars === 0) {
+        badgeCls = "is-mid";
+        badgeLabel = "โซนยังว่าง";
+      } else {
+        badgeCls = "is-new";
+        badgeLabel = "อิงสถิติโซน";
+      }
+
+      metaText = `โซนนี้ ${hhText} ออก ${hJobs} งาน · รถว่าง ${freeCars} คัน`;
+      if (totalSamples > 0) {
+        metaText += ` (จุดนี้ ${wins}/${totalSamples})`;
+      }
+    } else if (totalSamples > 0) {
+      metaText = `เก็บได้ ${totalSamples} รอบ (ได้งาน ${wins})`;
+    }
   }
 
   return (
@@ -6996,7 +7043,11 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   function srDrawRouteOnMap_(route) {
     if (!route || !Array.isArray(route.points) || route.points.length < 2 || typeof map === "undefined" || !map || typeof L === "undefined") return;
-    srClearMapRoute_();
+    srClearPickPin_();
+    if (srLayerGroup) {
+      try { map.removeLayer(srLayerGroup); } catch (e) {}
+      srLayerGroup = null;
+    }
     const mySeq = ++srDrawSeq;
     const rawLatLngs = route.points.map(p => [Number(p[0]), Number(p[1])]);
     const group = L.layerGroup();
@@ -7046,9 +7097,16 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     return fetch(dbNodeUrl("secretRoutes.json"), { cache: "no-store" })
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
-        if (d && typeof d === "object" && !Array.isArray(d)) {
+        if (d === null) {
+          srRoutesCache = {};
+          srSaveCache_();
+          if (srLayerGroup || srActiveDrawId) srClearMapRoute_();
+        } else if (d && typeof d === "object" && !Array.isArray(d)) {
           srRoutesCache = d;
           srSaveCache_();
+          if (srActiveDrawId && !srRoutesCache[srActiveDrawId]) {
+            srClearMapRoute_();
+          }
         }
         return srRoutesCache;
       })
@@ -7165,7 +7223,11 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   function srRenderRouteCards_(box, items) {
-    box.innerHTML = items.map((m, idx) => {
+    const drawnInList = !!(srActiveDrawId && items.some(m => m && m.route && m.route.id === srActiveDrawId));
+    const orphanClearHtml = ((srLayerGroup || srActiveDrawId) && !drawnInList)
+      ? `<button type="button" class="sr-btn is-clear js-sr-clear" style="width:100%;margin-bottom:8px;">ซ่อนเส้นที่ค้างบนแผนที่</button>`
+      : "";
+    box.innerHTML = orphanClearHtml + items.map((m, idx) => {
       const r = m.route;
       const mapsUrl = srBuildMapsDirUrl_(r.points);
       const safeNote = escapeHtml(r.note || ("ทางเข้าบ้าน #" + (idx + 1)));
