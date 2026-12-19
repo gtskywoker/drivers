@@ -6392,7 +6392,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   const SR_EXACT_M = 70;
   const SR_NEAR_M = 250;
   const SR_LOOP_M = 22;
-  const SR_MIN_STEP_M = 10;
+  const SR_MIN_STEP_M = 6;
   const SR_MAX_PTS = 45;
 
   let srRoutesCache = {};
@@ -6586,8 +6586,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const realEnd = pts[pts.length - 1];
         const snapEnd = snapped[snapped.length - 1];
         const endGapM = srDistM_(realEnd[0], realEnd[1], snapEnd[0], snapEnd[1]);
-        if (roadLen > rawLen * 1.9 + 200) return null;
-        if (endGapM > 180) return null;
+        if (roadLen > rawLen * 1.45 + 60) return null;
+        if (endGapM > 25) return null;
         return snapped;
       })
       .catch(() => null);
@@ -6602,25 +6602,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   function srBuildMapsDirUrl_(pts) {
-    if (!Array.isArray(pts) || pts.length < 2) return "#";
+    if (!Array.isArray(pts) || pts.length < 1) return "#";
     const fmt = p => Number(p[0]).toFixed(6) + "," + Number(p[1]).toFixed(6);
-    const origin = fmt(pts[0]);
     const dest = fmt(pts[pts.length - 1]);
-    const mid = pts.slice(1, -1);
-    const wpMax = 6;
-    const chosen = [];
-    if (mid.length <= wpMax) {
-      chosen.push(...mid);
-    } else {
-      for (let i = 0; i < wpMax; i++) {
-        chosen.push(mid[Math.round(i * (mid.length - 1) / (wpMax - 1))]);
-      }
-    }
-    let url = "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + encodeURIComponent(origin) + "&destination=" + encodeURIComponent(dest);
-    if (chosen.length) {
-      url += "&waypoints=" + encodeURIComponent(chosen.map(fmt).join("|"));
-    }
-    return url;
+    return "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(dest);
   }
 
   function srClearMapRoute_() {
@@ -6638,7 +6623,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   let srDrawSeq = 0;
 
-  function srRenderPolylineToGroup_(group, latLngs, route) {
+  function srRenderPolylineToGroup_(group, latLngs, route, realEndOverride) {
     group.clearLayers();
     L.polyline(latLngs, { color: "#ffffff", weight: 8, opacity: 0.9 }).addTo(group);
     L.polyline(latLngs, { color: "#0d9488", weight: 4.5, opacity: 0.95 }).addTo(group);
@@ -6672,9 +6657,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       accumM += segLen;
     }
 
+    const endPt = realEndOverride || latLngs[latLngs.length - 1];
     L.circleMarker(latLngs[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#2563eb", fillOpacity: 1 })
       .bindPopup("จุดเริ่มเข้า: " + escapeHtml(route.note || "ทางเข้าบ้านลูกค้า")).addTo(group);
-    L.circleMarker(latLngs[latLngs.length - 1], { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 })
+    L.circleMarker(endPt, { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 })
       .bindPopup("ปลายทางบ้านลูกค้า: " + escapeHtml(route.note || "")).addTo(group);
   }
 
@@ -6697,11 +6683,11 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     // ลองดึงเส้นให้เกาะถนนจริงด้วย OSRM (ถ้าซอยไม่มีในแผนที่/ออฟไลน์/อ้อมผิดปกติ จะคงเส้น GPS เดิมไว้)
     srFetchOsrmRoadPath_(rawLatLngs).then(snapped => {
       if (mySeq !== srDrawSeq || srLayerGroup !== group || !snapped || snapped.length < 2) return;
-      srRenderPolylineToGroup_(group, snapped, route);
-      // ต่อปลายทางจริงถ้าจุดจบของ OSRM ห่างจากหมุดบ้านลูกค้า > 10 ม.
       const realEnd = rawLatLngs[rawLatLngs.length - 1];
       const snapEnd = snapped[snapped.length - 1];
-      if (srDistM_(realEnd[0], realEnd[1], snapEnd[0], snapEnd[1]) > 10) {
+      const endGap = srDistM_(realEnd[0], realEnd[1], snapEnd[0], snapEnd[1]);
+      srRenderPolylineToGroup_(group, snapped, route, realEnd);
+      if (endGap > 8) {
         L.polyline([snapEnd, realEnd], { color: "#0d9488", weight: 3.5, opacity: 0.85, dashArray: "6 6" }).addTo(group);
         L.circleMarker(realEnd, { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 })
           .bindPopup("ปลายทางบ้านลูกค้า: " + escapeHtml(route.note || "")).addTo(group);
