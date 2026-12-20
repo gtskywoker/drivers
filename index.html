@@ -1695,6 +1695,7 @@
 <div id="status">กำลังโหลด…</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
 <script>
 // ====== แก้ URL ของคุณ ======
 const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -1883,7 +1884,16 @@ function formatRoadDistText_(meters) {
 }
 
 const ISLAND_BOUNDS = [[9.660, 99.955], [9.807, 100.090]];
-const map = L.map("map", {zoomSnap: 0.25, zoomControl: false});
+const map = L.map("map", {
+  zoomSnap: 0.25,
+  zoomControl: false,
+  rotate: true,
+  bearing: 0,
+  touchRotate: true,
+  touchPitch: false,
+  pitchDrag: false,
+  rotateControl: false
+});
 
 const LEAFLET_MAP_MODES = {
   street: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -8678,6 +8688,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   if (recenterPinFab) {
     recenterPinFab.addEventListener("click", () => {
       if (typeof map === "undefined" || !map) return;
+      if (typeof map.resetNorth === "function" && typeof map.getBearing === "function" && Math.abs(map.getBearing()) > 0.5) {
+        try { map.resetNorth({ animate: true, duration: 0.3 }); } catch (e) {}
+      }
       if (typeof myPos !== "undefined" && myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
         const z = Math.max(map.getZoom() || 15, 17);
         map.setView([myPos.lat, myPos.lon], Math.min(z, 19), { animate: true });
