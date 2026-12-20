@@ -1691,6 +1691,7 @@
   <button type="button" class="map-mode-btn active" data-map-mode="street">ถนน</button>
   <button type="button" class="map-mode-btn" data-map-mode="dark">มืด</button>
   <button type="button" class="map-mode-btn" data-map-mode="satellite">ดาวเทียม</button>
+  <button type="button" class="map-mode-btn" id="toggle3dBtn" aria-pressed="false" title="สลับมุมมองเอียง 3D">3D</button>
 </div>
 <div id="status">กำลังโหลด…</div>
 
@@ -8688,7 +8689,14 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   if (recenterPinFab) {
     recenterPinFab.addEventListener("click", () => {
       if (typeof map === "undefined" || !map) return;
-      if (typeof map.resetNorth === "function" && typeof map.getBearing === "function" && Math.abs(map.getBearing()) > 0.5) {
+      if (typeof map.resetNorthPitch === "function" && (
+        (typeof map.getBearing === "function" && Math.abs(map.getBearing()) > 0.5) ||
+        (typeof map.getPitch === "function" && Math.abs(map.getPitch()) > 0.5)
+      )) {
+        try { map.resetNorthPitch({ animate: true, duration: 0.3 }); } catch (e) {}
+        const b3d = document.getElementById("toggle3dBtn");
+        if (b3d) { b3d.classList.remove("active"); b3d.setAttribute("aria-pressed", "false"); }
+      } else if (typeof map.resetNorth === "function" && typeof map.getBearing === "function" && Math.abs(map.getBearing()) > 0.5) {
         try { map.resetNorth({ animate: true, duration: 0.3 }); } catch (e) {}
       }
       if (typeof myPos !== "undefined" && myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
@@ -8705,6 +8713,24 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
       map.setView([9.735, 100.015], 13, { animate: true });
     });
+  }
+
+  const toggle3dBtn = document.getElementById("toggle3dBtn");
+  if (toggle3dBtn) {
+    const sync3dBtn = () => {
+      const tilted = (typeof map !== "undefined" && map && typeof map.getPitch === "function" && map.getPitch() > 5);
+      toggle3dBtn.classList.toggle("active", tilted);
+      toggle3dBtn.setAttribute("aria-pressed", tilted ? "true" : "false");
+    };
+    toggle3dBtn.addEventListener("click", () => {
+      if (typeof map === "undefined" || !map || typeof map.setPitch !== "function") return;
+      const nextPitch = (typeof map.getPitch === "function" && map.getPitch() > 5) ? 0 : 45;
+      try { map.setPitch(nextPitch, { animate: true, duration: 0.35 }); } catch (e) {}
+      sync3dBtn();
+    });
+    if (typeof map !== "undefined" && map && typeof map.on === "function") {
+      map.on("pitch", sync3dBtn);
+    }
   }
 
   // รองรับปุ่ม Back ของมือถือ: ปิดหน้าต่างค้นหาทางเข้าก่อนออกจากเว็บ
@@ -8795,4 +8821,3 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
-
