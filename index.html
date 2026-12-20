@@ -443,6 +443,15 @@
   .sr-btn.is-merge.is-picked{background:#6d28d9;border-color:#6d28d9;color:#fff;}
   .sr-btn.is-export{padding:5px 10px;font-size:12px;border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;}
   .sr-btn.is-export:disabled{opacity:.6;cursor:wait;}
+  .sr-pdpa-note{
+    margin:0 0 8px;
+    padding:6px 9px;
+    border-radius:8px;
+    background:#fffbeb;
+    border:1px solid #fcd34d;
+    color:#92400e;
+    font:600 11.5px/1.35 system-ui,"Noto Sans Thai",sans-serif;
+  }
   .sr-card.is-merge-picked{border-color:#7c3aed;background:#f5f3ff;}
   .sr-merge-bar{
     display:none;align-items:center;justify-content:space-between;gap:8px;
@@ -1503,6 +1512,7 @@
     <div class="sr-hint">พิมพ์คำค้นในรายละเอียด, ลิงก์ Maps, * (ของฉัน), *&amp;* (ทั้งหมด) หรือวางพิกัด/จิ้มหมุด</div>
     <div id="srStatusMsg" class="sr-hint" style="color:#0f766e;font-weight:700;"></div>
     <div id="srSaveForm" class="sr-save-form" role="region" aria-label="รายละเอียด">
+      <div class="sr-pdpa-note">⚠️ จดเฉพาะจุดสังเกตทางเข้า · ไม่ใส่ชื่อ/เบอร์ลูกค้า และเลี่ยงถ่ายติดหน้าคนหรือป้ายทะเบียน</div>
       <label class="sr-field-label" for="srSaveNoteInput" style="font-size:13px;color:#0f172a;margin-top:0;">รายละเอียด</label>
       <textarea id="srSaveNoteInput" class="sr-input sr-textarea" rows="4" maxlength="500" placeholder="กรอกรายละเอียด..."></textarea>
       <div class="sr-photo-row">
@@ -1533,6 +1543,7 @@
       <div id="srMergeRouteChoices"></div>
       <div id="srMergeMiniMap" class="sr-merge-map" aria-label="เปรียบเทียบเส้นทางบนแผนที่"></div>
       <div class="sr-merge-map-legend">เส้นทึบสีเขียว = เส้นที่เลือกเก็บ · เส้นประสีส้ม = อีกเส้น · จุดฟ้า = เริ่ม · จุดแดง = บ้าน</div>
+      <div class="sr-pdpa-note" style="margin-top:6px;">⚠️ จดเฉพาะจุดสังเกตทางเข้า · ไม่ใส่ชื่อ/เบอร์ลูกค้า และเลี่ยงถ่ายติดหน้าคนหรือป้ายทะเบียน</div>
       <label class="sr-field-label" for="srMergeNoteInput">2. รายละเอียดที่จะใช้</label>
       <textarea id="srMergeNoteInput" class="sr-input sr-textarea" rows="3" maxlength="500" style="min-height:72px;"></textarea>
       <div class="sr-field-label">3. เลือกรูปบ้าน (แตะเลือกได้สูงสุด 2 รูป)</div>
@@ -8401,7 +8412,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⏳ กำลังสร้าง..."; }
     try {
       const pts = r.points.map(p => [Number(p[0]), Number(p[1])]);
-      const W = 900, MAP_H = 740, FOOT_H = 220, H = MAP_H + FOOT_H;
+      const W = 900, MAP_H = 900, H = MAP_H;
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -8515,77 +8526,32 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         acc += seg;
       }
 
-      // ฟังก์ชันวาดหมุดพร้อมป้าย
-      const drawPin = (x, y, color, label) => {
+      // วาดเฉพาะหมุดกลมน้ำเงิน (เริ่ม) และแดง (ปลายทาง) ไม่มีข้อความใด ๆ บนรูป
+      const drawDot = (x, y, color) => {
         ctx.beginPath();
-        ctx.arc(x, y, 14, 0, Math.PI * 2);
+        ctx.arc(x, y, 15, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 4.5;
         ctx.strokeStyle = "#ffffff";
         ctx.stroke();
-
-        ctx.font = 'bold 20px system-ui, "Noto Sans Thai", sans-serif';
-        const tw = ctx.measureText(label).width;
-        const bx = x - tw / 2 - 10;
-        const by = y - 48;
-        ctx.fillStyle = "rgba(15,23,42,.88)";
-        ctx.beginPath();
-        ctx.roundRect(bx, by, tw + 20, 30, 15);
-        ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label, x, by + 15);
       };
 
       const [sx, sy] = xy[0];
       const [ex, ey] = xy[xy.length - 1];
-      drawPin(sx, sy, "#2563eb", "ปากซอย/เริ่ม");
-      drawPin(ex, ey, "#dc2626", "บ้านลูกค้า");
+      drawDot(sx, sy, "#2563eb");
+      drawDot(ex, ey, "#dc2626");
 
-      // แถบคำอธิบายด้านล่าง
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, MAP_H, W, FOOT_H);
-      ctx.fillStyle = "#0d9488";
-      ctx.fillRect(0, MAP_H, W, 6);
-
-      const noteText = String(r.note || "ทางเข้าบ้านลูกค้า").replace(/\s+/g, " ").trim();
-      const shortNote = noteText.length > 48 ? noteText.slice(0, 47) + "…" : noteText;
-      const lenM = Number(r.lengthM) || srTotalLenM_(pts);
-      const okC = Number(r.okCount) || 0;
-      const badC = Number(r.badCount) || 0;
       const mapsUrl = srBuildMapsDirUrl_(pts);
-
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      ctx.fillStyle = "#0f172a";
-      ctx.font = 'bold 30px system-ui, "Noto Sans Thai", sans-serif';
-      ctx.fillText("📍 " + shortNote, 32, MAP_H + 28);
-
-      ctx.fillStyle = "#475569";
-      ctx.font = '600 22px system-ui, "Noto Sans Thai", sans-serif';
-      ctx.fillText(`ระยะทาง ~${lenM} ม. · ${pts.length} จุด · ใช้ได้ ${okC} / ผิด ${badC}`, 32, MAP_H + 74);
-
-      ctx.fillStyle = "#0f766e";
-      ctx.font = 'bold 20px system-ui, "Noto Sans Thai", sans-serif';
-      ctx.fillText("🔵 เริ่ม: " + pts[0][0].toFixed(5) + ", " + pts[0][1].toFixed(5) + "   🔴 บ้าน: " + pts[pts.length - 1][0].toFixed(5) + ", " + pts[pts.length - 1][1].toFixed(5), 32, MAP_H + 116);
-
-      ctx.fillStyle = "#64748b";
-      ctx.font = '500 18px system-ui, "Noto Sans Thai", sans-serif';
-      ctx.fillText("ลิงก์ Google Maps (โหมดมอเตอร์ไซค์) แนบไปพร้อมข้อความแชร์แล้ว · เกาะพะงัน", 32, MAP_H + 162);
-
       const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("สร้างรูปไม่สำเร็จ");
-      const safeFile = ("route-" + noteText.replace(/[^a-zA-Z0-9ก-ฮะ-์]+/g, "-").slice(0, 24) + ".png").replace(/-+/g, "-");
+      const safeFile = "route-map.png";
       const file = new File([blob], safeFile, { type: "image/png" });
-      const shareText = `📍 ทางเข้าบ้านลูกค้า: ${noteText}\nระยะทาง ~${lenM} ม.\n🗺️ นำทาง (มอเตอร์ไซค์): ${mapsUrl}`;
 
       if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-        await navigator.share({ files: [file], title: shortNote, text: shareText });
-        srSetStatus_("เปิดหน้าแชร์เรียบร้อยครับ เลือกส่งเข้า LINE / WhatsApp ได้เลย");
+        await navigator.share({ files: [file], text: mapsUrl });
+        srSetStatus_("เปิดหน้าแชร์แล้ว (รูปแผนที่เปล่า + ลิงก์ Google Maps)");
       } else {
-        // สำรองสำหรับเบราว์เซอร์ที่ยังไม่รองรับแชร์ไฟล์โดยตรง
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = safeFile;
@@ -8594,9 +8560,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(shareText).catch(() => {});
+          await navigator.clipboard.writeText(mapsUrl).catch(() => {});
         }
-        srSetStatus_("บันทึกรูปและคัดลอกลิงก์แผนที่แล้ว — แนบรูป + วางข้อความใน LINE / WhatsApp ได้เลยครับ");
+        srSetStatus_("บันทึกรูปเปล่าและคัดลอกลิงก์ Google Maps แล้วครับ");
       }
     } catch (err) {
       if (err && err.name === "AbortError") return;
