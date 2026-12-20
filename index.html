@@ -1485,7 +1485,7 @@
   </svg>
   <span>แจ้งเตือน</span>
 </button>
-<button id="secretRouteFab" type="button" aria-label="ทางเข้าบ้านลูกค้า">🧭 ทางเข้าบ้านลค.</button>
+<button id="secretRouteFab" type="button" aria-label="ค้นหาทางเข้า">🧭 ค้นหาทางเข้า</button>
 <div id="secretRouteBanner">
   <span id="srLiveDot" class="sr-live-dot" style="display:none;"></span>
   <span id="srBannerText">กำลังบันทึกทางเข้า...</span>
@@ -1497,10 +1497,10 @@
   <span id="srNearBannerText"></span>
   <button id="srNearDismissBtn" type="button" aria-label="ปิดแจ้งเตือน">×</button>
 </div>
-<div id="secretRouteModal" role="dialog" aria-modal="true" aria-label="ทางเข้าบ้านลูกค้า">
+<div id="secretRouteModal" role="dialog" aria-modal="true" aria-label="ค้นหาทางเข้า">
   <div class="sr-sheet">
     <div class="sr-head">
-      <div class="sr-title">🧭 ทางเข้าบ้านลูกค้า</div>
+      <div class="sr-title">🧭 ค้นหาทางเข้า</div>
       <button id="srCloseBtn" class="sr-close" type="button" aria-label="ปิด">×</button>
     </div>
     <input id="srDestInput" class="sr-input" type="text" placeholder="ค้นหาคำในรายละเอียด, วางลิงก์ Maps หรือพิกัด" />
@@ -1512,18 +1512,18 @@
     <div class="sr-hint">พิมพ์คำค้นในรายละเอียด, ลิงก์ Maps, * (ของฉัน), *&amp;* (ทั้งหมด) หรือวางพิกัด/จิ้มหมุด</div>
     <div id="srStatusMsg" class="sr-hint" style="color:#0f766e;font-weight:700;"></div>
     <div id="srSaveForm" class="sr-save-form" role="region" aria-label="รายละเอียด">
-      <div class="sr-pdpa-note">⚠️ จดเฉพาะจุดสังเกตทางเข้า · ไม่ใส่ชื่อ/เบอร์ลูกค้า และเลี่ยงถ่ายติดหน้าคนหรือป้ายทะเบียน</div>
+      <div class="sr-pdpa-note">⚠️ จดเฉพาะจุดสังเกตทางเข้า · ไม่ใส่ชื่อ/เบอร์บุคคล และเลี่ยงถ่ายติดหน้าคนหรือป้ายทะเบียน</div>
       <label class="sr-field-label" for="srSaveNoteInput" style="font-size:13px;color:#0f172a;margin-top:0;">รายละเอียด</label>
       <textarea id="srSaveNoteInput" class="sr-input sr-textarea" rows="4" maxlength="500" placeholder="กรอกรายละเอียด..."></textarea>
       <div class="sr-photo-row">
         <input id="srPhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" />
-        <button id="srPhotoBtn" class="sr-btn" type="button" style="flex:0 0 auto;">📷 ถ่ายรูปบ้านลูกค้า (0/2)</button>
+        <button id="srPhotoBtn" class="sr-btn" type="button" style="flex:0 0 auto;">📷 ถ่ายรูปจุดสังเกต (0/2)</button>
         <span id="srPhotoStatus" class="sr-hint" style="margin:0;"></span>
         <div id="srPhotoPreviewList" class="sr-photo-list" style="width:100%;"></div>
       </div>
       <div class="sr-rev-row">
         <button id="srReverseBtn" class="sr-btn is-rev" type="button">⇄ กลับทิศ (ต้นทาง ↔ ปลายทาง)</button>
-        <span id="srReverseStatus" class="sr-hint" style="margin:0;">ปกติ (จุดจบ = บ้านลูกค้า)</span>
+        <span id="srReverseStatus" class="sr-hint" style="margin:0;">ปกติ (จุดจบ = จุดหมาย)</span>
       </div>
       <div class="sr-row" style="margin-bottom:0;">
         <button id="srSaveConfirmBtn" class="sr-btn is-green" type="button">บันทึกเส้นทาง</button>
@@ -1542,11 +1542,11 @@
       <div class="sr-field-label">1. เลือกเส้นทางที่จะเก็บไว้ (ลูกศรและพิกัด)</div>
       <div id="srMergeRouteChoices"></div>
       <div id="srMergeMiniMap" class="sr-merge-map" aria-label="เปรียบเทียบเส้นทางบนแผนที่"></div>
-      <div class="sr-merge-map-legend">เส้นทึบสีเขียว = เส้นที่เลือกเก็บ · เส้นประสีส้ม = อีกเส้น · จุดฟ้า = เริ่ม · จุดแดง = บ้าน</div>
-      <div class="sr-pdpa-note" style="margin-top:6px;">⚠️ จดเฉพาะจุดสังเกตทางเข้า · ไม่ใส่ชื่อ/เบอร์ลูกค้า และเลี่ยงถ่ายติดหน้าคนหรือป้ายทะเบียน</div>
+      <div class="sr-merge-map-legend">เส้นทึบสีเขียว = เส้นที่เลือกเก็บ · เส้นประสีส้ม = อีกเส้น · จุดฟ้า = เริ่ม · จุดแดง = จุดหมาย</div>
+      <div class="sr-pdpa-note" style="margin-top:6px;">⚠️ จดเฉพาะจุดสังเกตทางเข้า · ไม่ใส่ชื่อ/เบอร์บุคคล และเลี่ยงถ่ายติดหน้าคนหรือป้ายทะเบียน</div>
       <label class="sr-field-label" for="srMergeNoteInput">2. รายละเอียดที่จะใช้</label>
       <textarea id="srMergeNoteInput" class="sr-input sr-textarea" rows="3" maxlength="500" style="min-height:72px;"></textarea>
-      <div class="sr-field-label">3. เลือกรูปบ้าน (แตะเลือกได้สูงสุด 2 รูป)</div>
+      <div class="sr-field-label">3. เลือกรูปจุดสังเกต (แตะเลือกได้สูงสุด 2 รูป)</div>
       <div id="srMergePhotoChoices" class="sr-photo-list" style="margin-bottom:8px;"></div>
       <div id="srMergeVotesInfo" class="sr-hint" style="margin:0 0 8px;color:#4c1d95;font-weight:700;"></div>
       <div class="sr-row" style="margin-bottom:0;">
@@ -6540,7 +6540,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }).catch(() => {});
 }
 
-// ====== ระบบทางเข้าบ้านลูกค้า (MVP Phase 1) ======
+// ====== ระบบค้นหาทางเข้า (MVP Phase 1) ======
 (function initSecretRoutesModule_() {
   const SR_CACHE_KEY = "koh_secret_routes_cache_v1";
   const SR_ACTIVE_REC_KEY = "koh_sr_active_rec_v1";
@@ -6633,7 +6633,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       if (srEditingRouteId) {
         st.textContent = srSaveReversed ? "จะกลับทิศเส้นทางเมื่อบันทึก" : "ทิศทางเดิม";
       } else {
-        st.textContent = srSaveReversed ? "กลับทิศแล้ว (จุดเริ่มอัด = บ้านลูกค้า)" : "ปกติ (จุดจบ = บ้านลูกค้า)";
+        st.textContent = srSaveReversed ? "กลับทิศแล้ว (จุดเริ่มอัด = จุดหมาย)" : "ปกติ (จุดจบ = จุดหมาย)";
       }
     }
   }
@@ -6799,7 +6799,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const curExitLen = srTotalLenM_(c.rawPts);
         const maxAwayM = Math.max(300, c.entryLen * 1.2 + 120);
         if (dFromHouse > maxAwayM || curExitLen > (c.entryLen * 1.3 + 200)) {
-          // ขับเลยบ้านลูกค้าไปไกล (น่าจะออกคนละทางหรือไปงานอื่นต่อ) ปิดสอบเทียบเงียบ ๆ
+          // ขับเลยจุดหมายไปไกล (น่าจะออกคนละทางหรือไปงานอื่นต่อ) ปิดสอบเทียบเงียบ ๆ
           srStopCalibration_();
           return;
         }
@@ -7123,9 +7123,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
     const endPt = realEndOverride || latLngs[latLngs.length - 1];
     L.circleMarker(latLngs[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#2563eb", fillOpacity: 1 })
-      .bindPopup("จุดเริ่มเข้า: " + escapeHtml(route.note || "ทางเข้าบ้านลูกค้า")).addTo(group);
+      .bindPopup("จุดเริ่มเข้า: " + escapeHtml(route.note || "ค้นหาทางเข้า")).addTo(group);
     L.circleMarker(endPt, { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 })
-      .bindPopup("ปลายทางบ้านลูกค้า: " + escapeHtml(route.note || "")).addTo(group);
+      .bindPopup("ปลายทางจุดหมาย: " + escapeHtml(route.note || "")).addTo(group);
   }
 
   function srDrawRouteOnMap_(route) {
@@ -7157,7 +7157,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       if (endGap > 8) {
         L.polyline([snapEnd, realEnd], { color: "#0d9488", weight: 3.5, opacity: 0.85, dashArray: "6 6" }).addTo(group);
         L.circleMarker(realEnd, { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 })
-          .bindPopup("ปลายทางบ้านลูกค้า: " + escapeHtml(route.note || "")).addTo(group);
+          .bindPopup("ปลายทางจุดหมาย: " + escapeHtml(route.note || "")).addTo(group);
       }
     });
   }
@@ -7368,7 +7368,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
           `<div class="sr-card-meta">ระยะทาง ~${Number(r.lengthM) || srTotalLenM_(r.points)} ม. · ${r.points.length} จุด · ใช้ได้ ${Number(r.okCount) || 0} / ผิด ${Number(r.badCount) || 0}</div>` +
           `<div class="sr-card-photo-box" data-sr-photo-box="${escapeHtml(r.id)}">` +
             `<div class="sr-card-tools">` +
-              (r.hasPhoto ? `<button type="button" class="sr-btn js-sr-photo-view" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;padding:5px 10px;font-size:12px;">📷 ดูรูปบ้าน${Number(r.photoCount) > 1 ? " (" + Number(r.photoCount) + ")" : ""}</button>` : "") +
+              (r.hasPhoto ? `<button type="button" class="sr-btn js-sr-photo-view" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;padding:5px 10px;font-size:12px;">📷 ดูรูปจุดสังเกต${Number(r.photoCount) > 1 ? " (" + Number(r.photoCount) + ")" : ""}</button>` : "") +
               (srIsOwner_(r) ? `<button type="button" class="sr-btn is-edit js-sr-edit" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">✏️ แก้ไข</button>` : "") +
               (srIsOwner_(r) ? `<button type="button" class="sr-btn is-merge js-sr-merge${srMergePickId === r.id ? " is-picked" : ""}" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">${srMergePickId === r.id ? "✓ เลือกแล้ว" : (srMergePickId ? "รวมกับอันนี้" : "🔀 รวม")}</button>` : "") +
               `<button type="button" class="sr-btn is-export js-sr-export" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">📤 แชร์</button>` +
@@ -7419,7 +7419,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         if (!pBox) return;
         const existing = pBox.querySelector(".sr-card-photo-grid");
         const cnt = Number(srRoutesCache[id] && srRoutesCache[id].photoCount) || 0;
-        const showLabel = "📷 ดูรูปบ้าน" + (cnt > 1 ? " (" + cnt + ")" : "");
+        const showLabel = "📷 ดูรูปจุดสังเกต" + (cnt > 1 ? " (" + cnt + ")" : "");
         if (existing) {
           existing.remove();
           btn.textContent = showLabel;
@@ -7433,18 +7433,18 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
             btn.textContent = "ไม่พบรูป";
             return;
           }
-          btn.textContent = "ซ่อนรูปบ้าน" + (photos.length > 1 ? " (" + photos.length + ")" : "");
+          btn.textContent = "ซ่อนรูปจุดสังเกต" + (photos.length > 1 ? " (" + photos.length + ")" : "");
           const grid = document.createElement("div");
           grid.className = "sr-card-photo-grid";
           photos.forEach((dataUrl, i) => {
             const im = document.createElement("img");
             im.className = "sr-card-photo-img";
             im.src = dataUrl;
-            im.alt = "รูปบ้านลูกค้า #" + (i + 1);
+            im.alt = "รูปจุดสังเกต #" + (i + 1);
             im.addEventListener("click", () => {
               const w = window.open("", "_blank");
               if (w) {
-                w.document.write(`<title>รูปบ้านลูกค้า #${i + 1}</title><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${dataUrl}" style="max-width:100%;max-height:100vh;object-fit:contain;"></body>`);
+                w.document.write(`<title>รูปจุดสังเกต #${i + 1}</title><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${dataUrl}" style="max-width:100%;max-height:100vh;object-fit:contain;"></body>`);
               }
             });
             grid.appendChild(im);
@@ -7530,7 +7530,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         doneBtn.textContent = "ใช้จุดนี้";
         doneBtn.style.display = "inline-block";
       } else {
-        t.textContent = "แตะ/ลากวางหมุดบ้านลค.";
+        t.textContent = "แตะ/ลากวางหมุดจุดหมาย";
         doneBtn.style.display = "none";
       }
     } else if (srCalibToastText) {
@@ -7589,7 +7589,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const list = document.getElementById("srPhotoPreviewList");
     const btn = document.getElementById("srPhotoBtn");
     if (btn) {
-      btn.textContent = "📷 ถ่ายรูปบ้านลูกค้า (" + srPendingPhotos.length + "/" + SR_MAX_PHOTOS + ")";
+      btn.textContent = "📷 ถ่ายรูปจุดสังเกต (" + srPendingPhotos.length + "/" + SR_MAX_PHOTOS + ")";
       btn.disabled = srPendingPhotos.length >= SR_MAX_PHOTOS;
     }
     if (!list) return;
@@ -7600,7 +7600,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       const im = document.createElement("img");
       im.className = "sr-photo-preview";
       im.src = dataUrl;
-      im.alt = "รูปบ้านลูกค้า #" + (idx + 1);
+      im.alt = "รูปจุดสังเกต #" + (idx + 1);
       const rm = document.createElement("button");
       rm.type = "button";
       rm.className = "sr-photo-rm";
@@ -7665,7 +7665,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       return;
     }
     if (srRawPts.length < 2) {
-      alert("เก็บพิกัดได้น้อยเกินไป (ต้องมีอย่างน้อย 2 จุด) กรุณาลองเดินหรือขับเข้าไปใกล้บ้านลูกค้าแล้วบันทึกใหม่ครับ");
+      alert("เก็บพิกัดได้น้อยเกินไป (ต้องมีอย่างน้อย 2 จุด) กรุณาลองเดินหรือขับเข้าไปใกล้จุดหมายแล้วบันทึกใหม่ครับ");
       srRawPts = [];
       return;
     }
@@ -7745,7 +7745,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         srSetStatus_("แก้ไขได้เฉพาะเจ้าของที่บันทึกเส้นทางนี้ครับ");
         return;
       }
-      r.note = noteVal || "ทางเข้าบ้านลูกค้า";
+      r.note = noteVal || "ค้นหาทางเข้า";
       if (shouldReverse && Array.isArray(r.points) && r.points.length >= 2) {
         r.points = r.points.slice().reverse();
       }
@@ -7789,7 +7789,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const routeObj = {
       id: id,
       ownerId: srGetOwnerId_(),
-      note: noteVal || "ทางเข้าบ้านลูกค้า",
+      note: noteVal || "ค้นหาทางเข้า",
       points: finalPts,
       lengthM: srPendingSaveDraft.lengthM,
       hasPhoto: photosToSave.length > 0,
@@ -7903,7 +7903,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const checked = st.keepId === r.id;
         const len = Number(r.lengthM) || srTotalLenM_(r.points);
         const ptsCount = Array.isArray(r.points) ? r.points.length : 0;
-        const shortNote = escapeHtml(String(r.note || "ทางเข้าบ้านลูกค้า").slice(0, 80));
+        const shortNote = escapeHtml(String(r.note || "ค้นหาทางเข้า").slice(0, 80));
         return (
           `<label class="sr-merge-opt${checked ? " is-selected" : ""}">` +
             `<input type="radio" name="srMergeKeep" value="${escapeHtml(r.id)}" ${checked ? "checked" : ""} />` +
@@ -7921,7 +7921,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const pBox = document.getElementById("srMergePhotoChoices");
     if (pBox) {
       if (!st.photos.length) {
-        pBox.innerHTML = `<span class="sr-hint" style="margin:0;">ไม่มีรูปบ้านในทั้ง 2 รายการ</span>`;
+        pBox.innerHTML = `<span class="sr-hint" style="margin:0;">ไม่มีรูปจุดสังเกตในทั้ง 2 รายการ</span>`;
       } else {
         pBox.innerHTML = "";
         st.photos.forEach((dataUrl, idx) => {
@@ -8010,7 +8010,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     }
     const noteVal = (document.getElementById("srMergeNoteInput")?.value || "").trim();
     const chosenPhotos = st.selectedIdx.map(i => st.photos[i]).filter(Boolean).slice(0, SR_MAX_PHOTOS);
-    keepR.note = noteVal || "ทางเข้าบ้านลูกค้า";
+    keepR.note = noteVal || "ค้นหาทางเข้า";
     keepR.okCount = (Number(keepR.okCount) || 0) + (Number(dropR.okCount) || 0);
     keepR.badCount = (Number(keepR.badCount) || 0) + (Number(dropR.badCount) || 0);
     keepR.hasPhoto = chosenPhotos.length > 0;
@@ -8355,9 +8355,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         srNearDismissedId = null;
       }
       srNearCurrentRoute = best.route;
-      const title = String(best.route.note || "ทางเข้าบ้านลูกค้า").split(/\r?\n/)[0].trim();
+      const title = String(best.route.note || "ค้นหาทางเข้า").split(/\r?\n/)[0].trim();
       const extra = matches.length > 1 ? ` (+${matches.length - 1})` : "";
-      srNearTextEl.textContent = `📍 ทางเข้าบ้าน (~${best.distM} ม.): ${title}${extra}`;
+      srNearTextEl.textContent = `📍 ทางเข้า (~${best.distM} ม.): ${title}${extra}`;
       srNearEl.classList.add("is-open");
     } catch (e) {}
   }
@@ -8615,7 +8615,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (t) srPlayTapSound_();
   }, true);
 
-  // รองรับปุ่ม Back ของมือถือ: ปิดหน้าต่างทางเข้าบ้านลูกค้าก่อนออกจากเว็บ
+  // รองรับปุ่ม Back ของมือถือ: ปิดหน้าต่างค้นหาทางเข้าก่อนออกจากเว็บ
   const srModalNode = document.getElementById("secretRouteModal");
   let srModalHistPushed = false;
   let srClosingByPop = false;
