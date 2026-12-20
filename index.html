@@ -8352,6 +8352,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   function srCheckNearBanner_() {
     try {
+      if (document.visibilityState === "hidden") return;
       if (!srNearEl || !srNearTextEl) return;
       const modal = document.getElementById("secretRouteModal");
       if (srWatchId !== null || (modal && modal.classList.contains("is-open"))) {
