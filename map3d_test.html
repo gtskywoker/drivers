@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>แผนที่ 3D เกาะพะงัน (ทดสอบ MapLibre)</title>
+<link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: system-ui, -apple-system, "Noto Sans Thai", sans-serif;
+    background: #0f172a;
+  }
+  #map {
+    position: absolute;
+    inset: 0;
+  }
+  .top-badge {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 10;
+    background: rgba(15, 23, 42, 0.82);
+    color: #f8fafc;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    line-height: 1.35;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+  }
+  .top-badge b {
+    font-size: 13.5px;
+    display: block;
+    color: #38bdf8;
+  }
+  .mode-bar {
+    position: fixed;
+    left: 10px;
+    bottom: 24px;
+    z-index: 10;
+    display: flex;
+    gap: 5px;
+    background: rgba(15, 23, 42, 0.82);
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+  }
+  .mode-btn {
+    border: 0;
+    border-radius: 10px;
+    padding: 7px 11px;
+    background: transparent;
+    color: #e2e8f0;
+    font: 700 12px system-ui, "Noto Sans Thai", sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mode-btn.active {
+    background: #0ea5e9;
+    color: #ffffff;
+  }
+  .ctrl-card {
+    position: fixed;
+    left: 10px;
+    bottom: 72px;
+    z-index: 10;
+    background: rgba(15, 23, 42, 0.78);
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .ctrl-card input[type="range"] {
+    width: 96px;
+    accent-color: #38bdf8;
+  }
+  .fab-stack {
+    position: fixed;
+    right: 12px;
+    bottom: 24px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  .fab-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.94);
+    color: #0f172a;
+    font: 800 12px system-ui, "Noto Sans Thai", sans-serif;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fab-btn.is-active {
+    background: #0ea5e9;
+    color: #fff;
+  }
+  .fab-btn:active {
+    transform: scale(0.95);
+  }
+  .zone-label {
+    background: rgba(15, 23, 42, 0.72);
+    color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  }
+  .my-pin {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #2563eb;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 6px rgba(37,99,235,0.32), 0 2px 8px rgba(0,0,0,0.45);
+  }
+  .maplibregl-ctrl-top-right {
+    top: 10px;
+    right: 10px;
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="top-badge">
+  <b>เกาะพะงัน 3D (ทดสอบ MapLibre)</b>
+  <span>บิด 2 นิ้วหมุน 360° · รูด 2 นิ้วขึ้น-ลงปรับเอียง</span>
+</div>
+
+<div class="ctrl-card">
+  <span>ภูเขา</span>
+  <input id="exagRange" type="range" min="0" max="2.5" step="0.1" value="1.5">
+  <span id="exagVal">1.5x</span>
+</div>
+
+<div class="mode-bar" role="group" aria-label="โหมดแผนที่">
+  <button type="button" class="mode-btn active" data-base="sat">ดาวเทียม</button>
+  <button type="button" class="mode-btn" data-base="osm">ถนน</button>
+  <button type="button" class="mode-btn" data-base="dark">มืด</button>
+  <button type="button" class="mode-btn" id="toggleZonesBtn">ซ่อนโซน</button>
+</div>
+
+<div class="fab-stack">
+  <button type="button" class="fab-btn is-active" id="btn3d" title="สลับมุมมอง 2D / 3D">3D</button>
+  <button type="button" class="fab-btn" id="btnRecenter" title="กลับตำแหน่งฉัน + ทิศเหนือตรง">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"></circle>
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+    </svg>
+  </button>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script>
+const RAW_ZONES = [
+  {
+    k: "z3",
+    name: "ศรีธนู/หาดยาว",
+    labelPoint: [9.7660, 99.9765],
+    points: [
+      [9.756690, 99.960330],
+      [9.753546, 99.963230],
+      [9.751573, 99.962475],
+      [9.749030, 99.965989],
+      [9.750544, 99.968580],
+      [9.751501, 99.971522],
+      [9.751500, 99.979497],
+      [9.765966, 99.982195],
+      [9.777998, 99.982214],
+      [9.777867, 99.965938],
+      [9.772087, 99.959790],
+      [9.756690, 99.960330]
+    ]
+  },
+  {
+    k: "z4",
+    name: "โฉลกหลำ/หาดขอม",
+    labelPoint: [9.7785, 99.9985],
+    points: [
+      [9.786389, 99.969190],
+      [9.786723, 99.965329],
+      [9.777867, 99.965938],
+      [9.777996, 99.982017],
+      [9.777998, 99.982214],
+      [9.765966, 99.982195],
+      [9.764549, 99.997215],
+      [9.762598, 100.007521],
+      [9.766747, 100.016886],
+      [9.772272, 100.025460],
+      [9.768277, 100.032233],
+      [9.793076, 100.049381],
+      [9.799504, 100.035390],
+      [9.804316, 100.032620],
+      [9.804073, 100.016098],
+      [9.790516, 100.005052],
+      [9.803905, 99.996099],
+      [9.804692, 99.980564],
+      [9.799297, 99.975897],
+      [9.796723, 99.978314],
+      [9.792475, 99.969878],
+      [9.786389, 99.969190]
+    ]
+  },
+  {
+    k: "z10",
+    name: "สมัยคงคา",
+    labelPoint: [9.7377, 99.9912],
+    points: [
+      [9.738200, 99.979500],
+      [9.737682, 99.991009],
+      [9.735306, 99.992236],
+      [9.735211, 99.992285],
+      [9.735163, 99.995780],
+      [9.741839, 99.996279],
+      [9.750361, 99.999572],
+      [9.764568, 99.997014],
+      [9.765962, 99.982233],
+      [9.751443, 99.979497],
+      [9.738200, 99.979500]
+    ]
+  },
+  {
+    k: "z2",
+    name: "มะเดื่อหวาน",
+    labelPoint: [9.7511, 100.0055],
+    points: [
+      [9.724817, 99.999574],
+      [9.731212, 100.003345],
+      [9.725975, 100.013134],
+      [9.745437, 100.021921],
+      [9.768277, 100.032233],
+      [9.772272, 100.025460],
+      [9.766747, 100.016886],
+      [9.762598, 100.007521],
+      [9.764549, 99.997215],
+      [9.750275, 99.999539],
+      [9.741839, 99.996279],
+      [9.723661, 99.995064],
+      [9.724817, 99.999574]
+    ]
+  },
+  {
+    k: "z6",
+    name: "บ้านในสวน",
+    labelPoint: [9.7185, 100.0005],
+    points: [
+      [9.715900, 99.994506],
+      [9.712476, 100.006772],
+      [9.725936, 100.013113],
+      [9.731212, 100.003345],
+      [9.724821, 99.999590],
+      [9.723661, 99.995064],
+      [9.715900, 99.994506]
+    ]
+  },
+  {
+    k: "z0",
+    name: "ท้องศาลา",
+    labelPoint: [9.712736, 99.992174],
+    points: [
+      [9.716008, 99.978676],
+      [9.708492, 99.982860],
+      [9.705178, 99.990048],
+      [9.704237, 100.002931],
+      [9.712488, 100.006778],
+      [9.715900, 99.994506],
+      [9.723661, 99.995064],
+      [9.715927, 99.986529],
+      [9.716008, 99.978676]
+    ]
+  },
+  {
+    k: "z1",
+    name: "หินกอง",
+    labelPoint: [9.7492, 99.9785],
+    points: [
+      [9.751499, 99.971516],
+      [9.738215, 99.976925],
+      [9.738200, 99.979500],
+      [9.751500, 99.979497],
+      [9.751499, 99.971516]
+    ]
+  },
+  {
+    k: "z9",
+    name: "วกตุ่ม",
+    labelPoint: [9.7298, 99.9937],
+    points: [
+      [9.738208, 99.978068],
+      [9.733035, 99.979962],
+      [9.729620, 99.974449],
+      [9.716008, 99.978676],
+      [9.715927, 99.986529],
+      [9.723661, 99.995064],
+      [9.735162, 99.995833],
+      [9.735211, 99.992285],
+      [9.737682, 99.991009],
+      [9.738208, 99.978068]
+    ]
+  },
+  {
+    k: "z5",
+    name: "บ้านใต้",
+    labelPoint: [9.7050, 100.0175],
+    points: [
+      [9.703247, 100.005838],
+      [9.697832, 100.018123],
+      [9.697047, 100.024552],
+      [9.694238, 100.036695],
+      [9.698108, 100.036651],
+      [9.698108, 100.042000],
+      [9.711794, 100.042000],
+      [9.711794, 100.036497],
+      [9.711816, 100.020003],
+      [9.715276, 100.018065],
+      [9.725936, 100.013113],
+      [9.704239, 100.002902],
+      [9.703247, 100.005838]
+    ]
+  },
+  {
+    k: "z7",
+    name: "หาดริ้น",
+    labelPoint: [9.683357, 100.064845],
+    points: [
+      [9.678085, 100.056032],
+      [9.662847, 100.073411],
+      [9.668344, 100.079338],
+      [9.677033, 100.069812],
+      [9.682147, 100.079245],
+      [9.691559, 100.079370],
+      [9.697853, 100.073047],
+      [9.698108, 100.036651],
+      [9.694238, 100.036695],
+      [9.678085, 100.056032]
+    ]
+  },
+  {
+    k: "z8",
+    name: "ท้องนายปาน/ฝั่งตะวันออก",
+    labelPoint: [9.7660, 100.0485],
+    points: [
+      [9.725975, 100.013134],
+      [9.716479, 100.017506],
+      [9.711816, 100.020003],
+      [9.711794, 100.036497],
+      [9.750218, 100.086823],
+      [9.787830, 100.065622],
+      [9.796235, 100.051546],
+      [9.768277, 100.032233],
+      [9.725975, 100.013134]
+    ]
+  }
+];
+
+const ZONE_COLORS = {
+  z0: "#38bdf8",
+  z1: "#f59e0b",
+  z3: "#22c55e",
+  z4: "#a855f7",
+  z5: "#ef4444",
+  z6: "#14b8a6",
+  z7: "#f97316",
+  z8: "#eab308",
+  z9: "#ec4899"
+};
+
+const zonesGeoJson = {
+  type: "FeatureCollection",
+  features: RAW_ZONES.map(z => ({
+    type: "Feature",
+    properties: {
+      k: z.k,
+      name: z.name,
+      color: ZONE_COLORS[z.k] || "#38bdf8"
+    },
+    geometry: {
+      type: "Polygon",
+      coordinates: [z.points.map(p => [p[1], p[0]])]
+    }
+  }))
+};
+
+const style = {
+  version: 8,
+  sources: {
+    esri: {
+      type: "raster",
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      tileSize: 256,
+      maxzoom: 18,
+      attribution: "Tiles © Esri"
+    },
+    osm: {
+      type: "raster",
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: "© OpenStreetMap"
+    },
+    terrainDem: {
+      type: "raster-dem",
+      tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      maxzoom: 15,
+      encoding: "terrarium",
+      attribution: "Terrain © AWS / Mapzen"
+    },
+    hillshadeDem: {
+      type: "raster-dem",
+      tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      maxzoom: 15,
+      encoding: "terrarium"
+    }
+  },
+  layers: [
+    {
+      id: "layer-osm",
+      type: "raster",
+      source: "osm",
+      layout: { visibility: "none" }
+    },
+    {
+      id: "layer-sat",
+      type: "raster",
+      source: "esri",
+      layout: { visibility: "visible" }
+    },
+    {
+      id: "layer-hillshade",
+      type: "hillshade",
+      source: "hillshadeDem",
+      paint: {
+        "hillshade-exaggeration": 0.35,
+        "hillshade-shadow-color": "rgba(15,23,42,0.55)"
+      }
+    }
+  ],
+  terrain: {
+    source: "terrainDem",
+    exaggeration: 1.5
+  },
+  sky: {
+    "sky-color": "#0ea5e9",
+    "horizon-color": "#e0f2fe",
+    "fog-color": "#bae6fd",
+    "sky-horizon-blend": 0.6,
+    "horizon-fog-blend": 0.5,
+    "fog-ground-blend": 0.5
+  }
+};
+
+const map = new maplibregl.Map({
+  container: "map",
+  style,
+  center: [100.012, 9.726],
+  zoom: 12.6,
+  pitch: 58,
+  bearing: -15,
+  maxPitch: 75,
+  antialias: true
+});
+
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+
+const zoneMarkers = [];
+let zonesVisible = true;
+let myPos = null;
+let myMarker = null;
+
+map.on("load", () => {
+  map.addSource("kp-zones", {
+    type: "geojson",
+    data: zonesGeoJson
+  });
+
+  map.addLayer({
+    id: "kp-zones-fill",
+    type: "fill",
+    source: "kp-zones",
+    paint: {
+      "fill-color": ["get", "color"],
+      "fill-opacity": 0.14
+    }
+  });
+
+  map.addLayer({
+    id: "kp-zones-line",
+    type: "line",
+    source: "kp-zones",
+    paint: {
+      "line-color": ["get", "color"],
+      "line-width": 2.4,
+      "line-opacity": 0.92
+    }
+  });
+
+  RAW_ZONES.forEach(z => {
+    if (!z.labelPoint) return;
+    const el = document.createElement("div");
+    el.className = "zone-label";
+    el.textContent = z.name;
+    const mk = new maplibregl.Marker({ element: el, anchor: "center" })
+      .setLngLat([z.labelPoint[1], z.labelPoint[0]])
+      .addTo(map);
+    zoneMarkers.push(mk);
+  });
+});
+
+// Base layer switch
+document.querySelectorAll("[data-base]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const mode = btn.getAttribute("data-base");
+    document.querySelectorAll("[data-base]").forEach(b => b.classList.toggle("active", b === btn));
+    if (mode === "sat") {
+      map.setLayoutProperty("layer-sat", "visibility", "visible");
+      map.setLayoutProperty("layer-osm", "visibility", "none");
+      map.setPaintProperty("layer-osm", "raster-saturation", 0);
+      map.setPaintProperty("layer-osm", "raster-brightness-max", 1);
+    } else if (mode === "osm") {
+      map.setLayoutProperty("layer-sat", "visibility", "none");
+      map.setLayoutProperty("layer-osm", "visibility", "visible");
+      map.setPaintProperty("layer-osm", "raster-saturation", 0);
+      map.setPaintProperty("layer-osm", "raster-brightness-max", 1);
+    } else {
+      map.setLayoutProperty("layer-sat", "visibility", "none");
+      map.setLayoutProperty("layer-osm", "visibility", "visible");
+      map.setPaintProperty("layer-osm", "raster-saturation", -0.8);
+      map.setPaintProperty("layer-osm", "raster-brightness-max", 0.45);
+    }
+  });
+});
+
+// Toggle zones overlay
+const toggleZonesBtn = document.getElementById("toggleZonesBtn");
+toggleZonesBtn.addEventListener("click", () => {
+  zonesVisible = !zonesVisible;
+  const vis = zonesVisible ? "visible" : "none";
+  if (map.getLayer("kp-zones-fill")) map.setLayoutProperty("kp-zones-fill", "visibility", vis);
+  if (map.getLayer("kp-zones-line")) map.setLayoutProperty("kp-zones-line", "visibility", vis);
+  zoneMarkers.forEach(m => m.getElement().style.display = zonesVisible ? "" : "none");
+  toggleZonesBtn.textContent = zonesVisible ? "ซ่อนโซน" : "โชว์โซน";
+  toggleZonesBtn.classList.toggle("active", !zonesVisible);
+});
+
+// Mountain exaggeration slider
+const exagRange = document.getElementById("exagRange");
+const exagVal = document.getElementById("exagVal");
+exagRange.addEventListener("input", () => {
+  const v = parseFloat(exagRange.value);
+  exagVal.textContent = v.toFixed(1) + "x";
+  map.setTerrain(v > 0 ? { source: "terrainDem", exaggeration: v } : null);
+});
+
+// 2D / 3D toggle button
+const btn3d = document.getElementById("btn3d");
+const sync3d = () => {
+  const is3d = map.getPitch() > 15;
+  btn3d.classList.toggle("is-active", is3d);
+  btn3d.textContent = is3d ? "3D" : "2D";
+};
+btn3d.addEventListener("click", () => {
+  const targetPitch = map.getPitch() > 15 ? 0 : 58;
+  map.easeTo({ pitch: targetPitch, duration: 500 });
+});
+map.on("pitch", sync3d);
+
+// GPS watch
+if (navigator.geolocation) {
+  navigator.geolocation.watchPosition(pos => {
+    myPos = [pos.coords.longitude, pos.coords.latitude];
+    if (!myMarker) {
+      const el = document.createElement("div");
+      el.className = "my-pin";
+      myMarker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(myPos).addTo(map);
+    } else {
+      myMarker.setLngLat(myPos);
+    }
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+}
+
+// Recenter + North-up
+document.getElementById("btnRecenter").addEventListener("click", () => {
+  if (myPos) {
+    map.easeTo({ center: myPos, zoom: Math.max(map.getZoom(), 15), bearing: 0, duration: 600 });
+  } else {
+    map.easeTo({ center: [100.012, 9.726], zoom: 12.6, bearing: 0, pitch: 58, duration: 600 });
+  }
+});
+</script>
+</body>
+</html>
+
