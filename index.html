@@ -262,6 +262,26 @@
     cursor:pointer;
   }
   #secretRouteFab:active{transform:scale(.97)}
+  #recenterPinFab{
+    position:fixed;
+    z-index:1100;
+    right:12px;
+    bottom:114px;
+    width:42px;
+    height:42px;
+    border-radius:999px;
+    border:1px solid rgba(15,23,42,.18);
+    background:rgba(255,255,255,.95);
+    color:#0f172a;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 4px 12px rgba(15,23,42,.22);
+    cursor:pointer;
+    padding:0;
+  }
+  #recenterPinFab:active{transform:scale(.94);background:#e2e8f0;}
+  #recenterPinFab svg{width:20px;height:20px;display:block;}
   #secretRouteBanner{
     display:none;
     position:fixed;
@@ -1485,6 +1505,7 @@
   </svg>
   <span>แจ้งเตือน</span>
 </button>
+<button id="recenterPinFab" type="button" aria-label="กลับตำแหน่งหมุดฉัน" title="กลับตำแหน่งหมุดฉัน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="8" stroke-dasharray="2 0" opacity=".45"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg></button>
 <button id="secretRouteFab" type="button" aria-label="ค้นหาทางเข้า">🧭 ค้นหาทางเข้า</button>
 <div id="secretRouteBanner">
   <span id="srLiveDot" class="sr-live-dot" style="display:none;"></span>
@@ -1875,6 +1896,7 @@ const LEAFLET_MAP_MODES = {
   }),
   satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
+    maxNativeZoom: 18,
     attribution: "Tiles © Esri"
   })
 };
@@ -6789,7 +6811,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
           return;
         }
         const acc = Number(pos.coords.accuracy) || 999;
-        if (acc > 60) return;
+        if (acc > 85) return;
         const lat = pos.coords.latitude, lon = pos.coords.longitude;
         if (!c.rawPts.length || srDistM_(c.rawPts[c.rawPts.length - 1][0], c.rawPts[c.rawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
           c.rawPts.push([lat, lon]);
@@ -7664,6 +7686,11 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       srRawPts = [];
       return;
     }
+    if (typeof myPos !== "undefined" && myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
+      if (!srRawPts.length || srDistM_(srRawPts[srRawPts.length - 1][0], srRawPts[srRawPts.length - 1][1], myPos.lat, myPos.lon) >= SR_MIN_STEP_M) {
+        srRawPts.push([myPos.lat, myPos.lon]);
+      }
+    }
     if (srRawPts.length < 2) {
       alert("เก็บพิกัดได้น้อยเกินไป (ต้องมีอย่างน้อย 2 จุด) กรุณาลองเดินหรือขับเข้าไปใกล้จุดหมายแล้วบันทึกใหม่ครับ");
       srRawPts = [];
@@ -8081,7 +8108,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       pos => {
         if (!pos || !pos.coords) return;
         const acc = Number(pos.coords.accuracy) || 999;
-        if (acc > 60) return;
+        if (acc > 85) return;
         const lat = pos.coords.latitude, lon = pos.coords.longitude;
         if (!srRawPts.length || srDistM_(srRawPts[srRawPts.length - 1][0], srRawPts[srRawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
           srRawPts.push([lat, lon]);
@@ -8281,7 +8308,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
           pos => {
             if (!pos || !pos.coords) return;
             const acc = Number(pos.coords.accuracy) || 999;
-            if (acc > 60) return;
+            if (acc > 85) return;
             const lat = pos.coords.latitude, lon = pos.coords.longitude;
             if (!srRawPts.length || srDistM_(srRawPts[srRawPts.length - 1][0], srRawPts[srRawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
               srRawPts.push([lat, lon]);
@@ -8639,9 +8666,30 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   document.addEventListener("pointerdown", ev => {
-    const t = ev.target && ev.target.closest ? ev.target.closest("#secretRouteFab, #secretRouteModal button, #secretRouteModal a.sr-btn, #secretRouteBanner button, #srNearBanner, .js-ai-nav-btn, .js-ai-reply-btn, .js-ai-ask-btn") : null;
+    const t = ev.target && ev.target.closest ? ev.target.closest("#recenterPinFab, #secretRouteFab, #secretRouteModal button, #secretRouteModal a.sr-btn, #secretRouteBanner button, #srNearBanner, .js-ai-nav-btn, .js-ai-reply-btn, .js-ai-ask-btn") : null;
     if (t) srPlayTapSound_();
   }, true);
+
+  // ปุ่ม Re หมุด (กลับตำแหน่งปัจจุบันทันที / ถ้าไม่มี GPS ให้กลับไปที่เส้นที่วาดไว้)
+  const recenterPinFab = document.getElementById("recenterPinFab");
+  if (recenterPinFab) {
+    recenterPinFab.addEventListener("click", () => {
+      if (typeof map === "undefined" || !map) return;
+      if (typeof myPos !== "undefined" && myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
+        const z = Math.max(map.getZoom() || 15, 17);
+        map.setView([myPos.lat, myPos.lon], Math.min(z, 19), { animate: true });
+        return;
+      }
+      if (srActiveDrawId && srRoutesCache && srRoutesCache[srActiveDrawId] && Array.isArray(srRoutesCache[srActiveDrawId].points)) {
+        const pts = srRoutesCache[srActiveDrawId].points.map(p => [Number(p[0]), Number(p[1])]);
+        if (pts.length >= 2) {
+          try { map.fitBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 18 }); } catch (e) {}
+          return;
+        }
+      }
+      map.setView([9.735, 100.015], 13, { animate: true });
+    });
+  }
 
   // รองรับปุ่ม Back ของมือถือ: ปิดหน้าต่างค้นหาทางเข้าก่อนออกจากเว็บ
   const srModalNode = document.getElementById("secretRouteModal");
