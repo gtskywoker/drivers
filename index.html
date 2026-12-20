@@ -7131,6 +7131,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srLayerGroup = group;
     srActiveDrawId = (route && route.id) ? String(route.id) : null;
     if (srActiveDrawId) srSaveActiveDraw_(srActiveDrawId);
+    srRefreshCurrentView_();
     try { map.fitBounds(L.latLngBounds(rawLatLngs), { padding: [48, 48], maxZoom: 18 }); } catch (e) {}
 
     // ลองดึงเส้นให้เกาะถนนจริงด้วย OSRM (ถ้าซอยไม่มีในแผนที่/ออฟไลน์/อ้อมผิดปกติ จะคงเส้น GPS เดิมไว้)
@@ -7334,7 +7335,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   function srRenderRouteCards_(box, items) {
-    const drawnInList = !!(srActiveDrawId && items.some(m => m && m.route && m.route.id === srActiveDrawId));
+    const drawnInList = !!(srActiveDrawId && srLayerGroup && items.some(m => m && m.route && String(m.route.id) === String(srActiveDrawId)));
     const orphanClearHtml = ((srLayerGroup || srActiveDrawId) && !drawnInList)
       ? `<button type="button" class="sr-btn is-clear js-sr-clear" style="width:100%;margin-bottom:8px;">ซ่อนเส้นที่ค้างบนแผนที่</button>`
       : "";
@@ -7343,7 +7344,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       const mapsUrl = srBuildMapsDirUrl_(r.points);
       const safeNote = escapeHtml(r.note || ("ทางเข้าบ้าน #" + (idx + 1)));
       const badge = m.badge || "";
-      const isDrawn = srActiveDrawId === r.id;
+      const isDrawn = !!(srActiveDrawId && srLayerGroup && String(srActiveDrawId) === String(r.id));
       const myVote = srMyVotes[r.id] || null;
       return (
         `<div class="sr-card${srMergePickId === r.id ? " is-merge-picked" : ""}">` +
