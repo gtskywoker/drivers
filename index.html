@@ -8471,11 +8471,21 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         }
       }
 
+      // ดึงเส้นให้เกาะถนนจริงด้วย OSRM แบบเดียวกับบนแผนที่หลัก (ถ้าดึงไม่ได้ใช้จุด GPS เดิม)
+      let drawPts = pts;
+      try {
+        const snapped = await srFetchOsrmRoadPath_(pts);
+        if (snapped && snapped.length >= 2) drawPts = snapped;
+      } catch (e) {}
+
       // แปลงพิกัดเส้นทางเป็นพิกเซลบน Canvas
-      const xy = pts.map(([la, lo]) => {
+      const toXY = ([la, lo]) => {
         const [wx, wy] = srLatLonToWorldPx_(la, lo, zoom);
         return [wx - originX, wy - originY];
-      });
+      };
+      const xy = drawPts.map(toXY);
+      const rawStartXY = toXY(pts[0]);
+      const rawEndXY = toXY(pts[pts.length - 1]);
 
       // วาดขอบขาว + เส้นเขียวน้ำทะเล
       ctx.lineJoin = "round";
@@ -8537,8 +8547,22 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         ctx.stroke();
       };
 
-      const [sx, sy] = xy[0];
-      const [ex, ey] = xy[xy.length - 1];
+      const [sx, sy] = rawStartXY;
+      const [ex, ey] = rawEndXY;
+      if (drawPts !== pts) {
+        const [lx, ly] = xy[xy.length - 1];
+        if (Math.hypot(ex - lx, ey - ly) > 10) {
+          ctx.save();
+          ctx.setLineDash([10, 10]);
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(ex, ey);
+          ctx.strokeStyle = "#0d9488";
+          ctx.lineWidth = 6;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
       drawDot(sx, sy, "#2563eb");
       drawDot(ex, ey, "#dc2626");
 
@@ -8548,9 +8572,13 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       const safeFile = "route-map.png";
       const file = new File([blob], safeFile, { type: "image/png" });
 
+      // คัดลอกลิงก์ Google Maps ใส่คลิปบอร์ดไว้ด้วยเสมอ เผื่อ LINE ตัดข้อความเวลาส่งรูป
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(mapsUrl).catch(() => {});
+      }
       if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
         await navigator.share({ files: [file], text: mapsUrl });
-        srSetStatus_("เปิดหน้าแชร์แล้ว (รูปแผนที่เปล่า + ลิงก์ Google Maps)");
+        srSetStatus_("เปิดหน้าแชร์แล้ว + คัดลอกลิงก์ Google Maps ไว้ให้แล้ว (ถ้า LINE ไม่แนบลิงก์ให้กดวางเพิ่มได้เลย)");
       } else {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
