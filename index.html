@@ -1492,13 +1492,13 @@
       <div class="sr-title">🧭 ทางเข้าบ้านลูกค้า</div>
       <button id="srCloseBtn" class="sr-close" type="button" aria-label="ปิด">×</button>
     </div>
-    <input id="srDestInput" class="sr-input" type="text" placeholder="วางลิงก์ Google Maps หรือพิกัด เช่น 9.7367, 100.0005" />
+    <input id="srDestInput" class="sr-input" type="text" placeholder="ค้นหาคำในรายละเอียด, วางลิงก์ Maps หรือพิกัด" />
     <div class="sr-row">
       <button id="srSearchLinkBtn" class="sr-btn is-teal" type="button">ค้นหาจากหมุดนี้</button>
       <button id="srPickMapBtn" class="sr-btn" type="button">จิ้มหมุดบนแผนที่</button>
       <button id="srSearchNearBtn" class="sr-btn" type="button">ใกล้ฉัน (250 ม.)</button>
     </div>
-    <div class="sr-hint">เลือกจุดหมายด้านบน 1 แบบ · ถ้ามีทางเดิมจะขึ้นให้เลือก · ถ้าไม่มีระบบจะจำทางให้เองจนกด “ถึงแล้ว/บันทึก”</div>
+    <div class="sr-hint">พิมพ์คำค้นในรายละเอียด, ลิงก์ Maps, * (ของฉัน), *&amp;* (ทั้งหมด) หรือวางพิกัด/จิ้มหมุด</div>
     <div id="srStatusMsg" class="sr-hint" style="color:#0f766e;font-weight:700;"></div>
     <div id="srSaveForm" class="sr-save-form" role="region" aria-label="รายละเอียด">
       <label class="sr-field-label" for="srSaveNoteInput" style="font-size:13px;color:#0f172a;margin-top:0;">รายละเอียด</label>
@@ -6672,25 +6672,47 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     osc.stop(now + dur + 0.02);
   }
 
-  function srPlayBeep_(kind) {
-    const ctx = srUnlockAudio_();
-    if (!ctx) return;
+  function srEmitBeep_(ctx, kind) {
     try {
       if (kind === "start") {
-        srTone_(ctx, 560, 0, 0.10, 0.15, "triangle");
-        srTone_(ctx, 820, 0.11, 0.13, 0.16, "triangle");
+        srTone_(ctx, 560, 0, 0.10, 0.18, "triangle");
+        srTone_(ctx, 820, 0.11, 0.13, 0.20, "triangle");
       } else if (kind === "tick") {
-        srTone_(ctx, 640, 0, 0.085, 0.10, "sine");
+        srTone_(ctx, 680, 0, 0.09, 0.16, "triangle");
       } else if (kind === "stop") {
-        srTone_(ctx, 780, 0, 0.09, 0.15, "triangle");
-        srTone_(ctx, 1020, 0.11, 0.14, 0.16, "triangle");
+        srTone_(ctx, 780, 0, 0.09, 0.18, "triangle");
+        srTone_(ctx, 1020, 0.11, 0.14, 0.20, "triangle");
       } else if (kind === "calibrated") {
-        srTone_(ctx, 660, 0, 0.09, 0.16, "triangle");
-        srTone_(ctx, 880, 0.10, 0.09, 0.16, "triangle");
-        srTone_(ctx, 1120, 0.21, 0.18, 0.18, "triangle");
+        srTone_(ctx, 660, 0, 0.09, 0.18, "triangle");
+        srTone_(ctx, 880, 0.10, 0.09, 0.18, "triangle");
+        srTone_(ctx, 1120, 0.21, 0.18, 0.22, "triangle");
       }
     } catch (e) {}
   }
+
+  function srPlayBeep_(kind) {
+    const ctx = srUnlockAudio_();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      ctx.resume().then(() => srEmitBeep_(ctx, kind)).catch(() => {});
+    } else {
+      srEmitBeep_(ctx, kind);
+    }
+  }
+
+  // ปลดล็อกเสียงอัตโนมัติทันทีที่แตะหน้าจอครั้งแรกหลังปิด-เปิดเว็บใหม่
+  ["pointerdown", "touchstart", "click"].forEach(evtName => {
+    document.addEventListener(evtName, () => {
+      if (srWatchId !== null && (!srAudioCtx || srAudioCtx.state === "suspended")) {
+        const ctx = srUnlockAudio_();
+        if (ctx) {
+          const playNow = () => { srEmitBeep_(ctx, "tick"); };
+          if (ctx.state === "suspended") ctx.resume().then(playNow).catch(() => {});
+          else playNow();
+        }
+      }
+    }, { passive: true, capture: true });
+  });
 
   function srStartRecSoundLoop_() {
     srStopRecSoundLoop_();
@@ -7219,7 +7241,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   function srRefreshCurrentView_() {
-    if (srLastListMode === "mine" || srLastListMode === "all") {
+    if (srLastListMode && srLastListMode.indexOf("text:") === 0) {
+      srRenderTextSearch_(srLastListMode.slice(5));
+    } else if (srLastListMode === "mine" || srLastListMode === "all") {
       srRenderListByMode_(srLastListMode);
       return;
     }
@@ -7249,6 +7273,44 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srRenderRouteCards_(box, items);
   }
 
+  function srRenderTextSearch_(rawQuery) {
+    const q = String(rawQuery || "").trim();
+    const qLow = q.toLowerCase();
+    const shortMatch = q.match(/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/([A-Za-z0-9_-]+)/i);
+    const shortCode = shortMatch ? shortMatch[1].toLowerCase() : "";
+    srLastListMode = "text:" + q;
+    srPendingDest = null;
+    const box = document.getElementById("srResults");
+    const recBtnEl = document.getElementById("srRecordBtn");
+    if (!box) return;
+    const all = Object.values(srRoutesCache || {}).filter(r => r && Array.isArray(r.points) && r.points.length >= 2);
+    const hits = all.filter(r => {
+      const noteLow = String(r.note || "").toLowerCase();
+      if (!noteLow) return false;
+      if (qLow && noteLow.includes(qLow)) return true;
+      if (shortCode && noteLow.includes(shortCode)) return true;
+      return false;
+    }).sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0));
+
+    if (!hits.length) {
+      box.innerHTML = "";
+      if (recBtnEl) recBtnEl.style.display = "inline-block";
+      if (shortCode) {
+        srSetStatus_("ไม่พบลิงก์สั้นนี้ในรายละเอียดที่บันทึกไว้ (ระบบไม่สามารถแตกพิกัดจาก maps.app.goo.gl โดยตรงได้) — ลองวางพิกัด lat,lon หรือกด “จิ้มหมุดบนแผนที่”");
+      } else {
+        srSetStatus_("ไม่พบรายการที่ตรงกับ “" + q + "” — กด “+ เก็บทางใหม่เพิ่ม” หากต้องการบันทึกใหม่");
+      }
+      return;
+    }
+    if (recBtnEl) recBtnEl.style.display = "inline-block";
+    const items = hits.map(r => ({
+      route: r,
+      badge: srIsOwner_(r) ? "ของคุณ" : "ของคนขับอื่น"
+    }));
+    srSetStatus_("พบ " + items.length + " เส้นทางที่ตรงกับ “" + q + "” (เรียงจากล่าสุด)");
+    srRenderRouteCards_(box, items);
+  }
+
   function srRenderMatches_(destLat, destLon) {
     srLastListMode = null;
     srPendingDest = { lat: destLat, lon: destLon };
@@ -7257,12 +7319,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const found = srFindMatches_(destLat, destLon);
     const recBtnEl = document.getElementById("srRecordBtn");
     if (!found.length) {
-      if (recBtnEl) recBtnEl.style.display = "none";
-      srSetStatus_("ไม่พบข้อมูลทางเข้าใกล้จุดนี้ — ระบบเริ่มจำทางให้อัตโนมัติแล้ว ขี่หาบ้านได้เลย พอถึงกด “ถึงแล้ว/บันทึก”", true);
+      if (recBtnEl) recBtnEl.style.display = "inline-block";
+      srSetStatus_("ไม่พบข้อมูลทางเข้าใกล้จุดนี้ — กด “+ เก็บทางใหม่เพิ่ม” ด้านล่างหากต้องการบันทึก", false);
       box.innerHTML = "";
-      if (srWatchId === null) {
-        srStartRecording_(true);
-      }
       return;
     }
     const items = found.map(m => ({
@@ -8076,7 +8135,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
       const pt = parseMapsPinCoords_(val);
       if (!pt) {
-        srSetStatus_("ไม่พบพิกัดในข้อความ กรุณาวางลิงก์ Google Maps หรือพิกัดเช่น 9.7367, 100.0005");
+        srSetStatus_("กำลังค้นหาจากรายละเอียด...");
+        srFetchRoutes_().then(() => srRenderTextSearch_(val));
         return;
       }
       srFetchRoutes_().then(() => srRenderMatches_(pt.lat, pt.lon));
