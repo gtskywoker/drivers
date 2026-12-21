@@ -262,6 +262,26 @@
     cursor:pointer;
   }
   #secretRouteFab:active{transform:scale(.97)}
+  #recenterPinFab{
+    position:fixed;
+    z-index:1100;
+    right:12px;
+    bottom:114px;
+    width:42px;
+    height:42px;
+    border-radius:999px;
+    border:1px solid rgba(15,23,42,.18);
+    background:rgba(255,255,255,.95);
+    color:#0f172a;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 4px 12px rgba(15,23,42,.22);
+    cursor:pointer;
+    padding:0;
+  }
+  #recenterPinFab:active{transform:scale(.94);background:#e2e8f0;}
+  #recenterPinFab svg{width:20px;height:20px;display:block;}
   #secretRouteBanner{
     display:none;
     position:fixed;
@@ -441,6 +461,17 @@
   .sr-btn.is-edit{padding:5px 10px;font-size:12px;border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;}
   .sr-btn.is-merge{padding:5px 10px;font-size:12px;border-color:#c4b5fd;background:#f5f3ff;color:#5b21b6;}
   .sr-btn.is-merge.is-picked{background:#6d28d9;border-color:#6d28d9;color:#fff;}
+  .sr-btn.is-export{padding:5px 10px;font-size:12px;border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;}
+  .sr-btn.is-export:disabled{opacity:.6;cursor:wait;}
+  .sr-pdpa-note{
+    margin:0 0 8px;
+    padding:6px 9px;
+    border-radius:8px;
+    background:#fffbeb;
+    border:1px solid #fcd34d;
+    color:#92400e;
+    font:600 11.5px/1.35 system-ui,"Noto Sans Thai",sans-serif;
+  }
   .sr-card.is-merge-picked{border-color:#7c3aed;background:#f5f3ff;}
   .sr-merge-bar{
     display:none;align-items:center;justify-content:space-between;gap:8px;
@@ -803,6 +834,109 @@
     border-radius:8px;
     padding:4px 7px;
     line-height:1.3;
+  }
+  .ai-chat-bar{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    margin-top:4px;
+  }
+  .ai-chat-input{
+    flex:1 1 auto;
+    min-width:0;
+    height:28px;
+    border-radius:8px;
+    border:1px solid rgba(15,23,42,.18);
+    background:rgba(255,255,255,.94);
+    color:#0f172a;
+    padding:0 8px;
+    font-size:11.5px;
+    font-family:inherit;
+    outline:none;
+  }
+  .ai-chat-input:focus{border-color:#0f766e}
+  .ai-chat-btn{
+    flex:0 0 auto;
+    height:28px;
+    min-width:28px;
+    padding:0 7px;
+    border-radius:8px;
+    border:1px solid rgba(15,23,42,.14);
+    background:#fff;
+    color:#0f172a;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .ai-chat-btn.is-send{background:#0f766e;color:#fff;border-color:#0f766e;font-size:11px}
+  .ai-chat-btn.is-on{background:#e0f2fe;border-color:#0284c7;color:#0369a1}
+  .ai-chat-btn.is-rec{background:#fee2e2;border-color:#dc2626;color:#b91c1c}
+  .ai-chat-btn:disabled{opacity:.55;cursor:not-allowed}
+  .ai-chat-reply{
+    margin-top:4px;
+    font-size:11px;
+    line-height:1.38;
+    color:#0f172a;
+    background:rgba(255,255,255,.92);
+    border:1px solid rgba(15,118,110,.22);
+    border-radius:9px;
+    padding:6px 8px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .ai-chat-reply-meta{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    font-size:9.5px;
+    color:#475569;
+    font-weight:700;
+  }
+  .ai-chat-off-row{
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    margin-top:4px;
+  }
+  .ai-chat-toggle-link{
+    border:1px solid rgba(15,23,42,.14);
+    background:rgba(255,255,255,.85);
+    color:#475569;
+    font-size:10px;
+    font-weight:700;
+    border-radius:999px;
+    padding:2px 8px;
+    cursor:pointer;
+  }
+  .ai-chat-issue{
+    font-size:10px;
+    color:#b45309;
+    background:#fffbeb;
+    border:1px solid #fde68a;
+    border-radius:7px;
+    padding:3px 6px;
+    line-height:1.3;
+  }
+  .ai-chat-map-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    margin-top:2px;
+    padding:5px 8px;
+    border-radius:8px;
+    background:#0f766e;
+    color:#fff;
+    text-decoration:none;
+    font-size:11px;
+    font-weight:700;
+    border:0;
+    cursor:pointer;
   }
 
   .hud-rank-strip{
@@ -1474,7 +1608,8 @@
   </svg>
   <span>แจ้งเตือน</span>
 </button>
-<button id="secretRouteFab" type="button" aria-label="ทางเข้าบ้านลูกค้า">🧭 ทางเข้าบ้านลค.</button>
+<button id="recenterPinFab" type="button" aria-label="กลับตำแหน่งหมุดฉัน" title="กลับตำแหน่งหมุดฉัน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="8" stroke-dasharray="2 0" opacity=".45"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg></button>
+<button id="secretRouteFab" type="button" aria-label="ค้นหาทางเข้า">🧭 ค้นหาทางเข้า</button>
 <div id="secretRouteBanner">
   <span id="srLiveDot" class="sr-live-dot" style="display:none;"></span>
   <span id="srBannerText">กำลังบันทึกทางเข้า...</span>
@@ -1486,32 +1621,33 @@
   <span id="srNearBannerText"></span>
   <button id="srNearDismissBtn" type="button" aria-label="ปิดแจ้งเตือน">×</button>
 </div>
-<div id="secretRouteModal" role="dialog" aria-modal="true" aria-label="ทางเข้าบ้านลูกค้า">
+<div id="secretRouteModal" role="dialog" aria-modal="true" aria-label="ค้นหาทางเข้า">
   <div class="sr-sheet">
     <div class="sr-head">
-      <div class="sr-title">🧭 ทางเข้าบ้านลูกค้า</div>
+      <div class="sr-title">🧭 ค้นหาทางเข้า</div>
       <button id="srCloseBtn" class="sr-close" type="button" aria-label="ปิด">×</button>
     </div>
-    <input id="srDestInput" class="sr-input" type="text" placeholder="วางลิงก์ Google Maps หรือพิกัด เช่น 9.7367, 100.0005" />
+    <input id="srDestInput" class="sr-input" type="text" placeholder="ค้นหาคำในรายละเอียด, วางลิงก์ Maps หรือพิกัด" />
     <div class="sr-row">
       <button id="srSearchLinkBtn" class="sr-btn is-teal" type="button">ค้นหาจากหมุดนี้</button>
       <button id="srPickMapBtn" class="sr-btn" type="button">จิ้มหมุดบนแผนที่</button>
       <button id="srSearchNearBtn" class="sr-btn" type="button">ใกล้ฉัน (250 ม.)</button>
     </div>
-    <div class="sr-hint">เลือกจุดหมายด้านบน 1 แบบ · ถ้ามีทางเดิมจะขึ้นให้เลือก · ถ้าไม่มีระบบจะจำทางให้เองจนกด “ถึงแล้ว/บันทึก”</div>
+    <div class="sr-hint">พิมพ์คำค้นในรายละเอียด, ลิงก์ Maps, * (ของฉัน), *&amp;* (ทั้งหมด) หรือวางพิกัด/จิ้มหมุด</div>
     <div id="srStatusMsg" class="sr-hint" style="color:#0f766e;font-weight:700;"></div>
     <div id="srSaveForm" class="sr-save-form" role="region" aria-label="รายละเอียด">
+      <div class="sr-pdpa-note">⚠️ จดเฉพาะจุดสังเกตทางเข้า · ไม่ใส่ชื่อ/เบอร์บุคคล และเลี่ยงถ่ายติดหน้าคนหรือป้ายทะเบียน</div>
       <label class="sr-field-label" for="srSaveNoteInput" style="font-size:13px;color:#0f172a;margin-top:0;">รายละเอียด</label>
       <textarea id="srSaveNoteInput" class="sr-input sr-textarea" rows="4" maxlength="500" placeholder="กรอกรายละเอียด..."></textarea>
       <div class="sr-photo-row">
         <input id="srPhotoInput" type="file" accept="image/*" capture="environment" style="display:none;" />
-        <button id="srPhotoBtn" class="sr-btn" type="button" style="flex:0 0 auto;">📷 ถ่ายรูปบ้านลูกค้า (0/2)</button>
+        <button id="srPhotoBtn" class="sr-btn" type="button" style="flex:0 0 auto;">📷 ถ่ายรูปจุดสังเกต (0/2)</button>
         <span id="srPhotoStatus" class="sr-hint" style="margin:0;"></span>
         <div id="srPhotoPreviewList" class="sr-photo-list" style="width:100%;"></div>
       </div>
       <div class="sr-rev-row">
         <button id="srReverseBtn" class="sr-btn is-rev" type="button">⇄ กลับทิศ (ต้นทาง ↔ ปลายทาง)</button>
-        <span id="srReverseStatus" class="sr-hint" style="margin:0;">ปกติ (จุดจบ = บ้านลูกค้า)</span>
+        <span id="srReverseStatus" class="sr-hint" style="margin:0;">ปกติ (จุดจบ = จุดหมาย)</span>
       </div>
       <div class="sr-row" style="margin-bottom:0;">
         <button id="srSaveConfirmBtn" class="sr-btn is-green" type="button">บันทึกเส้นทาง</button>
@@ -1530,10 +1666,11 @@
       <div class="sr-field-label">1. เลือกเส้นทางที่จะเก็บไว้ (ลูกศรและพิกัด)</div>
       <div id="srMergeRouteChoices"></div>
       <div id="srMergeMiniMap" class="sr-merge-map" aria-label="เปรียบเทียบเส้นทางบนแผนที่"></div>
-      <div class="sr-merge-map-legend">เส้นทึบสีเขียว = เส้นที่เลือกเก็บ · เส้นประสีส้ม = อีกเส้น · จุดฟ้า = เริ่ม · จุดแดง = บ้าน</div>
+      <div class="sr-merge-map-legend">เส้นทึบสีเขียว = เส้นที่เลือกเก็บ · เส้นประสีส้ม = อีกเส้น · จุดฟ้า = เริ่ม · จุดแดง = จุดหมาย</div>
+      <div class="sr-pdpa-note" style="margin-top:6px;">⚠️ จดเฉพาะจุดสังเกตทางเข้า · ไม่ใส่ชื่อ/เบอร์บุคคล และเลี่ยงถ่ายติดหน้าคนหรือป้ายทะเบียน</div>
       <label class="sr-field-label" for="srMergeNoteInput">2. รายละเอียดที่จะใช้</label>
       <textarea id="srMergeNoteInput" class="sr-input sr-textarea" rows="3" maxlength="500" style="min-height:72px;"></textarea>
-      <div class="sr-field-label">3. เลือกรูปบ้าน (แตะเลือกได้สูงสุด 2 รูป)</div>
+      <div class="sr-field-label">3. เลือกรูปจุดสังเกต (แตะเลือกได้สูงสุด 2 รูป)</div>
       <div id="srMergePhotoChoices" class="sr-photo-list" style="margin-bottom:8px;"></div>
       <div id="srMergeVotesInfo" class="sr-hint" style="margin:0 0 8px;color:#4c1d95;font-weight:700;"></div>
       <div class="sr-row" style="margin-bottom:0;">
@@ -1862,6 +1999,7 @@ const LEAFLET_MAP_MODES = {
   }),
   satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
+    maxNativeZoom: 18,
     attribution: "Tiles © Esri"
   })
 };
@@ -3391,6 +3529,279 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
   return best;
 }
 
+// ===== Gemini Voice AI Chat (Web Speech API th-TH + GAS action=aichat) =====
+let aiChatState_ = {
+  enabled: (function () {
+    try { return localStorage.getItem("kp_ai_chat_enabled") !== "0"; } catch (e) { return true; }
+  })(),
+  failStreak: 0,
+  issueText: "",
+  busy: false,
+  listening: false,
+  ttsOn: (function () {
+    try { return localStorage.getItem("kp_ai_tts_on") !== "0"; } catch (e) { return true; }
+  })(),
+  draft: "",
+  reply: "",
+  mapUrl: "",
+  spotName: "",
+  signalText: "",
+  voiceGender: "male",
+  usedGemini: false
+};
+let aiChatRecog_ = null;
+
+function aiPickThaiVoice_(gender) {
+  try {
+    const voices = window.speechSynthesis.getVoices() || [];
+    const th = voices.filter(v => /^th/i.test(v.lang || ""));
+    if (!th.length) return null;
+    if (th.length === 1) return th[0];
+    const isFemale = (gender === "female");
+    const hit = th.find(v => isFemale
+      ? /female|woman|หญิง|premwadee|narisa|niwat-f|achara/i.test(v.name || "")
+      : /male|man|ชาย|niwat|pattara|kanya-m/i.test(v.name || ""));
+    return hit || th[0];
+  } catch (e) {
+    return null;
+  }
+}
+
+function aiSpeakText_(txt, gender) {
+  try {
+    if (!aiChatState_.ttsOn || !txt || !("speechSynthesis" in window)) return;
+    const g = gender || aiChatState_.voiceGender || "male";
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(txt));
+    u.lang = "th-TH";
+    const v = aiPickThaiVoice_(g);
+    if (v) u.voice = v;
+    u.pitch = (g === "female") ? 1.08 : 0.90;
+    u.rate = (g === "female") ? 1.02 : 1.03;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function aiToggleEnabled_(ev) {
+  if (ev) ev.stopPropagation();
+  aiChatState_.enabled = !aiChatState_.enabled;
+  try { localStorage.setItem("kp_ai_chat_enabled", aiChatState_.enabled ? "1" : "0"); } catch (e) {}
+  if (!aiChatState_.enabled) {
+    aiChatState_.listening = false;
+    aiChatState_.busy = false;
+    aiChatState_.issueText = "";
+    try { if (aiChatRecog_) aiChatRecog_.stop(); } catch (e) {}
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  renderMiniHudClock(Date.now());
+}
+
+function aiToggleTts_(ev) {
+  if (ev) ev.stopPropagation();
+  aiChatState_.ttsOn = !aiChatState_.ttsOn;
+  try { localStorage.setItem("kp_ai_tts_on", aiChatState_.ttsOn ? "1" : "0"); } catch (e) {}
+  if (!aiChatState_.ttsOn) {
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+  } else if (aiChatState_.reply) {
+    aiSpeakText_(aiChatState_.reply);
+  }
+  renderMiniHudClock(Date.now());
+}
+
+function aiStartVoice_(ev) {
+  if (ev) ev.stopPropagation();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    aiChatState_.reply = "เบราว์เซอร์นี้ไม่รองรับการกดพูด แนะนำใช้ Chrome บน Android หรือพิมพ์คุยแทนได้ครับ";
+    renderMiniHudClock(Date.now());
+    return;
+  }
+  if (aiChatState_.listening && aiChatRecog_) {
+    try { aiChatRecog_.stop(); } catch (e) {}
+    return;
+  }
+  try {
+    const rec = new SR();
+    aiChatRecog_ = rec;
+    rec.lang = "th-TH";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    aiChatState_.listening = true;
+    renderMiniHudClock(Date.now());
+    rec.onresult = function (event) {
+      const spoken = (event && event.results && event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
+      if (spoken.trim()) {
+        aiChatState_.draft = spoken.trim();
+        aiSendChat_(null, spoken.trim());
+      }
+    };
+    rec.onerror = function () {
+      aiChatState_.listening = false;
+      renderMiniHudClock(Date.now());
+    };
+    rec.onend = function () {
+      aiChatState_.listening = false;
+      renderMiniHudClock(Date.now());
+    };
+    rec.start();
+  } catch (e) {
+    aiChatState_.listening = false;
+    renderMiniHudClock(Date.now());
+  }
+}
+
+function aiSendChat_(ev, overrideText) {
+  if (ev) ev.stopPropagation();
+  if (aiChatState_.busy) return;
+  const txt = String(overrideText !== undefined ? overrideText : aiChatState_.draft || "").trim();
+  if (!txt) return;
+  aiProactiveIgnored_ = 0;
+  aiChatState_.busy = true;
+  aiChatState_.draft = "";
+  aiChatState_.mapUrl = "";
+  aiChatState_.signalText = "";
+  aiChatState_.reply = "กำลังคิดคำตอบ...";
+  renderMiniHudClock(Date.now());
+
+  const coords = (typeof getCurrentDriverCoords_ === "function") ? getCurrentDriverCoords_() : { lat: "", lon: "" };
+  const params = {
+    action: "aichat",
+    id: (typeof myId !== "undefined" && myId) ? myId : "guest_gps",
+    lat: coords.lat,
+    lon: coords.lon,
+    text: txt
+  };
+  callGasAiApi_(params).then(res => {
+    aiChatState_.busy = false;
+    if (!res || !res.ok) {
+      aiChatState_.failStreak++;
+      aiChatState_.issueText = (!navigator.onLine)
+        ? "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)"
+        : ((res && res.reply) ? res.reply : "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)");
+      aiChatState_.reply = (res && res.reply) ? res.reply : "ติดต่อ AI ไม่ได้ชั่วคราว (แผนที่และระบบหลักยังใช้ได้ปกติ)";
+      renderMiniHudClock(Date.now());
+      return;
+    }
+    aiChatState_.failStreak = 0;
+    aiChatState_.issueText = res.issueReason ? String(res.issueReason) : "";
+    aiChatState_.reply = String(res.reply || "รับทราบครับ");
+    aiChatState_.usedGemini = !!res.usedGemini;
+    if (res.voiceGender === "female" || res.voiceGender === "male") aiChatState_.voiceGender = res.voiceGender;
+    aiChatState_.mapUrl = (res.mapUrl && /^https:\/\//i.test(res.mapUrl)) ? res.mapUrl : "";
+    aiChatState_.spotName = String(res.spotName || "");
+    if (res.signal && res.signal.zoneName) {
+      aiChatState_.signalText = (res.signal.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)";
+    }
+    renderMiniHudClock(Date.now());
+    aiSpeakText_(aiChatState_.reply);
+    if (res.action === "switch_spot" && typeof window.triggerServerAiReply === "function") {
+      try { window.triggerServerAiReply(null, "switch_spot", "เปลี่ยนจุด"); } catch (e) {}
+    }
+  }).catch(() => {
+    aiChatState_.busy = false;
+    aiChatState_.failStreak++;
+    aiChatState_.issueText = (!navigator.onLine)
+      ? "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)"
+      : "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)";
+    aiChatState_.reply = "เชื่อมต่อ AI ไม่สำเร็จ (แผนที่และนำทางยังใช้ได้ปกติ)";
+    renderMiniHudClock(Date.now());
+  });
+}
+
+const aiProactiveSeen_ = [];
+let aiProactiveIgnored_ = 0;
+function aiPollProactive_() {
+  try {
+    if (document.visibilityState === "hidden") return;
+    if (typeof aiChatState_ === "undefined" || !aiChatState_.enabled || aiChatState_.busy || aiChatState_.listening) return;
+    const coords = (typeof getCurrentDriverCoords_ === "function") ? getCurrentDriverCoords_() : { lat: "", lon: "" };
+    callGasAiApi_({
+      action: "aiproactive",
+      id: (typeof myId !== "undefined" && myId) ? myId : "guest_gps",
+      lat: coords.lat,
+      lon: coords.lon,
+      seen: aiProactiveSeen_.slice(-12).join(","),
+      ignored: aiProactiveIgnored_
+    }).then(res => {
+      if (!res || !res.ok || !res.speak || !res.reply) return;
+      if (res.triggerKey && aiProactiveSeen_.indexOf(res.triggerKey) === -1) {
+        aiProactiveSeen_.push(res.triggerKey);
+        if (aiProactiveSeen_.length > 20) aiProactiveSeen_.shift();
+      }
+      if (aiChatState_.busy || aiChatState_.listening) return;
+      aiProactiveIgnored_++;
+      aiChatState_.reply = String(res.reply);
+      aiChatState_.usedGemini = !!res.usedGemini;
+      if (res.voiceGender === "female" || res.voiceGender === "male") aiChatState_.voiceGender = res.voiceGender;
+      aiChatState_.mapUrl = "";
+      aiChatState_.signalText = (res.signal && res.signal.zoneName)
+        ? ((res.signal.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)")
+        : (res.trigger === "idle" ? "ทักมาเป็นเพื่อน" : "");
+      if (typeof renderMiniHudClock === "function") renderMiniHudClock(Date.now());
+      aiSpeakText_(aiChatState_.reply);
+    }).catch(() => {});
+  } catch (e) {}
+}
+setTimeout(aiPollProactive_, 9000);
+setInterval(aiPollProactive_, 90000);
+
+function buildAiChatBarHtml_() {
+  if (!aiChatState_.enabled) {
+    return `<div class="ai-chat-off-row js-ai-stop-prop"><button type="button" class="ai-chat-toggle-link js-ai-power-btn">เปิด AI คู่หู</button></div>`;
+  }
+  const micCls = "ai-chat-btn js-ai-mic-btn" + (aiChatState_.listening ? " is-rec" : "");
+  const ttsCls = "ai-chat-btn js-ai-tts-btn" + (aiChatState_.ttsOn ? " is-on" : "");
+  const dis = aiChatState_.busy ? " disabled" : "";
+  let replyHtml = "";
+  if (aiChatState_.reply) {
+    const badge = aiChatState_.usedGemini ? "AI คู่หู" : "โหมดช่วยตอบ";
+    replyHtml =
+      `<div class="ai-chat-reply js-ai-stop-prop">` +
+        `<div class="ai-chat-reply-meta"><span>${escapeHtml(badge)}</span>${aiChatState_.signalText ? `<span>${escapeHtml(aiChatState_.signalText)}</span>` : ""}</div>` +
+        `<div>${escapeHtml(aiChatState_.reply)}</div>` +
+        (aiChatState_.issueText ? `<div class="ai-chat-issue">${escapeHtml(aiChatState_.issueText)}</div>` : "") +
+        (aiChatState_.mapUrl
+          ? `<a class="ai-chat-map-btn" href="${escapeHtml(aiChatState_.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดนำทาง${aiChatState_.spotName ? " · " + escapeHtml(aiChatState_.spotName) : ""}</a>`
+          : "") +
+      `</div>`;
+  }
+  return (
+    `<div class="ai-chat-bar js-ai-stop-prop">` +
+      `<button type="button" class="${micCls}" title="กดพูดภาษาไทย"${dis}>${aiChatState_.listening ? "●" : "🎤"}</button>` +
+      `<input type="text" class="ai-chat-input js-ai-chat-input" maxlength="300" placeholder="คุยกับ AI / ถามอะไรก็ได้..." value="${escapeHtml(aiChatState_.draft)}"${dis}>` +
+      `<button type="button" class="ai-chat-btn is-send js-ai-send-btn"${dis}>ส่ง</button>` +
+      `<button type="button" class="${ttsCls}" title="เปิด/ปิดอ่านออกเสียง">${aiChatState_.ttsOn ? "🔊" : "🔇"}</button>` +
+    `</div>` +
+    replyHtml +
+    `<div class="ai-chat-off-row js-ai-stop-prop"><button type="button" class="ai-chat-toggle-link js-ai-power-btn">ปิด AI (ใช้แค่แผนที่)</button></div>`
+  );
+}
+
+function bindAiChatEvents_(containerEl) {
+  const input = containerEl.querySelector(".js-ai-chat-input");
+  if (input) {
+    input.addEventListener("input", () => { aiChatState_.draft = input.value; });
+    input.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        aiSendChat_(ev, input.value);
+      }
+    });
+  }
+  containerEl.querySelectorAll(".js-ai-mic-btn").forEach(btn => {
+    btn.addEventListener("click", ev => aiStartVoice_(ev));
+  });
+  containerEl.querySelectorAll(".js-ai-power-btn").forEach(btn => {
+    btn.addEventListener("click", ev => aiToggleEnabled_(ev));
+  });
+  containerEl.querySelectorAll(".js-ai-tts-btn").forEach(btn => {
+    btn.addEventListener("click", ev => aiToggleTts_(ev));
+  });
+  containerEl.querySelectorAll(".js-ai-send-btn").forEach(btn => {
+    btn.addEventListener("click", ev => aiSendChat_(ev, input ? input.value : aiChatState_.draft));
+  });
+}
+
 function buildAiConfidenceLineHtml_(displayData, localRec) {
   const gSpots = (sharedAiStats && sharedAiStats.globalSpots && typeof sharedAiStats.globalSpots === "object")
     ? sharedAiStats.globalSpots : {};
@@ -3610,6 +4021,7 @@ function buildAiSpotWidgetHtml(nowMs) {
       buildAiFilterBarHtml_() +
       buttonsHtml +
       (cleanFeedback ? `<div class="ai-fb-note">${escapeHtml(cleanFeedback)}</div>` : "") +
+      buildAiChatBarHtml_() +
     `</div>`
   );
 }
@@ -3622,6 +4034,7 @@ function bindAiWidgetEvents_(containerEl) {
   containerEl.querySelectorAll(".js-ai-nav-btn").forEach(btn => {
     btn.addEventListener("click", ev => window.triggerOpenBalanceNav(ev));
   });
+  bindAiChatEvents_(containerEl);
   containerEl.querySelectorAll(".js-ai-ask-btn").forEach(btn => {
     btn.addEventListener("click", ev => {
       const mode = btn.getAttribute("data-ai-mode") || "";
@@ -3947,6 +4360,9 @@ const RAW_ZONES = [
       [9.697832, 100.018123],
       [9.697047, 100.024552],
       [9.694238, 100.036695],
+      [9.698108, 100.036651],
+      [9.698108, 100.042000],
+      [9.711794, 100.042000],
       [9.711794, 100.036497],
       [9.711816, 100.020003],
       [9.715276, 100.018065],
@@ -6527,7 +6943,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }).catch(() => {});
 }
 
-// ====== ระบบทางเข้าบ้านลูกค้า (MVP Phase 1) ======
+// ====== ระบบค้นหาทางเข้า (MVP Phase 1) ======
 (function initSecretRoutesModule_() {
   const SR_CACHE_KEY = "koh_secret_routes_cache_v1";
   const SR_ACTIVE_REC_KEY = "koh_sr_active_rec_v1";
@@ -6620,7 +7036,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       if (srEditingRouteId) {
         st.textContent = srSaveReversed ? "จะกลับทิศเส้นทางเมื่อบันทึก" : "ทิศทางเดิม";
       } else {
-        st.textContent = srSaveReversed ? "กลับทิศแล้ว (จุดเริ่มอัด = บ้านลูกค้า)" : "ปกติ (จุดจบ = บ้านลูกค้า)";
+        st.textContent = srSaveReversed ? "กลับทิศแล้ว (จุดเริ่มอัด = จุดหมาย)" : "ปกติ (จุดจบ = จุดหมาย)";
       }
     }
   }
@@ -6635,8 +7051,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   let srCalibWatchId = null;
   let srCalibCtx = null;
   let srCalibToastTimer = null;
+  let srCalibExpireTimer = null;
   let srCalibToastText = "";
-  const SR_CALIB_MAX_MS = 12 * 60 * 1000;
+  const SR_CALIB_MAX_MS = 5 * 60 * 1000;
   const SR_CALIB_LEAVE_M = 25;
   const SR_CALIB_MATCH_M = 60;
   const SR_CALIB_MIN_SAVE_M = 40;
@@ -6671,25 +7088,47 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     osc.stop(now + dur + 0.02);
   }
 
-  function srPlayBeep_(kind) {
-    const ctx = srUnlockAudio_();
-    if (!ctx) return;
+  function srEmitBeep_(ctx, kind) {
     try {
       if (kind === "start") {
-        srTone_(ctx, 560, 0, 0.10, 0.15, "triangle");
-        srTone_(ctx, 820, 0.11, 0.13, 0.16, "triangle");
+        srTone_(ctx, 560, 0, 0.10, 0.18, "triangle");
+        srTone_(ctx, 820, 0.11, 0.13, 0.20, "triangle");
       } else if (kind === "tick") {
-        srTone_(ctx, 640, 0, 0.085, 0.10, "sine");
+        srTone_(ctx, 680, 0, 0.09, 0.16, "triangle");
       } else if (kind === "stop") {
-        srTone_(ctx, 780, 0, 0.09, 0.15, "triangle");
-        srTone_(ctx, 1020, 0.11, 0.14, 0.16, "triangle");
+        srTone_(ctx, 780, 0, 0.09, 0.18, "triangle");
+        srTone_(ctx, 1020, 0.11, 0.14, 0.20, "triangle");
       } else if (kind === "calibrated") {
-        srTone_(ctx, 660, 0, 0.09, 0.16, "triangle");
-        srTone_(ctx, 880, 0.10, 0.09, 0.16, "triangle");
-        srTone_(ctx, 1120, 0.21, 0.18, 0.18, "triangle");
+        srTone_(ctx, 660, 0, 0.09, 0.18, "triangle");
+        srTone_(ctx, 880, 0.10, 0.09, 0.18, "triangle");
+        srTone_(ctx, 1120, 0.21, 0.18, 0.22, "triangle");
       }
     } catch (e) {}
   }
+
+  function srPlayBeep_(kind) {
+    const ctx = srUnlockAudio_();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      ctx.resume().then(() => srEmitBeep_(ctx, kind)).catch(() => {});
+    } else {
+      srEmitBeep_(ctx, kind);
+    }
+  }
+
+  // ปลดล็อกเสียงอัตโนมัติทันทีที่แตะหน้าจอครั้งแรกหลังปิด-เปิดเว็บใหม่
+  ["pointerdown", "touchstart", "click"].forEach(evtName => {
+    document.addEventListener(evtName, () => {
+      if (srWatchId !== null && (!srAudioCtx || srAudioCtx.state === "suspended")) {
+        const ctx = srUnlockAudio_();
+        if (ctx) {
+          const playNow = () => { srEmitBeep_(ctx, "tick"); };
+          if (ctx.state === "suspended") ctx.resume().then(playNow).catch(() => {});
+          else playNow();
+        }
+      }
+    }, { passive: true, capture: true });
+  });
 
   function srStartRecSoundLoop_() {
     srStopRecSoundLoop_();
@@ -6707,6 +7146,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   function srStopCalibration_() {
+    if (srCalibExpireTimer) {
+      clearTimeout(srCalibExpireTimer);
+      srCalibExpireTimer = null;
+    }
     if (srCalibWatchId !== null && navigator.geolocation) {
       try { navigator.geolocation.clearWatch(srCalibWatchId); } catch (e) {}
     }
@@ -6730,6 +7173,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!navigator.geolocation || !routeObj || !Array.isArray(routeObj.points) || routeObj.points.length < 2) return;
     const entryLen = Number(routeObj.lengthM) || srTotalLenM_(routeObj.points);
     if (entryLen < SR_CALIB_MIN_SAVE_M) return;
+    srCalibExpireTimer = setTimeout(() => { srStopCalibration_(); }, SR_CALIB_MAX_MS);
     srCalibCtx = {
       routeId: routeObj.id,
       entryStart: routeObj.points[0],
@@ -6748,7 +7192,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
           return;
         }
         const acc = Number(pos.coords.accuracy) || 999;
-        if (acc > 60) return;
+        if (acc > 85) return;
         const lat = pos.coords.latitude, lon = pos.coords.longitude;
         if (!c.rawPts.length || srDistM_(c.rawPts[c.rawPts.length - 1][0], c.rawPts[c.rawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
           c.rawPts.push([lat, lon]);
@@ -6756,8 +7200,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const dFromHouse = srDistM_(lat, lon, c.houseEnd[0], c.houseEnd[1]);
         if (dFromHouse >= SR_CALIB_LEAVE_M) c.leftHouse = true;
         const curExitLen = srTotalLenM_(c.rawPts);
-        if (curExitLen > (c.entryLen * 1.3 + 200)) {
-          // ขับเลยระยะเดิมไปไกล (น่าจะออกคนละทางหรือไปงานอื่นต่อ) ปิดสอบเทียบเงียบ ๆ
+        const maxAwayM = Math.max(300, c.entryLen * 1.2 + 120);
+        if (dFromHouse > maxAwayM || curExitLen > (c.entryLen * 1.3 + 200)) {
+          // ขับเลยจุดหมายไปไกล (น่าจะออกคนละทางหรือไปงานอื่นต่อ) ปิดสอบเทียบเงียบ ๆ
           srStopCalibration_();
           return;
         }
@@ -6995,11 +7440,14 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const snapped = route.geometry.coordinates.map(c => [Number(c[1]), Number(c[0])]);
         const rawLen = srTotalLenM_(pts);
         const roadLen = Number(route.distance) || srTotalLenM_(snapped);
+        const realStart = pts[0];
+        const snapStart = snapped[0];
+        const startGapM = srDistM_(realStart[0], realStart[1], snapStart[0], snapStart[1]);
         const realEnd = pts[pts.length - 1];
         const snapEnd = snapped[snapped.length - 1];
         const endGapM = srDistM_(realEnd[0], realEnd[1], snapEnd[0], snapEnd[1]);
         if (roadLen > rawLen * 1.45 + 60) return null;
-        if (endGapM > 25) return null;
+        if (startGapM > 25 || endGapM > 25) return null;
         return snapped;
       })
       .catch(() => null);
@@ -7016,8 +7464,17 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   function srBuildMapsDirUrl_(pts) {
     if (!Array.isArray(pts) || pts.length < 1) return "#";
     const fmt = p => Number(p[0]).toFixed(6) + "," + Number(p[1]).toFixed(6);
-    const dest = fmt(pts[pts.length - 1]);
-    return "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(dest);
+    const destPt = pts[pts.length - 1];
+    const dest = fmt(destPt);
+    const base = "https://www.google.com/maps/dir/?api=1&travelmode=motorcycling&destination=" + encodeURIComponent(dest);
+    if (pts.length >= 2) {
+      const startPt = pts[0];
+      const gapM = srDistM_(Number(startPt[0]), Number(startPt[1]), Number(destPt[0]), Number(destPt[1]));
+      if (gapM >= 25) {
+        return base + "&waypoints=" + encodeURIComponent(fmt(startPt));
+      }
+    }
+    return base;
   }
 
   function srClearMapRoute_() {
@@ -7069,9 +7526,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
     const endPt = realEndOverride || latLngs[latLngs.length - 1];
     L.circleMarker(latLngs[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#2563eb", fillOpacity: 1 })
-      .bindPopup("จุดเริ่มเข้า: " + escapeHtml(route.note || "ทางเข้าบ้านลูกค้า")).addTo(group);
+      .bindPopup("จุดเริ่มเข้า: " + escapeHtml(route.note || "ค้นหาทางเข้า")).addTo(group);
     L.circleMarker(endPt, { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 })
-      .bindPopup("ปลายทางบ้านลูกค้า: " + escapeHtml(route.note || "")).addTo(group);
+      .bindPopup("ปลายทางจุดหมาย: " + escapeHtml(route.note || "")).addTo(group);
   }
 
   function srDrawRouteOnMap_(route) {
@@ -7090,6 +7547,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srLayerGroup = group;
     srActiveDrawId = (route && route.id) ? String(route.id) : null;
     if (srActiveDrawId) srSaveActiveDraw_(srActiveDrawId);
+    srRefreshCurrentView_();
     try { map.fitBounds(L.latLngBounds(rawLatLngs), { padding: [48, 48], maxZoom: 18 }); } catch (e) {}
 
     // ลองดึงเส้นให้เกาะถนนจริงด้วย OSRM (ถ้าซอยไม่มีในแผนที่/ออฟไลน์/อ้อมผิดปกติ จะคงเส้น GPS เดิมไว้)
@@ -7102,7 +7560,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       if (endGap > 8) {
         L.polyline([snapEnd, realEnd], { color: "#0d9488", weight: 3.5, opacity: 0.85, dashArray: "6 6" }).addTo(group);
         L.circleMarker(realEnd, { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 })
-          .bindPopup("ปลายทางบ้านลูกค้า: " + escapeHtml(route.note || "")).addTo(group);
+          .bindPopup("ปลายทางจุดหมาย: " + escapeHtml(route.note || "")).addTo(group);
       }
     });
   }
@@ -7200,7 +7658,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   function srRefreshCurrentView_() {
-    if (srLastListMode === "mine" || srLastListMode === "all") {
+    if (srLastListMode && srLastListMode.indexOf("text:") === 0) {
+      srRenderTextSearch_(srLastListMode.slice(5));
+    } else if (srLastListMode === "mine" || srLastListMode === "all") {
       srRenderListByMode_(srLastListMode);
       return;
     }
@@ -7230,6 +7690,44 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srRenderRouteCards_(box, items);
   }
 
+  function srRenderTextSearch_(rawQuery) {
+    const q = String(rawQuery || "").trim();
+    const qLow = q.toLowerCase();
+    const shortMatch = q.match(/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/([A-Za-z0-9_-]+)/i);
+    const shortCode = shortMatch ? shortMatch[1].toLowerCase() : "";
+    srLastListMode = "text:" + q;
+    srPendingDest = null;
+    const box = document.getElementById("srResults");
+    const recBtnEl = document.getElementById("srRecordBtn");
+    if (!box) return;
+    const all = Object.values(srRoutesCache || {}).filter(r => r && Array.isArray(r.points) && r.points.length >= 2);
+    const hits = all.filter(r => {
+      const noteLow = String(r.note || "").toLowerCase();
+      if (!noteLow) return false;
+      if (qLow && noteLow.includes(qLow)) return true;
+      if (shortCode && noteLow.includes(shortCode)) return true;
+      return false;
+    }).sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0));
+
+    if (!hits.length) {
+      box.innerHTML = "";
+      if (recBtnEl) recBtnEl.style.display = "inline-block";
+      if (shortCode) {
+        srSetStatus_("ไม่พบลิงก์สั้นนี้ในรายละเอียดที่บันทึกไว้ (ระบบไม่สามารถแตกพิกัดจาก maps.app.goo.gl โดยตรงได้) — ลองวางพิกัด lat,lon หรือกด “จิ้มหมุดบนแผนที่”");
+      } else {
+        srSetStatus_("ไม่พบรายการที่ตรงกับ “" + q + "” — กด “+ เก็บทางใหม่เพิ่ม” หากต้องการบันทึกใหม่");
+      }
+      return;
+    }
+    if (recBtnEl) recBtnEl.style.display = "inline-block";
+    const items = hits.map(r => ({
+      route: r,
+      badge: srIsOwner_(r) ? "ของคุณ" : "ของคนขับอื่น"
+    }));
+    srSetStatus_("พบ " + items.length + " เส้นทางที่ตรงกับ “" + q + "” (เรียงจากล่าสุด)");
+    srRenderRouteCards_(box, items);
+  }
+
   function srRenderMatches_(destLat, destLon) {
     srLastListMode = null;
     srPendingDest = { lat: destLat, lon: destLon };
@@ -7238,12 +7736,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const found = srFindMatches_(destLat, destLon);
     const recBtnEl = document.getElementById("srRecordBtn");
     if (!found.length) {
-      if (recBtnEl) recBtnEl.style.display = "none";
-      srSetStatus_("ไม่พบข้อมูลทางเข้าใกล้จุดนี้ — ระบบเริ่มจำทางให้อัตโนมัติแล้ว ขี่หาบ้านได้เลย พอถึงกด “ถึงแล้ว/บันทึก”", true);
+      if (recBtnEl) recBtnEl.style.display = "inline-block";
+      srSetStatus_("ไม่พบข้อมูลทางเข้าใกล้จุดนี้ — กด “+ เก็บทางใหม่เพิ่ม” ด้านล่างหากต้องการบันทึก", false);
       box.innerHTML = "";
-      if (srWatchId === null) {
-        srStartRecording_(true);
-      }
       return;
     }
     const items = found.map(m => ({
@@ -7256,7 +7751,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
 
   function srRenderRouteCards_(box, items) {
-    const drawnInList = !!(srActiveDrawId && items.some(m => m && m.route && m.route.id === srActiveDrawId));
+    const drawnInList = !!(srActiveDrawId && srLayerGroup && items.some(m => m && m.route && String(m.route.id) === String(srActiveDrawId)));
     const orphanClearHtml = ((srLayerGroup || srActiveDrawId) && !drawnInList)
       ? `<button type="button" class="sr-btn is-clear js-sr-clear" style="width:100%;margin-bottom:8px;">ซ่อนเส้นที่ค้างบนแผนที่</button>`
       : "";
@@ -7265,7 +7760,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       const mapsUrl = srBuildMapsDirUrl_(r.points);
       const safeNote = escapeHtml(r.note || ("ทางเข้าบ้าน #" + (idx + 1)));
       const badge = m.badge || "";
-      const isDrawn = srActiveDrawId === r.id;
+      const isDrawn = !!(srActiveDrawId && srLayerGroup && String(srActiveDrawId) === String(r.id));
       const myVote = srMyVotes[r.id] || null;
       return (
         `<div class="sr-card${srMergePickId === r.id ? " is-merge-picked" : ""}">` +
@@ -7274,15 +7769,14 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
             `<span class="sr-badge">${escapeHtml(badge)}</span>` +
           `</div>` +
           `<div class="sr-card-meta">ระยะทาง ~${Number(r.lengthM) || srTotalLenM_(r.points)} ม. · ${r.points.length} จุด · ใช้ได้ ${Number(r.okCount) || 0} / ผิด ${Number(r.badCount) || 0}</div>` +
-          ((r.hasPhoto || srIsOwner_(r)) ? (
-            `<div class="sr-card-photo-box" data-sr-photo-box="${escapeHtml(r.id)}">` +
-              `<div class="sr-card-tools">` +
-                (r.hasPhoto ? `<button type="button" class="sr-btn js-sr-photo-view" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;padding:5px 10px;font-size:12px;">📷 ดูรูปบ้าน${Number(r.photoCount) > 1 ? " (" + Number(r.photoCount) + ")" : ""}</button>` : "") +
-                (srIsOwner_(r) ? `<button type="button" class="sr-btn is-edit js-sr-edit" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">✏️ แก้ไข</button>` : "") +
-                (srIsOwner_(r) ? `<button type="button" class="sr-btn is-merge js-sr-merge${srMergePickId === r.id ? " is-picked" : ""}" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">${srMergePickId === r.id ? "✓ เลือกแล้ว" : (srMergePickId ? "รวมกับอันนี้" : "🔀 รวม")}</button>` : "") +
-              `</div>` +
-            `</div>`
-          ) : "") +
+          `<div class="sr-card-photo-box" data-sr-photo-box="${escapeHtml(r.id)}">` +
+            `<div class="sr-card-tools">` +
+              (r.hasPhoto ? `<button type="button" class="sr-btn js-sr-photo-view" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;padding:5px 10px;font-size:12px;">📷 ดูรูปจุดสังเกต${Number(r.photoCount) > 1 ? " (" + Number(r.photoCount) + ")" : ""}</button>` : "") +
+              (srIsOwner_(r) ? `<button type="button" class="sr-btn is-edit js-sr-edit" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">✏️ แก้ไข</button>` : "") +
+              (srIsOwner_(r) ? `<button type="button" class="sr-btn is-merge js-sr-merge${srMergePickId === r.id ? " is-picked" : ""}" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">${srMergePickId === r.id ? "✓ เลือกแล้ว" : (srMergePickId ? "รวมกับอันนี้" : "🔀 รวม")}</button>` : "") +
+              `<button type="button" class="sr-btn is-export js-sr-export" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">📤 แชร์</button>` +
+            `</div>` +
+          `</div>` +
           `<div class="sr-row" style="margin-bottom:0;">` +
             (isDrawn
               ? `<button type="button" class="sr-btn is-clear js-sr-clear" data-sr-id="${escapeHtml(r.id)}">ซ่อนเส้นบนแผนที่</button>`
@@ -7318,6 +7812,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     box.querySelectorAll(".js-sr-merge").forEach(btn => {
       btn.addEventListener("click", () => srHandleMergePick_(btn.getAttribute("data-sr-id")));
     });
+    box.querySelectorAll(".js-sr-export").forEach(btn => {
+      btn.addEventListener("click", () => srExportRouteCard_(btn.getAttribute("data-sr-id"), btn));
+    });
     box.querySelectorAll(".js-sr-photo-view").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-sr-id");
@@ -7325,7 +7822,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         if (!pBox) return;
         const existing = pBox.querySelector(".sr-card-photo-grid");
         const cnt = Number(srRoutesCache[id] && srRoutesCache[id].photoCount) || 0;
-        const showLabel = "📷 ดูรูปบ้าน" + (cnt > 1 ? " (" + cnt + ")" : "");
+        const showLabel = "📷 ดูรูปจุดสังเกต" + (cnt > 1 ? " (" + cnt + ")" : "");
         if (existing) {
           existing.remove();
           btn.textContent = showLabel;
@@ -7339,18 +7836,18 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
             btn.textContent = "ไม่พบรูป";
             return;
           }
-          btn.textContent = "ซ่อนรูปบ้าน" + (photos.length > 1 ? " (" + photos.length + ")" : "");
+          btn.textContent = "ซ่อนรูปจุดสังเกต" + (photos.length > 1 ? " (" + photos.length + ")" : "");
           const grid = document.createElement("div");
           grid.className = "sr-card-photo-grid";
           photos.forEach((dataUrl, i) => {
             const im = document.createElement("img");
             im.className = "sr-card-photo-img";
             im.src = dataUrl;
-            im.alt = "รูปบ้านลูกค้า #" + (i + 1);
+            im.alt = "รูปจุดสังเกต #" + (i + 1);
             im.addEventListener("click", () => {
               const w = window.open("", "_blank");
               if (w) {
-                w.document.write(`<title>รูปบ้านลูกค้า #${i + 1}</title><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${dataUrl}" style="max-width:100%;max-height:100vh;object-fit:contain;"></body>`);
+                w.document.write(`<title>รูปจุดสังเกต #${i + 1}</title><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${dataUrl}" style="max-width:100%;max-height:100vh;object-fit:contain;"></body>`);
               }
             });
             grid.appendChild(im);
@@ -7436,7 +7933,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         doneBtn.textContent = "ใช้จุดนี้";
         doneBtn.style.display = "inline-block";
       } else {
-        t.textContent = "แตะ/ลากวางหมุดบ้านลค.";
+        t.textContent = "แตะ/ลากวางหมุดจุดหมาย";
         doneBtn.style.display = "none";
       }
     } else if (srCalibToastText) {
@@ -7495,7 +7992,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const list = document.getElementById("srPhotoPreviewList");
     const btn = document.getElementById("srPhotoBtn");
     if (btn) {
-      btn.textContent = "📷 ถ่ายรูปบ้านลูกค้า (" + srPendingPhotos.length + "/" + SR_MAX_PHOTOS + ")";
+      btn.textContent = "📷 ถ่ายรูปจุดสังเกต (" + srPendingPhotos.length + "/" + SR_MAX_PHOTOS + ")";
       btn.disabled = srPendingPhotos.length >= SR_MAX_PHOTOS;
     }
     if (!list) return;
@@ -7506,7 +8003,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       const im = document.createElement("img");
       im.className = "sr-photo-preview";
       im.src = dataUrl;
-      im.alt = "รูปบ้านลูกค้า #" + (idx + 1);
+      im.alt = "รูปจุดสังเกต #" + (idx + 1);
       const rm = document.createElement("button");
       rm.type = "button";
       rm.className = "sr-photo-rm";
@@ -7570,8 +8067,13 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       srRawPts = [];
       return;
     }
+    if (typeof myPos !== "undefined" && myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
+      if (!srRawPts.length || srDistM_(srRawPts[srRawPts.length - 1][0], srRawPts[srRawPts.length - 1][1], myPos.lat, myPos.lon) >= SR_MIN_STEP_M) {
+        srRawPts.push([myPos.lat, myPos.lon]);
+      }
+    }
     if (srRawPts.length < 2) {
-      alert("เก็บพิกัดได้น้อยเกินไป (ต้องมีอย่างน้อย 2 จุด) กรุณาลองเดินหรือขับเข้าไปใกล้บ้านลูกค้าแล้วบันทึกใหม่ครับ");
+      alert("เก็บพิกัดได้น้อยเกินไป (ต้องมีอย่างน้อย 2 จุด) กรุณาลองเดินหรือขับเข้าไปใกล้จุดหมายแล้วบันทึกใหม่ครับ");
       srRawPts = [];
       return;
     }
@@ -7651,7 +8153,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         srSetStatus_("แก้ไขได้เฉพาะเจ้าของที่บันทึกเส้นทางนี้ครับ");
         return;
       }
-      r.note = noteVal || "ทางเข้าบ้านลูกค้า";
+      r.note = noteVal || "ค้นหาทางเข้า";
       if (shouldReverse && Array.isArray(r.points) && r.points.length >= 2) {
         r.points = r.points.slice().reverse();
       }
@@ -7695,7 +8197,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const routeObj = {
       id: id,
       ownerId: srGetOwnerId_(),
-      note: noteVal || "ทางเข้าบ้านลูกค้า",
+      note: noteVal || "ค้นหาทางเข้า",
       points: finalPts,
       lengthM: srPendingSaveDraft.lengthM,
       hasPhoto: photosToSave.length > 0,
@@ -7809,7 +8311,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const checked = st.keepId === r.id;
         const len = Number(r.lengthM) || srTotalLenM_(r.points);
         const ptsCount = Array.isArray(r.points) ? r.points.length : 0;
-        const shortNote = escapeHtml(String(r.note || "ทางเข้าบ้านลูกค้า").slice(0, 80));
+        const shortNote = escapeHtml(String(r.note || "ค้นหาทางเข้า").slice(0, 80));
         return (
           `<label class="sr-merge-opt${checked ? " is-selected" : ""}">` +
             `<input type="radio" name="srMergeKeep" value="${escapeHtml(r.id)}" ${checked ? "checked" : ""} />` +
@@ -7827,7 +8329,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const pBox = document.getElementById("srMergePhotoChoices");
     if (pBox) {
       if (!st.photos.length) {
-        pBox.innerHTML = `<span class="sr-hint" style="margin:0;">ไม่มีรูปบ้านในทั้ง 2 รายการ</span>`;
+        pBox.innerHTML = `<span class="sr-hint" style="margin:0;">ไม่มีรูปจุดสังเกตในทั้ง 2 รายการ</span>`;
       } else {
         pBox.innerHTML = "";
         st.photos.forEach((dataUrl, idx) => {
@@ -7916,7 +8418,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     }
     const noteVal = (document.getElementById("srMergeNoteInput")?.value || "").trim();
     const chosenPhotos = st.selectedIdx.map(i => st.photos[i]).filter(Boolean).slice(0, SR_MAX_PHOTOS);
-    keepR.note = noteVal || "ทางเข้าบ้านลูกค้า";
+    keepR.note = noteVal || "ค้นหาทางเข้า";
     keepR.okCount = (Number(keepR.okCount) || 0) + (Number(dropR.okCount) || 0);
     keepR.badCount = (Number(keepR.badCount) || 0) + (Number(dropR.badCount) || 0);
     keepR.hasPhoto = chosenPhotos.length > 0;
@@ -7969,6 +8471,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srPickMode = false;
     srAutoFromEmpty = !!isAutoFromEmpty;
     srRawPts = [];
+    if (typeof myPos !== "undefined" && myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
+      srRawPts.push([myPos.lat, myPos.lon]);
+    }
     srPlayBeep_("start");
     srStartRecSoundLoop_();
     srSaveActiveRec_();
@@ -7984,7 +8489,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       pos => {
         if (!pos || !pos.coords) return;
         const acc = Number(pos.coords.accuracy) || 999;
-        if (acc > 60) return;
+        if (acc > 85) return;
         const lat = pos.coords.latitude, lon = pos.coords.longitude;
         if (!srRawPts.length || srDistM_(srRawPts[srRawPts.length - 1][0], srRawPts[srRawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
           srRawPts.push([lat, lon]);
@@ -8054,7 +8559,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       }
       const pt = parseMapsPinCoords_(val);
       if (!pt) {
-        srSetStatus_("ไม่พบพิกัดในข้อความ กรุณาวางลิงก์ Google Maps หรือพิกัดเช่น 9.7367, 100.0005");
+        srSetStatus_("กำลังค้นหาจากรายละเอียด...");
+        srFetchRoutes_().then(() => srRenderTextSearch_(val));
         return;
       }
       srFetchRoutes_().then(() => srRenderMatches_(pt.lat, pt.lon));
@@ -8183,7 +8689,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
           pos => {
             if (!pos || !pos.coords) return;
             const acc = Number(pos.coords.accuracy) || 999;
-            if (acc > 60) return;
+            if (acc > 85) return;
             const lat = pos.coords.latitude, lon = pos.coords.longitude;
             if (!srRawPts.length || srDistM_(srRawPts[srRawPts.length - 1][0], srRawPts[srRawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
               srRawPts.push([lat, lon]);
@@ -8224,6 +8730,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   function srCheckNearBanner_() {
     try {
+      if (document.visibilityState === "hidden") return;
       if (!srNearEl || !srNearTextEl) return;
       const modal = document.getElementById("secretRouteModal");
       if (srWatchId !== null || (modal && modal.classList.contains("is-open"))) {
@@ -8257,9 +8764,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         srNearDismissedId = null;
       }
       srNearCurrentRoute = best.route;
-      const title = String(best.route.note || "ทางเข้าบ้านลูกค้า").split(/\r?\n/)[0].trim();
+      const title = String(best.route.note || "ค้นหาทางเข้า").split(/\r?\n/)[0].trim();
       const extra = matches.length > 1 ? ` (+${matches.length - 1})` : "";
-      srNearTextEl.textContent = `📍 ทางเข้าบ้าน (~${best.distM} ม.): ${title}${extra}`;
+      srNearTextEl.textContent = `📍 ทางเข้า (~${best.distM} ม.): ${title}${extra}`;
       srNearEl.classList.add("is-open");
     } catch (e) {}
   }
@@ -8283,6 +8790,322 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   }
   setInterval(srCheckNearBanner_, 6000);
   setTimeout(srCheckNearBanner_, 2500);
+
+  // สร้างรูปแผนที่ดาวเทียม + ลูกศรเส้นทาง + ข้อมูลสรุป เพื่อแชร์เข้า LINE / WhatsApp
+  function srLatLonToWorldPx_(lat, lon, zoom) {
+    const scale = 256 * Math.pow(2, zoom);
+    const x = ((lon + 180) / 360) * scale;
+    const sinLat = Math.sin(lat * Math.PI / 180);
+    const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+    return [x, y];
+  }
+
+  function srLoadTileImg_(url) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const timer = setTimeout(() => resolve(null), 5000);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = url;
+    });
+  }
+
+  async function srExportRouteCard_(routeId, btnEl) {
+    const r = srRoutesCache && srRoutesCache[routeId];
+    if (!r || !Array.isArray(r.points) || r.points.length < 2) {
+      srSetStatus_("ไม่พบข้อมูลเส้นทางสำหรับแชร์");
+      return;
+    }
+    const origText = btnEl ? btnEl.textContent : "";
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⏳ กำลังสร้าง..."; }
+    try {
+      const pts = r.points.map(p => [Number(p[0]), Number(p[1])]);
+      const W = 900, MAP_H = 900, H = MAP_H;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // เลือก zoom ให้เส้นทางพอดีกับกรอบภาพ
+      let minLat = pts[0][0], maxLat = pts[0][0], minLon = pts[0][1], maxLon = pts[0][1];
+      for (const [la, lo] of pts) {
+        if (la < minLat) minLat = la;
+        if (la > maxLat) maxLat = la;
+        if (lo < minLon) minLon = lo;
+        if (lo > maxLon) maxLon = lo;
+      }
+      const padPx = 110;
+      let zoom = 18;
+      while (zoom >= 14) {
+        const [x1, y1] = srLatLonToWorldPx_(maxLat, minLon, zoom);
+        const [x2, y2] = srLatLonToWorldPx_(minLat, maxLon, zoom);
+        if ((x2 - x1) <= (W - padPx * 2) && (y2 - y1) <= (MAP_H - padPx * 2)) break;
+        zoom--;
+      }
+
+      const midLat = (minLat + maxLat) / 2;
+      const midLon = (minLon + maxLon) / 2;
+      const [cx, cy] = srLatLonToWorldPx_(midLat, midLon, zoom);
+      const originX = cx - W / 2;
+      const originY = cy - MAP_H / 2;
+
+      // พื้นหลังสำรองเผื่อโหลดแผนที่ไม่ได้
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, 0, W, MAP_H);
+      ctx.strokeStyle = "rgba(148,163,184,.18)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 60) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, MAP_H); ctx.stroke(); }
+      for (let gy = 0; gy < MAP_H; gy += 60) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      // โหลดภาพดาวเทียม Esri (รองรับ CORS)
+      const tx0 = Math.floor(originX / 256);
+      const tx1 = Math.floor((originX + W) / 256);
+      const ty0 = Math.floor(originY / 256);
+      const ty1 = Math.floor((originY + MAP_H) / 256);
+      const maxTile = Math.pow(2, zoom) - 1;
+      const tileJobs = [];
+      for (let tx = tx0; tx <= tx1; tx++) {
+        for (let ty = ty0; ty <= ty1; ty++) {
+          if (ty < 0 || ty > maxTile) continue;
+          const wrapTx = ((tx % (maxTile + 1)) + (maxTile + 1)) % (maxTile + 1);
+          const url = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ty}/${wrapTx}`;
+          tileJobs.push(srLoadTileImg_(url).then(img => ({ img, tx, ty })));
+        }
+      }
+      const tiles = await Promise.all(tileJobs);
+      for (const t of tiles) {
+        if (t.img) {
+          ctx.drawImage(t.img, Math.round(t.tx * 256 - originX), Math.round(t.ty * 256 - originY), 256, 256);
+        }
+      }
+
+      // ดึงเส้นให้เกาะถนนจริงด้วย OSRM แบบเดียวกับบนแผนที่หลัก (ถ้าดึงไม่ได้ใช้จุด GPS เดิม)
+      let drawPts = pts;
+      try {
+        const snapped = await srFetchOsrmRoadPath_(pts);
+        if (snapped && snapped.length >= 2) drawPts = snapped;
+      } catch (e) {}
+
+      // แปลงพิกัดเส้นทางเป็นพิกเซลบน Canvas
+      const toXY = ([la, lo]) => {
+        const [wx, wy] = srLatLonToWorldPx_(la, lo, zoom);
+        return [wx - originX, wy - originY];
+      };
+      const xy = drawPts.map(toXY);
+      const rawStartXY = toXY(pts[0]);
+      const rawEndXY = toXY(pts[pts.length - 1]);
+
+      // วาดขอบขาว + เส้นเขียวน้ำทะเล
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      xy.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      ctx.beginPath();
+      xy.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.strokeStyle = "#0d9488";
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      // วาดลูกศรบอกทิศตามระยะพิกเซล
+      const drawArrow = (x, y, ang) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(13, 0);
+        ctx.lineTo(-9, -9);
+        ctx.lineTo(-5, 0);
+        ctx.lineTo(-9, 9);
+        ctx.closePath();
+        ctx.fillStyle = "#0d9488";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const arrowSpacing = 95;
+      let acc = 0, nextAt = 55;
+      for (let i = 0; i < xy.length - 1; i++) {
+        const [x1, y1] = xy[i], [x2, y2] = xy[i + 1];
+        const seg = Math.hypot(x2 - x1, y2 - y1);
+        if (seg < 2) continue;
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        while (acc + seg >= nextAt) {
+          const t = (nextAt - acc) / seg;
+          drawArrow(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, ang);
+          nextAt += arrowSpacing;
+        }
+        acc += seg;
+      }
+
+      // วาดเฉพาะหมุดกลมน้ำเงิน (เริ่ม) และแดง (ปลายทาง) ไม่มีข้อความใด ๆ บนรูป
+      const drawDot = (x, y, color) => {
+        ctx.beginPath();
+        ctx.arc(x, y, 15, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+      };
+
+      const [sx, sy] = rawStartXY;
+      const [ex, ey] = rawEndXY;
+      if (drawPts !== pts) {
+        const [lx, ly] = xy[xy.length - 1];
+        if (Math.hypot(ex - lx, ey - ly) > 10) {
+          ctx.save();
+          ctx.setLineDash([10, 10]);
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(ex, ey);
+          ctx.strokeStyle = "#0d9488";
+          ctx.lineWidth = 6;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      drawDot(sx, sy, "#2563eb");
+      drawDot(ex, ey, "#dc2626");
+
+      const mapsUrl = srBuildMapsDirUrl_(pts);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("สร้างรูปไม่สำเร็จ");
+      const safeFile = "route-map.png";
+      const file = new File([blob], safeFile, { type: "image/png" });
+
+      // คัดลอกลิงก์ Google Maps ใส่คลิปบอร์ดไว้ด้วยเสมอ เผื่อ LINE ตัดข้อความเวลาส่งรูป
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(mapsUrl).catch(() => {});
+      }
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        await navigator.share({ files: [file], text: mapsUrl });
+        srSetStatus_("เปิดหน้าแชร์แล้ว + คัดลอกลิงก์ Google Maps ไว้ให้แล้ว (ถ้า LINE ไม่แนบลิงก์ให้กดวางเพิ่มได้เลย)");
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = safeFile;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(mapsUrl).catch(() => {});
+        }
+        srSetStatus_("บันทึกรูปเปล่าและคัดลอกลิงก์ Google Maps แล้วครับ");
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      srSetStatus_("แชร์ไม่สำเร็จ ลองใหม่อีกครั้งครับ");
+    } finally {
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText || "📤 แชร์"; }
+    }
+  }
+
+  // เสียงแตะปุ่มที่ดังฟังชัด + รอ AudioContext resume บนมือถือ
+  let srLastTapAt = 0;
+  function srFireTone_(ctx) {
+    const t0 = ctx.currentTime + 0.01;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(880, t0);
+    osc.frequency.exponentialRampToValueAtTime(1180, t0 + 0.045);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.24, t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.095);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.105);
+  }
+
+  function srPlayTapSound_() {
+    const nowMs = Date.now();
+    if (nowMs - srLastTapAt < 90) return;
+    srLastTapAt = nowMs;
+    try {
+      if (navigator.vibrate) navigator.vibrate(15);
+    } catch (e) {}
+    try {
+      const ctx = (typeof getAudioContext === "function" ? getAudioContext() : null) || srUnlockAudio_();
+      if (!ctx) return;
+      if (ctx.state === "suspended") {
+        ctx.resume().then(() => {
+          try { srFireTone_(ctx); } catch (e) {}
+        }).catch(() => {});
+      } else {
+        srFireTone_(ctx);
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener("pointerdown", ev => {
+    const t = ev.target && ev.target.closest ? ev.target.closest("#recenterPinFab, #secretRouteFab, #secretRouteModal button, #secretRouteModal a.sr-btn, #secretRouteBanner button, #srNearBanner, .js-ai-nav-btn, .js-ai-reply-btn, .js-ai-ask-btn") : null;
+    if (t) srPlayTapSound_();
+  }, true);
+
+  // ปุ่ม Re หมุด (กลับตำแหน่งปัจจุบันทันที / ถ้าไม่มี GPS ให้กลับไปที่เส้นที่วาดไว้)
+  const recenterPinFab = document.getElementById("recenterPinFab");
+  if (recenterPinFab) {
+    recenterPinFab.addEventListener("click", () => {
+      if (typeof map === "undefined" || !map) return;
+      if (typeof myPos !== "undefined" && myPos && typeof myPos.lat === "number" && typeof myPos.lon === "number") {
+        const z = Math.max(map.getZoom() || 15, 17);
+        map.setView([myPos.lat, myPos.lon], Math.min(z, 19), { animate: true });
+        return;
+      }
+      if (srActiveDrawId && srRoutesCache && srRoutesCache[srActiveDrawId] && Array.isArray(srRoutesCache[srActiveDrawId].points)) {
+        const pts = srRoutesCache[srActiveDrawId].points.map(p => [Number(p[0]), Number(p[1])]);
+        if (pts.length >= 2) {
+          try { map.fitBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 18 }); } catch (e) {}
+          return;
+        }
+      }
+      map.setView([9.735, 100.015], 13, { animate: true });
+    });
+  }
+
+  // รองรับปุ่ม Back ของมือถือ: ปิดหน้าต่างค้นหาทางเข้าก่อนออกจากเว็บ
+  const srModalNode = document.getElementById("secretRouteModal");
+  let srModalHistPushed = false;
+  let srClosingByPop = false;
+
+  if (srModalNode && window.history && typeof window.history.pushState === "function") {
+    const srSyncHist_ = () => {
+      const isOpen = srModalNode.classList.contains("is-open");
+      if (isOpen && !srModalHistPushed) {
+        try {
+          window.history.pushState({ srModalOpen: true }, "");
+          srModalHistPushed = true;
+        } catch (e) {}
+      } else if (!isOpen && srModalHistPushed && !srClosingByPop) {
+        srModalHistPushed = false;
+        try { window.history.back(); } catch (e) {}
+      }
+    };
+
+    const srObs = new MutationObserver(srSyncHist_);
+    srObs.observe(srModalNode, { attributes: true, attributeFilter: ["class"] });
+
+    window.addEventListener("popstate", () => {
+      if (srModalNode.classList.contains("is-open")) {
+        srClosingByPop = true;
+        srModalHistPushed = false;
+        srModalNode.classList.remove("is-open");
+        setTimeout(() => { srClosingByPop = false; }, 50);
+      } else {
+        srModalHistPushed = false;
+      }
+    });
+  }
 })();
 
 
@@ -8338,3 +9161,4 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
+
