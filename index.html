@@ -835,6 +835,109 @@
     padding:4px 7px;
     line-height:1.3;
   }
+  .ai-chat-bar{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    margin-top:4px;
+  }
+  .ai-chat-input{
+    flex:1 1 auto;
+    min-width:0;
+    height:28px;
+    border-radius:8px;
+    border:1px solid rgba(15,23,42,.18);
+    background:rgba(255,255,255,.94);
+    color:#0f172a;
+    padding:0 8px;
+    font-size:11.5px;
+    font-family:inherit;
+    outline:none;
+  }
+  .ai-chat-input:focus{border-color:#0f766e}
+  .ai-chat-btn{
+    flex:0 0 auto;
+    height:28px;
+    min-width:28px;
+    padding:0 7px;
+    border-radius:8px;
+    border:1px solid rgba(15,23,42,.14);
+    background:#fff;
+    color:#0f172a;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .ai-chat-btn.is-send{background:#0f766e;color:#fff;border-color:#0f766e;font-size:11px}
+  .ai-chat-btn.is-on{background:#e0f2fe;border-color:#0284c7;color:#0369a1}
+  .ai-chat-btn.is-rec{background:#fee2e2;border-color:#dc2626;color:#b91c1c}
+  .ai-chat-btn:disabled{opacity:.55;cursor:not-allowed}
+  .ai-chat-reply{
+    margin-top:4px;
+    font-size:11px;
+    line-height:1.38;
+    color:#0f172a;
+    background:rgba(255,255,255,.92);
+    border:1px solid rgba(15,118,110,.22);
+    border-radius:9px;
+    padding:6px 8px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .ai-chat-reply-meta{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    font-size:9.5px;
+    color:#475569;
+    font-weight:700;
+  }
+  .ai-chat-off-row{
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    margin-top:4px;
+  }
+  .ai-chat-toggle-link{
+    border:1px solid rgba(15,23,42,.14);
+    background:rgba(255,255,255,.85);
+    color:#475569;
+    font-size:10px;
+    font-weight:700;
+    border-radius:999px;
+    padding:2px 8px;
+    cursor:pointer;
+  }
+  .ai-chat-issue{
+    font-size:10px;
+    color:#b45309;
+    background:#fffbeb;
+    border:1px solid #fde68a;
+    border-radius:7px;
+    padding:3px 6px;
+    line-height:1.3;
+  }
+  .ai-chat-map-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    margin-top:2px;
+    padding:5px 8px;
+    border-radius:8px;
+    background:#0f766e;
+    color:#fff;
+    text-decoration:none;
+    font-size:11px;
+    font-weight:700;
+    border:0;
+    cursor:pointer;
+  }
 
   .hud-rank-strip{
     display:grid;
@@ -3426,6 +3529,279 @@ function computeDriverAiRecommendation(nowMs = Date.now(), forceSwitch = false) 
   return best;
 }
 
+// ===== Gemini Voice AI Chat (Web Speech API th-TH + GAS action=aichat) =====
+let aiChatState_ = {
+  enabled: (function () {
+    try { return localStorage.getItem("kp_ai_chat_enabled") !== "0"; } catch (e) { return true; }
+  })(),
+  failStreak: 0,
+  issueText: "",
+  busy: false,
+  listening: false,
+  ttsOn: (function () {
+    try { return localStorage.getItem("kp_ai_tts_on") !== "0"; } catch (e) { return true; }
+  })(),
+  draft: "",
+  reply: "",
+  mapUrl: "",
+  spotName: "",
+  signalText: "",
+  voiceGender: "male",
+  usedGemini: false
+};
+let aiChatRecog_ = null;
+
+function aiPickThaiVoice_(gender) {
+  try {
+    const voices = window.speechSynthesis.getVoices() || [];
+    const th = voices.filter(v => /^th/i.test(v.lang || ""));
+    if (!th.length) return null;
+    if (th.length === 1) return th[0];
+    const isFemale = (gender === "female");
+    const hit = th.find(v => isFemale
+      ? /female|woman|หญิง|premwadee|narisa|niwat-f|achara/i.test(v.name || "")
+      : /male|man|ชาย|niwat|pattara|kanya-m/i.test(v.name || ""));
+    return hit || th[0];
+  } catch (e) {
+    return null;
+  }
+}
+
+function aiSpeakText_(txt, gender) {
+  try {
+    if (!aiChatState_.ttsOn || !txt || !("speechSynthesis" in window)) return;
+    const g = gender || aiChatState_.voiceGender || "male";
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(txt));
+    u.lang = "th-TH";
+    const v = aiPickThaiVoice_(g);
+    if (v) u.voice = v;
+    u.pitch = (g === "female") ? 1.08 : 0.90;
+    u.rate = (g === "female") ? 1.02 : 1.03;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function aiToggleEnabled_(ev) {
+  if (ev) ev.stopPropagation();
+  aiChatState_.enabled = !aiChatState_.enabled;
+  try { localStorage.setItem("kp_ai_chat_enabled", aiChatState_.enabled ? "1" : "0"); } catch (e) {}
+  if (!aiChatState_.enabled) {
+    aiChatState_.listening = false;
+    aiChatState_.busy = false;
+    aiChatState_.issueText = "";
+    try { if (aiChatRecog_) aiChatRecog_.stop(); } catch (e) {}
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  renderMiniHudClock(Date.now());
+}
+
+function aiToggleTts_(ev) {
+  if (ev) ev.stopPropagation();
+  aiChatState_.ttsOn = !aiChatState_.ttsOn;
+  try { localStorage.setItem("kp_ai_tts_on", aiChatState_.ttsOn ? "1" : "0"); } catch (e) {}
+  if (!aiChatState_.ttsOn) {
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+  } else if (aiChatState_.reply) {
+    aiSpeakText_(aiChatState_.reply);
+  }
+  renderMiniHudClock(Date.now());
+}
+
+function aiStartVoice_(ev) {
+  if (ev) ev.stopPropagation();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    aiChatState_.reply = "เบราว์เซอร์นี้ไม่รองรับการกดพูด แนะนำใช้ Chrome บน Android หรือพิมพ์คุยแทนได้ครับ";
+    renderMiniHudClock(Date.now());
+    return;
+  }
+  if (aiChatState_.listening && aiChatRecog_) {
+    try { aiChatRecog_.stop(); } catch (e) {}
+    return;
+  }
+  try {
+    const rec = new SR();
+    aiChatRecog_ = rec;
+    rec.lang = "th-TH";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    aiChatState_.listening = true;
+    renderMiniHudClock(Date.now());
+    rec.onresult = function (event) {
+      const spoken = (event && event.results && event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
+      if (spoken.trim()) {
+        aiChatState_.draft = spoken.trim();
+        aiSendChat_(null, spoken.trim());
+      }
+    };
+    rec.onerror = function () {
+      aiChatState_.listening = false;
+      renderMiniHudClock(Date.now());
+    };
+    rec.onend = function () {
+      aiChatState_.listening = false;
+      renderMiniHudClock(Date.now());
+    };
+    rec.start();
+  } catch (e) {
+    aiChatState_.listening = false;
+    renderMiniHudClock(Date.now());
+  }
+}
+
+function aiSendChat_(ev, overrideText) {
+  if (ev) ev.stopPropagation();
+  if (aiChatState_.busy) return;
+  const txt = String(overrideText !== undefined ? overrideText : aiChatState_.draft || "").trim();
+  if (!txt) return;
+  aiProactiveIgnored_ = 0;
+  aiChatState_.busy = true;
+  aiChatState_.draft = "";
+  aiChatState_.mapUrl = "";
+  aiChatState_.signalText = "";
+  aiChatState_.reply = "กำลังคิดคำตอบ...";
+  renderMiniHudClock(Date.now());
+
+  const coords = (typeof getCurrentDriverCoords_ === "function") ? getCurrentDriverCoords_() : { lat: "", lon: "" };
+  const params = {
+    action: "aichat",
+    id: (typeof myId !== "undefined" && myId) ? myId : "guest_gps",
+    lat: coords.lat,
+    lon: coords.lon,
+    text: txt
+  };
+  callGasAiApi_(params).then(res => {
+    aiChatState_.busy = false;
+    if (!res || !res.ok) {
+      aiChatState_.failStreak++;
+      aiChatState_.issueText = (!navigator.onLine)
+        ? "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)"
+        : ((res && res.reply) ? res.reply : "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)");
+      aiChatState_.reply = (res && res.reply) ? res.reply : "ติดต่อ AI ไม่ได้ชั่วคราว (แผนที่และระบบหลักยังใช้ได้ปกติ)";
+      renderMiniHudClock(Date.now());
+      return;
+    }
+    aiChatState_.failStreak = 0;
+    aiChatState_.issueText = res.issueReason ? String(res.issueReason) : "";
+    aiChatState_.reply = String(res.reply || "รับทราบครับ");
+    aiChatState_.usedGemini = !!res.usedGemini;
+    if (res.voiceGender === "female" || res.voiceGender === "male") aiChatState_.voiceGender = res.voiceGender;
+    aiChatState_.mapUrl = (res.mapUrl && /^https:\/\//i.test(res.mapUrl)) ? res.mapUrl : "";
+    aiChatState_.spotName = String(res.spotName || "");
+    if (res.signal && res.signal.zoneName) {
+      aiChatState_.signalText = (res.signal.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)";
+    }
+    renderMiniHudClock(Date.now());
+    aiSpeakText_(aiChatState_.reply);
+    if (res.action === "switch_spot" && typeof window.triggerServerAiReply === "function") {
+      try { window.triggerServerAiReply(null, "switch_spot", "เปลี่ยนจุด"); } catch (e) {}
+    }
+  }).catch(() => {
+    aiChatState_.busy = false;
+    aiChatState_.failStreak++;
+    aiChatState_.issueText = (!navigator.onLine)
+      ? "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)"
+      : "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)";
+    aiChatState_.reply = "เชื่อมต่อ AI ไม่สำเร็จ (แผนที่และนำทางยังใช้ได้ปกติ)";
+    renderMiniHudClock(Date.now());
+  });
+}
+
+const aiProactiveSeen_ = [];
+let aiProactiveIgnored_ = 0;
+function aiPollProactive_() {
+  try {
+    if (document.visibilityState === "hidden") return;
+    if (typeof aiChatState_ === "undefined" || !aiChatState_.enabled || aiChatState_.busy || aiChatState_.listening) return;
+    const coords = (typeof getCurrentDriverCoords_ === "function") ? getCurrentDriverCoords_() : { lat: "", lon: "" };
+    callGasAiApi_({
+      action: "aiproactive",
+      id: (typeof myId !== "undefined" && myId) ? myId : "guest_gps",
+      lat: coords.lat,
+      lon: coords.lon,
+      seen: aiProactiveSeen_.slice(-12).join(","),
+      ignored: aiProactiveIgnored_
+    }).then(res => {
+      if (!res || !res.ok || !res.speak || !res.reply) return;
+      if (res.triggerKey && aiProactiveSeen_.indexOf(res.triggerKey) === -1) {
+        aiProactiveSeen_.push(res.triggerKey);
+        if (aiProactiveSeen_.length > 20) aiProactiveSeen_.shift();
+      }
+      if (aiChatState_.busy || aiChatState_.listening) return;
+      aiProactiveIgnored_++;
+      aiChatState_.reply = String(res.reply);
+      aiChatState_.usedGemini = !!res.usedGemini;
+      if (res.voiceGender === "female" || res.voiceGender === "male") aiChatState_.voiceGender = res.voiceGender;
+      aiChatState_.mapUrl = "";
+      aiChatState_.signalText = (res.signal && res.signal.zoneName)
+        ? ((res.signal.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)")
+        : (res.trigger === "idle" ? "ทักมาเป็นเพื่อน" : "");
+      if (typeof renderMiniHudClock === "function") renderMiniHudClock(Date.now());
+      aiSpeakText_(aiChatState_.reply);
+    }).catch(() => {});
+  } catch (e) {}
+}
+setTimeout(aiPollProactive_, 9000);
+setInterval(aiPollProactive_, 90000);
+
+function buildAiChatBarHtml_() {
+  if (!aiChatState_.enabled) {
+    return `<div class="ai-chat-off-row js-ai-stop-prop"><button type="button" class="ai-chat-toggle-link js-ai-power-btn">เปิด AI คู่หู</button></div>`;
+  }
+  const micCls = "ai-chat-btn js-ai-mic-btn" + (aiChatState_.listening ? " is-rec" : "");
+  const ttsCls = "ai-chat-btn js-ai-tts-btn" + (aiChatState_.ttsOn ? " is-on" : "");
+  const dis = aiChatState_.busy ? " disabled" : "";
+  let replyHtml = "";
+  if (aiChatState_.reply) {
+    const badge = aiChatState_.usedGemini ? "AI คู่หู" : "โหมดช่วยตอบ";
+    replyHtml =
+      `<div class="ai-chat-reply js-ai-stop-prop">` +
+        `<div class="ai-chat-reply-meta"><span>${escapeHtml(badge)}</span>${aiChatState_.signalText ? `<span>${escapeHtml(aiChatState_.signalText)}</span>` : ""}</div>` +
+        `<div>${escapeHtml(aiChatState_.reply)}</div>` +
+        (aiChatState_.issueText ? `<div class="ai-chat-issue">${escapeHtml(aiChatState_.issueText)}</div>` : "") +
+        (aiChatState_.mapUrl
+          ? `<a class="ai-chat-map-btn" href="${escapeHtml(aiChatState_.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดนำทาง${aiChatState_.spotName ? " · " + escapeHtml(aiChatState_.spotName) : ""}</a>`
+          : "") +
+      `</div>`;
+  }
+  return (
+    `<div class="ai-chat-bar js-ai-stop-prop">` +
+      `<button type="button" class="${micCls}" title="กดพูดภาษาไทย"${dis}>${aiChatState_.listening ? "●" : "🎤"}</button>` +
+      `<input type="text" class="ai-chat-input js-ai-chat-input" maxlength="300" placeholder="คุยกับ AI / ถามอะไรก็ได้..." value="${escapeHtml(aiChatState_.draft)}"${dis}>` +
+      `<button type="button" class="ai-chat-btn is-send js-ai-send-btn"${dis}>ส่ง</button>` +
+      `<button type="button" class="${ttsCls}" title="เปิด/ปิดอ่านออกเสียง">${aiChatState_.ttsOn ? "🔊" : "🔇"}</button>` +
+    `</div>` +
+    replyHtml +
+    `<div class="ai-chat-off-row js-ai-stop-prop"><button type="button" class="ai-chat-toggle-link js-ai-power-btn">ปิด AI (ใช้แค่แผนที่)</button></div>`
+  );
+}
+
+function bindAiChatEvents_(containerEl) {
+  const input = containerEl.querySelector(".js-ai-chat-input");
+  if (input) {
+    input.addEventListener("input", () => { aiChatState_.draft = input.value; });
+    input.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        aiSendChat_(ev, input.value);
+      }
+    });
+  }
+  containerEl.querySelectorAll(".js-ai-mic-btn").forEach(btn => {
+    btn.addEventListener("click", ev => aiStartVoice_(ev));
+  });
+  containerEl.querySelectorAll(".js-ai-power-btn").forEach(btn => {
+    btn.addEventListener("click", ev => aiToggleEnabled_(ev));
+  });
+  containerEl.querySelectorAll(".js-ai-tts-btn").forEach(btn => {
+    btn.addEventListener("click", ev => aiToggleTts_(ev));
+  });
+  containerEl.querySelectorAll(".js-ai-send-btn").forEach(btn => {
+    btn.addEventListener("click", ev => aiSendChat_(ev, input ? input.value : aiChatState_.draft));
+  });
+}
+
 function buildAiConfidenceLineHtml_(displayData, localRec) {
   const gSpots = (sharedAiStats && sharedAiStats.globalSpots && typeof sharedAiStats.globalSpots === "object")
     ? sharedAiStats.globalSpots : {};
@@ -3645,6 +4021,7 @@ function buildAiSpotWidgetHtml(nowMs) {
       buildAiFilterBarHtml_() +
       buttonsHtml +
       (cleanFeedback ? `<div class="ai-fb-note">${escapeHtml(cleanFeedback)}</div>` : "") +
+      buildAiChatBarHtml_() +
     `</div>`
   );
 }
@@ -3657,6 +4034,7 @@ function bindAiWidgetEvents_(containerEl) {
   containerEl.querySelectorAll(".js-ai-nav-btn").forEach(btn => {
     btn.addEventListener("click", ev => window.triggerOpenBalanceNav(ev));
   });
+  bindAiChatEvents_(containerEl);
   containerEl.querySelectorAll(".js-ai-ask-btn").forEach(btn => {
     btn.addEventListener("click", ev => {
       const mode = btn.getAttribute("data-ai-mode") || "";
@@ -8783,4 +9161,3 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
-
