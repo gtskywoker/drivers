@@ -2042,7 +2042,24 @@ let lockedAiRecTs = 0;
 const AI_LOCK_HOLD_MS = 35 * 1000;
 
 let serverAiData = null;
-let serverAiBusy = false;
+let serverAiBusy = false; serverAiBusySinceTs = 0;
+let serverAiBusySinceTs = 0;
+setInterval(() => {
+  try {
+    let unlockedAny = false;
+    if (serverAiBusy && serverAiBusySinceTs && (Date.now() - serverAiBusySinceTs) > 18000) {
+      serverAiBusy = false; serverAiBusySinceTs = 0;
+      serverAiBusySinceTs = 0;
+      unlockedAny = true;
+    }
+    if (typeof aiChatState_ !== "undefined" && aiChatState_.busy && aiChatState_.busySinceTs && (Date.now() - aiChatState_.busySinceTs) > 18000) {
+      aiChatState_.busy = false;
+      aiChatState_.busySinceTs = 0;
+      unlockedAny = true;
+    }
+    if (unlockedAny && typeof renderMiniHudClock === "function") renderMiniHudClock(Date.now());
+  } catch (e) {}
+}, 5000);
 let serverAiFeedback = "";
 let currentBalanceNavTarget = null;
 const SHARED_AI_STATS_CACHE_KEY = "koh_shared_ai_stats_v1";
@@ -2481,9 +2498,13 @@ function callGasAiApi_(paramsObj) {
     }
   }
   const sep = base.indexOf("?") >= 0 ? "&" : "?";
-  return fetch(base + sep + q.toString(), { method: "GET" })
+  const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 15000) : null;
+  const opts = ctrl ? { method: "GET", signal: ctrl.signal } : { method: "GET" };
+  return fetch(base + sep + q.toString(), opts)
     .then(r => (r.ok ? r.json() : null))
-    .catch(() => null);
+    .catch(() => null)
+    .finally(() => { if (timer) clearTimeout(timer); });
 }
 
 function parseSheetTimestampMs_(rawTs) {
@@ -2813,7 +2834,7 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
 
   if (serverAiBusy) return Promise.resolve(false);
 
-  serverAiBusy = true;
+  serverAiBusy = true; serverAiBusySinceTs = Date.now();
   serverAiFeedback = customStatusText || "";
   renderMiniHudClock(Date.now());
 
@@ -2825,7 +2846,7 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
     mode: modeOverride || "",
     filters: JSON.stringify(aiFiveFilters)
   }).then(async res => {
-    serverAiBusy = false;
+    serverAiBusy = false; serverAiBusySinceTs = 0;
     if (!isTraccarLiveForMe_(Date.now())) {
       currentBalanceNavTarget = null;
       serverAiData = buildTraccarOffAiState_();
@@ -2843,7 +2864,7 @@ function syncServerAiSpot_(modeOverride = "", customStatusText = "") {
     flushPendingAiFilterSync_();
     return applied;
   }).catch(() => {
-    serverAiBusy = false;
+    serverAiBusy = false; serverAiBusySinceTs = 0;
     serverAiFeedback = "เชื่อมต่อ AI ไม่สำเร็จ ลองกดอีกครั้ง";
     renderMiniHudClock(Date.now());
     flushPendingAiFilterSync_();
@@ -2923,7 +2944,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     return;
   }
 
-  serverAiBusy = true;
+  serverAiBusy = true; serverAiBusySinceTs = Date.now();
   serverAiFeedback = 'กำลังส่งคำตอบ "' + cleanLabel + '" ให้ AI…';
   renderMiniHudClock(Date.now());
 
@@ -2935,7 +2956,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     reply: cleanId || cleanLabel,
     filters: JSON.stringify(aiFiveFilters)
   }).then(async res => {
-    serverAiBusy = false;
+    serverAiBusy = false; serverAiBusySinceTs = 0;
     if (!isTraccarLiveForMe_(Date.now())) {
       currentBalanceNavTarget = null;
       serverAiData = buildTraccarOffAiState_();
@@ -2959,7 +2980,7 @@ window.triggerServerAiReply = function(ev, actionId, actionLabel) {
     }
     renderMiniHudClock(Date.now());
   }).catch(() => {
-    serverAiBusy = false;
+    serverAiBusy = false; serverAiBusySinceTs = 0;
     serverAiFeedback = "ส่งคำตอบไม่สำเร็จ ลองกดใหม่อีกครั้ง";
     renderMiniHudClock(Date.now());
   });
@@ -3546,10 +3567,23 @@ let aiChatState_ = {
   mapUrl: "",
   spotName: "",
   signalText: "",
-  voiceGender: "male",
+  busySinceTs: 0,
+  personaRole: (function () { try { return JSON.parse(localStorage.getItem("kp_ai_last_profile") || "{}").personaRole || "jarvis"; } catch (e) { return "jarvis"; } })(),
+  nickname: (function () { try { return JSON.parse(localStorage.getItem("kp_ai_last_profile") || "{}").nickname || ""; } catch (e) { return ""; } })(),
+  voiceGender: (function () { try { return JSON.parse(localStorage.getItem("kp_ai_last_profile") || "{}").voiceGender || "male"; } catch (e) { return "male"; } })(),
   usedGemini: false
 };
 let aiChatRecog_ = null;
+
+function aiOfflineReply_() {
+  const r = aiChatState_.personaRole || "jarvis";
+  const isF = (["mom", "sis", "younger_f", "friend_f", "friday"].indexOf(r) >= 0);
+  const nick = aiChatState_.nickname ? (" " + aiChatState_.nickname) : "";
+  if (r === "dad") return "เน็ตสะดุดอยู่นะ" + (nick || " ลูก") + " พ่อยังอยู่ตรงนี้ แผนที่ใช้ได้ปกติ เช็กเน็ตแล้วค่อยคุยกันใหม่นะ";
+  if (r === "mom") return "เน็ตหลุดอยู่นะ" + (nick || " ลูก") + " แม่ยังอยู่ตรงนี้ แผนที่ใช้ได้ปกติ เช็กเน็ตแล้วค่อยทักมาใหม่นะลูก";
+  if (r === "friend" || r === "friend_f") return "เฮ้ยเน็ตหลุด" + (nick || " เพื่อน") + " แผนที่ยังใช้ได้ปกติ เช็กเน็ตแป๊บแล้วค่อยว่ากันใหม่";
+  return "ตอนนี้เน็ตสะดุด" + nick + " แผนที่และนำทางยังใช้ได้ปกติ ลองเช็กเน็ตแล้วค่อยคุยกันใหม่นะ" + (isF ? "คะ" : "ครับ");
+}
 
 function aiPickThaiVoice_(gender) {
   try {
@@ -3657,6 +3691,7 @@ function aiSendChat_(ev, overrideText) {
   if (!txt) return;
   aiProactiveIgnored_ = 0;
   aiChatState_.busy = true;
+  aiChatState_.busySinceTs = Date.now();
   aiChatState_.draft = "";
   aiChatState_.mapUrl = "";
   aiChatState_.signalText = "";
@@ -3664,12 +3699,16 @@ function aiSendChat_(ev, overrideText) {
   renderMiniHudClock(Date.now());
 
   const coords = (typeof getCurrentDriverCoords_ === "function") ? getCurrentDriverCoords_() : { lat: "", lon: "" };
+  const cardData = (typeof serverAiData !== "undefined" && serverAiData) ? serverAiData : null;
   const params = {
     action: "aichat",
     id: (typeof myId !== "undefined" && myId) ? myId : "guest_gps",
     lat: coords.lat,
     lon: coords.lon,
-    text: txt
+    text: txt,
+    cardSpot: (cardData && cardData.title) ? String(cardData.title).slice(0, 100) : ((typeof currentBalanceNavTarget !== "undefined" && currentBalanceNavTarget && currentBalanceNavTarget.name) ? String(currentBalanceNavTarget.name).slice(0, 100) : ""),
+    cardZone: (cardData && cardData.zoneName) ? String(cardData.zoneName).slice(0, 60) : "",
+    cardReason: (cardData && cardData.reason) ? String(cardData.reason).slice(0, 180) : ""
   };
   callGasAiApi_(params).then(res => {
     aiChatState_.busy = false;
@@ -3678,7 +3717,7 @@ function aiSendChat_(ev, overrideText) {
       aiChatState_.issueText = (!navigator.onLine)
         ? "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)"
         : ((res && res.reply) ? res.reply : "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)");
-      aiChatState_.reply = (res && res.reply) ? res.reply : "ติดต่อ AI ไม่ได้ชั่วคราว (แผนที่และระบบหลักยังใช้ได้ปกติ)";
+      aiChatState_.reply = (res && res.reply) ? res.reply : aiOfflineReply_();
       renderMiniHudClock(Date.now());
       return;
     }
@@ -3686,7 +3725,15 @@ function aiSendChat_(ev, overrideText) {
     aiChatState_.issueText = res.issueReason ? String(res.issueReason) : "";
     aiChatState_.reply = String(res.reply || "รับทราบครับ");
     aiChatState_.usedGemini = !!res.usedGemini;
+    if (res.personaRole) aiChatState_.personaRole = String(res.personaRole);
     if (res.voiceGender === "female" || res.voiceGender === "male") aiChatState_.voiceGender = res.voiceGender;
+    try {
+      localStorage.setItem("kp_ai_last_profile", JSON.stringify({
+        personaRole: aiChatState_.personaRole || "jarvis",
+        nickname: aiChatState_.nickname || "",
+        voiceGender: aiChatState_.voiceGender || "male"
+      }));
+    } catch (e) {}
     aiChatState_.mapUrl = (res.mapUrl && /^https:\/\//i.test(res.mapUrl)) ? res.mapUrl : "";
     aiChatState_.spotName = String(res.spotName || "");
     if (res.signal && res.signal.zoneName) {
@@ -3703,7 +3750,7 @@ function aiSendChat_(ev, overrideText) {
     aiChatState_.issueText = (!navigator.onLine)
       ? "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)"
       : "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)";
-    aiChatState_.reply = "เชื่อมต่อ AI ไม่สำเร็จ (แผนที่และนำทางยังใช้ได้ปกติ)";
+    aiChatState_.reply = aiOfflineReply_();
     renderMiniHudClock(Date.now());
   });
 }
@@ -3714,6 +3761,7 @@ function aiPollProactive_() {
   try {
     if (document.visibilityState === "hidden") return;
     if (typeof aiChatState_ === "undefined" || !aiChatState_.enabled || aiChatState_.busy || aiChatState_.listening) return;
+    if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("js-ai-chat-input")) return;
     const coords = (typeof getCurrentDriverCoords_ === "function") ? getCurrentDriverCoords_() : { lat: "", lon: "" };
     callGasAiApi_({
       action: "aiproactive",
@@ -4062,12 +4110,17 @@ function renderMiniHudClock(nowMs = Date.now()) {
   if (!unlocked || !isUiMinimized) return;
 
   if (miniHudPage === 0) {
-    const aiWidgetHtml = buildAiSpotWidgetHtml(nowMs);
-    hudEl.innerHTML =
-      `<div class="hud-page-stats">` +
-        aiWidgetHtml +
-      `</div>`;
-    bindAiWidgetEvents_(hudEl);
+    try {
+      const aiWidgetHtml = buildAiSpotWidgetHtml(nowMs);
+      hudEl.innerHTML =
+        `<div class="hud-page-stats">` +
+          aiWidgetHtml +
+        `</div>`;
+      bindAiWidgetEvents_(hudEl);
+    } catch (err) {
+      serverAiBusy = false; serverAiBusySinceTs = 0;
+      hudEl.innerHTML = `<div class="hud-page-stats"><div class="ai-widget-card"><div class="ai-spot-reason">การ์ดสะดุดชั่วคราว แผนที่ยังใช้ได้ปกติ</div><button type="button" class="ai-act-btn" onclick="location.reload()">รีโหลดหน้า</button></div></div>`;
+    }
   } else if (miniHudPage === 1) {
     const parts = bkkParts(nowMs);
     const slotBarHtml = buildSlotPossessionBarHtml(nowMs, parts.hh, null);
@@ -4721,9 +4774,9 @@ try {
   const _urlId = String(_qp.get("id") || _qp.get("deviceId") || "").trim();
   if (_urlId && _urlId.length <= 80 && !isPlaceholderDrvId_(_urlId)) {
     pinnedDrvId = _urlId;
-    localStorage.setItem(PINNED_DRV_STORAGE_KEY, _urlId);
+    try { localStorage.setItem(PINNED_DRV_STORAGE_KEY, _urlId); } catch (e) {}
   } else {
-    const _savedPin = String(localStorage.getItem(PINNED_DRV_STORAGE_KEY) || "").trim();
+    const _savedPin = (() => { try { return String(localStorage.getItem(PINNED_DRV_STORAGE_KEY) || "").trim(); } catch (e) { return ""; } })();
     if (_savedPin && !isPlaceholderDrvId_(_savedPin)) {
       pinnedDrvId = _savedPin;
     } else if (_savedPin) {
@@ -7254,7 +7307,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       let localOwner = localStorage.getItem(SR_OWNER_KEY);
       if (!localOwner) {
         localOwner = "dev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
-        localStorage.setItem(SR_OWNER_KEY, localOwner);
+        try { localStorage.setItem(SR_OWNER_KEY, localOwner); } catch (e) {}
       }
       return localOwner;
     } catch (e) {}
@@ -7461,6 +7514,13 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     return Math.round(total);
   }
 
+  function srBuildEntranceMapsUrl_(pts) {
+    if (!Array.isArray(pts) || pts.length < 1) return "#";
+    const p0 = pts[0];
+    const dest = Number(p0[0]).toFixed(6) + "," + Number(p0[1]).toFixed(6);
+    return "https://www.google.com/maps/dir/?api=1&travelmode=motorcycling&destination=" + encodeURIComponent(dest);
+  }
+
   function srBuildMapsDirUrl_(pts) {
     if (!Array.isArray(pts) || pts.length < 1) return "#";
     const fmt = p => Number(p[0]).toFixed(6) + "," + Number(p[1]).toFixed(6);
@@ -7468,10 +7528,24 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const dest = fmt(destPt);
     const base = "https://www.google.com/maps/dir/?api=1&travelmode=motorcycling&destination=" + encodeURIComponent(dest);
     if (pts.length >= 2) {
+      // Pick entrance + up to 2 spaced real curve points (max 3 waypoints) to discourage detours
+      const wps = [];
+      const cand = (pts.length > 4 && typeof srSimplifyPoints_ === "function") ? srSimplifyPoints_(pts, 5) : pts;
       const startPt = pts[0];
-      const gapM = srDistM_(Number(startPt[0]), Number(startPt[1]), Number(destPt[0]), Number(destPt[1]));
-      if (gapM >= 25) {
-        return base + "&waypoints=" + encodeURIComponent(fmt(startPt));
+      if (srDistM_(Number(startPt[0]), Number(startPt[1]), Number(destPt[0]), Number(destPt[1])) >= 25) {
+        wps.push(startPt);
+      }
+      if (cand.length >= 3) {
+        for (let i = 1; i < cand.length - 1 && wps.length < 3; i++) {
+          const cur = cand[i];
+          const prev = wps.length ? wps[wps.length - 1] : null;
+          const farPrev = !prev || srDistM_(Number(prev[0]), Number(prev[1]), Number(cur[0]), Number(cur[1])) >= 35;
+          const farDest = srDistM_(Number(cur[0]), Number(cur[1]), Number(destPt[0]), Number(destPt[1])) >= 30;
+          if (farPrev && farDest) wps.push(cur);
+        }
+      }
+      if (wps.length) {
+        return base + "&waypoints=" + encodeURIComponent(wps.map(fmt).join("|"));
       }
     }
     return base;
@@ -7758,6 +7832,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     box.innerHTML = orphanClearHtml + items.map((m, idx) => {
       const r = m.route;
       const mapsUrl = srBuildMapsDirUrl_(r.points);
+      const entranceUrl = srBuildEntranceMapsUrl_(r.points);
       const safeNote = escapeHtml(r.note || ("ทางเข้าบ้าน #" + (idx + 1)));
       const badge = m.badge || "";
       const isDrawn = !!(srActiveDrawId && srLayerGroup && String(srActiveDrawId) === String(r.id));
@@ -7781,7 +7856,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
             (isDrawn
               ? `<button type="button" class="sr-btn is-clear js-sr-clear" data-sr-id="${escapeHtml(r.id)}">ซ่อนเส้นบนแผนที่</button>`
               : `<button type="button" class="sr-btn is-teal js-sr-draw" data-sr-id="${escapeHtml(r.id)}">วาดลูกศรบนแผนที่</button>`) +
-            `<a class="sr-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">เปิดนำทาง</a>` +
+            `<a class="sr-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(entranceUrl)}" style="background:#0284c7;color:#fff;">ไปปากทางเข้า (จุดฟ้า)</a>` +
+            `<a class="sr-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">ไปปลายทาง (จุดแดง)</a>` +
           `</div>` +
           `<div class="sr-vote-row">` +
             `<span class="sr-vote-label">ทางนี้ใช้ได้จริงไหม?</span>` +
@@ -8704,7 +8780,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       srUpdateBanner_();
     } else {
       srClearActiveRec_();
-      const savedDrawId = localStorage.getItem(SR_ACTIVE_DRAW_KEY);
+      const savedDrawId = (() => { try { return localStorage.getItem(SR_ACTIVE_DRAW_KEY); } catch (e) { return null; } })();
       if (savedDrawId) {
         if (srRoutesCache && srRoutesCache[savedDrawId]) {
           srDrawRouteOnMap_(srRoutesCache[savedDrawId]);
