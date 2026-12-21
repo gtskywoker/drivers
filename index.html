@@ -2042,13 +2042,13 @@ let lockedAiRecTs = 0;
 const AI_LOCK_HOLD_MS = 35 * 1000;
 
 let serverAiData = null;
-let serverAiBusy = false; serverAiBusySinceTs = 0;
+let serverAiBusy = false;
 let serverAiBusySinceTs = 0;
 setInterval(() => {
   try {
     let unlockedAny = false;
     if (serverAiBusy && serverAiBusySinceTs && (Date.now() - serverAiBusySinceTs) > 18000) {
-      serverAiBusy = false; serverAiBusySinceTs = 0;
+      serverAiBusy = false;
       serverAiBusySinceTs = 0;
       unlockedAny = true;
     }
