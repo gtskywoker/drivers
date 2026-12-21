@@ -2052,7 +2052,7 @@ setInterval(() => {
       serverAiBusySinceTs = 0;
       unlockedAny = true;
     }
-    if (typeof aiChatState_ !== "undefined" && aiChatState_.busy && aiChatState_.busySinceTs && (Date.now() - aiChatState_.busySinceTs) > 18000) {
+    if (typeof aiChatState_ !== "undefined" && aiChatState_.busy && aiChatState_.busySinceTs && (Date.now() - aiChatState_.busySinceTs) > 28000) {
       aiChatState_.busy = false;
       aiChatState_.busySinceTs = 0;
       unlockedAny = true;
@@ -2499,7 +2499,7 @@ function callGasAiApi_(paramsObj) {
   }
   const sep = base.indexOf("?") >= 0 ? "&" : "?";
   const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 15000) : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 25000) : null;
   const opts = ctrl ? { method: "GET", signal: ctrl.signal } : { method: "GET" };
   return fetch(base + sep + q.toString(), opts)
     .then(r => (r.ok ? r.json() : null))
@@ -3759,6 +3759,16 @@ function aiSendChat_(ev, overrideText) {
   aiChatState_.mapUrl = "";
   aiChatState_.signalText = "";
   aiChatState_.reply = "กำลังคิดคำตอบ...";
+  // Unlock Android Chrome TTS within the user tap gesture so delayed replies still speak
+  try {
+    if (aiChatState_.ttsOn && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const _uUnlock = new SpeechSynthesisUtterance(" ");
+      _uUnlock.volume = 0;
+      _uUnlock.lang = "th-TH";
+      window.speechSynthesis.speak(_uUnlock);
+    }
+  } catch (e) {}
   renderMiniHudClock(Date.now());
 
   const coords = (typeof getCurrentDriverCoords_ === "function") ? getCurrentDriverCoords_() : { lat: "", lon: "" };
@@ -3782,6 +3792,7 @@ function aiSendChat_(ev, overrideText) {
         : ((res && res.reply) ? res.reply : "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)");
       aiChatState_.reply = (res && res.reply) ? res.reply : aiOfflineReply_();
       renderMiniHudClock(Date.now());
+      aiSpeakText_(aiChatState_.reply);
       return;
     }
     aiChatState_.failStreak = 0;
