@@ -3642,6 +3642,8 @@ function aiToggleTts_(ev) {
   renderMiniHudClock(Date.now());
 }
 
+let aiVoiceSendTimer_ = null;
+
 function aiStartVoice_(ev) {
   if (ev) ev.stopPropagation();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3651,35 +3653,96 @@ function aiStartVoice_(ev) {
     return;
   }
   if (aiChatState_.listening && aiChatRecog_) {
+    if (aiVoiceSendTimer_) { clearTimeout(aiVoiceSendTimer_); aiVoiceSendTimer_ = null; }
     try { aiChatRecog_.stop(); } catch (e) {}
     return;
   }
+  // Cancel any active TTS so Android Chrome releases audio focus to the mic
+  try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+  if (aiVoiceSendTimer_) { clearTimeout(aiVoiceSendTimer_); aiVoiceSendTimer_ = null; }
+
+  let capturedText = "";
+  let sent = false;
+  let hadFatalError = false;
+
+  const flushAndSend = () => {
+    if (aiVoiceSendTimer_) { clearTimeout(aiVoiceSendTimer_); aiVoiceSendTimer_ = null; }
+    const text = String(capturedText || "").trim();
+    if (!text || sent) return;
+    sent = true;
+    aiChatState_.listening = false;
+    aiChatState_.draft = text;
+    try { if (aiChatRecog_) aiChatRecog_.stop(); } catch (e) {}
+    aiSendChat_(null, text);
+  };
+
   try {
     const rec = new SR();
     aiChatRecog_ = rec;
     rec.lang = "th-TH";
-    rec.interimResults = false;
+    rec.interimResults = true;
+    rec.continuous = true;
     rec.maxAlternatives = 1;
     aiChatState_.listening = true;
+    aiChatState_.issueText = "";
     renderMiniHudClock(Date.now());
+
     rec.onresult = function (event) {
-      const spoken = (event && event.results && event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
-      if (spoken.trim()) {
-        aiChatState_.draft = spoken.trim();
-        aiSendChat_(null, spoken.trim());
+      let full = "";
+      if (event && event.results) {
+        for (let i = 0; i < event.results.length; i++) {
+          const r = event.results[i];
+          if (r && r[0] && r[0].transcript) full += r[0].transcript;
+        }
       }
+      const trimmed = full.trim();
+      if (!trimmed) return;
+      capturedText = trimmed;
+      aiChatState_.draft = trimmed;
+      document.querySelectorAll(".js-ai-chat-input").forEach(el => { el.value = trimmed; });
+      if (aiVoiceSendTimer_) clearTimeout(aiVoiceSendTimer_);
+      aiVoiceSendTimer_ = setTimeout(flushAndSend, 1500);
     };
-    rec.onerror = function () {
+
+    rec.onerror = function (event) {
+      if (aiVoiceSendTimer_) { clearTimeout(aiVoiceSendTimer_); aiVoiceSendTimer_ = null; }
+      const err = (event && event.error) ? String(event.error) : "";
+      if (err === "aborted") {
+        aiChatState_.listening = false;
+        renderMiniHudClock(Date.now());
+        return;
+      }
+      hadFatalError = true;
       aiChatState_.listening = false;
+      if (err === "not-allowed" || err === "service-not-allowed") {
+        aiChatState_.reply = "ยังไม่ได้อนุญาตใช้ไมค์ครับ กดรูปกุญแจ/ตั้งค่ามุมบนของเว็บแล้วเปิดอนุญาตไมโครโฟน";
+      } else if (err === "no-speech") {
+        if (!capturedText) aiChatState_.reply = "ยังไม่ได้ยินเสียงเลย ลองกดไมค์แล้วพูดใกล้ๆ อีกทีนะครับ";
+      } else if (err === "audio-capture") {
+        aiChatState_.reply = "ไม่พบไมโครโฟน หรือมีแอปอื่นใช้งานไมค์อยู่ครับ";
+      } else if (err === "network") {
+        aiChatState_.reply = "ระบบฟังเสียงต่อเน็ตไม่ได้ ลองเช็กสัญญาณหรือพิมพ์แทนนะครับ";
+      } else {
+        aiChatState_.reply = "ไมค์ตัดชั่วคราว ลองกดพูดใหม่อีกทีนะครับ";
+      }
       renderMiniHudClock(Date.now());
     };
+
     rec.onend = function () {
+      if (aiVoiceSendTimer_) { clearTimeout(aiVoiceSendTimer_); aiVoiceSendTimer_ = null; }
       aiChatState_.listening = false;
+      if (!sent && !hadFatalError && capturedText.trim()) {
+        flushAndSend();
+        return;
+      }
       renderMiniHudClock(Date.now());
     };
+
     rec.start();
   } catch (e) {
+    if (aiVoiceSendTimer_) { clearTimeout(aiVoiceSendTimer_); aiVoiceSendTimer_ = null; }
     aiChatState_.listening = false;
+    aiChatState_.reply = "เปิดไมค์ไม่สำเร็จ ลองรีเฟรชหน้าเว็บหรือพิมพ์คุยแทนได้ครับ";
     renderMiniHudClock(Date.now());
   }
 }
