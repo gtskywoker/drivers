@@ -3859,7 +3859,7 @@ function aiSendChat_(ev, overrideText) {
       window.speechSynthesis.speak(_uUnlock);
     }
   } catch (e) {}
-  renderMiniHudClock(Date.now());
+  renderMiniHudClock(Date.now(), true);
 
   const coords = (typeof getCurrentDriverCoords_ === "function") ? getCurrentDriverCoords_() : { lat: "", lon: "" };
   const cardData = (typeof serverAiData !== "undefined" && serverAiData) ? serverAiData : null;
@@ -4268,12 +4268,18 @@ function bindAiWidgetEvents_(containerEl) {
   });
 }
 
-function renderMiniHudClock(nowMs = Date.now()) {
+function renderMiniHudClock(nowMs = Date.now(), force = false) {
   const hudEl = document.getElementById("miniHudClock");
   if (!hudEl) return;
   if (!unlocked || !isUiMinimized) return;
 
   if (miniHudPage === 0) {
+    if (!force) {
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.classList && activeEl.classList.contains("js-ai-chat-input") && hudEl.contains(activeEl)) {
+        return;
+      }
+    }
     try {
       const aiWidgetHtml = buildAiSpotWidgetHtml(nowMs);
       hudEl.innerHTML =
