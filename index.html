@@ -2887,6 +2887,14 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
     navUrl: (!aiEnabled || needLocation) ? "#" : ((currentBalanceNavTarget && currentBalanceNavTarget.url) || linkUrl || "#")
   };
   serverAiFeedback = "";
+  try {
+    if (typeof aiChatState_ === "object" && aiChatState_ && currentBalanceNavTarget && currentBalanceNavTarget.url) {
+      if (aiChatState_.mapUrl) {
+        aiChatState_.mapUrl = currentBalanceNavTarget.url;
+        aiChatState_.spotName = String(currentBalanceNavTarget.name || "");
+      }
+    }
+  } catch (e) {}
   return true;
 }
 
@@ -3122,6 +3130,14 @@ window.triggerOpenBalanceNav = function(ev) {
     }
   }
   if (!targetUrl || targetUrl === "#") return;
+  try {
+    if (typeof aiChatState_ === "object" && aiChatState_ && aiChatState_.mapUrl) {
+      aiChatState_.mapUrl = targetUrl;
+      if (currentBalanceNavTarget && currentBalanceNavTarget.name) {
+        aiChatState_.spotName = String(currentBalanceNavTarget.name);
+      }
+    }
+  } catch (e) {}
   window.open(targetUrl, "_blank", "noopener,noreferrer");
 };
 
@@ -3945,6 +3961,32 @@ function aiSendChat_(ev, overrideText) {
     } catch (e) {}
     aiChatState_.mapUrl = (res.mapUrl && /^https:\/\//i.test(res.mapUrl)) ? res.mapUrl : "";
     aiChatState_.spotName = String(res.spotName || "");
+    // Keep top recommendation card & top nav button synced with AI's suggested zone/spot
+    if (aiChatState_.mapUrl && aiChatState_.spotName) {
+      const curName = (currentBalanceNavTarget && currentBalanceNavTarget.name) ? String(currentBalanceNavTarget.name).trim() : "";
+      if (aiChatState_.spotName !== curName) {
+        let mLat = null, mLon = null;
+        try {
+          const dm = aiChatState_.mapUrl.match(/destination=([+-]?\d+(?:\.\d+)?)(?:,|%2C)([+-]?\d+(?:\.\d+)?)/i);
+          if (dm) { mLat = parseFloat(dm[1]); mLon = parseFloat(dm[2]); }
+        } catch (e) {}
+        currentBalanceNavTarget = {
+          spotId: "ai_" + String(res.zone || aiChatState_.spotName),
+          lat: Number.isFinite(mLat) ? mLat : null,
+          lon: Number.isFinite(mLon) ? mLon : null,
+          name: aiChatState_.spotName,
+          url: aiChatState_.mapUrl
+        };
+        if (typeof serverAiData === "object" && serverAiData) {
+          serverAiData = Object.assign({}, serverAiData, {
+            title: "จุดรองาน: " + aiChatState_.spotName,
+            spotName: aiChatState_.spotName,
+            zoneKey: res.zone || serverAiData.zoneKey || "",
+            navUrl: aiChatState_.mapUrl
+          });
+        }
+      }
+    }
     if (res.signal && res.signal.zoneName) {
       aiChatState_.signalText = (res.signal.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)";
     }
