@@ -540,28 +540,28 @@
     right:0;
     top:50%;
     transform:translateY(-50%);
-    width:42px;
-    height:42px;
+    width:40px;
+    height:40px;
     padding:0;
-    border:1px solid rgba(148,163,184,.55);
+    border:1px solid rgba(148,163,184,.36);
     border-right:0;
-    border-radius:15px 0 0 15px;
-    background:linear-gradient(145deg,rgba(30,41,59,.95),rgba(15,23,42,.95));
-    color:#f8fafc;
-    box-shadow:-3px 5px 14px rgba(15,23,42,.32), inset 0 1px 0 rgba(255,255,255,.16);
+    border-radius:12px 0 0 12px;
+    background:rgba(15,23,42,.82);
+    color:#e2e8f0;
+    box-shadow:-2px 4px 12px rgba(15,23,42,.22);
     cursor:pointer;
     align-items:center;
     justify-content:center;
-    backdrop-filter:blur(6px);
-    -webkit-backdrop-filter:blur(6px);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
     transition:transform .18s ease, background .2s ease, border-color .2s ease;
   }
-  #miniDockBtn:active{transform:translateY(-50%) scale(.93)}
-  #miniDockBtn svg{width:20px;height:20px;flex-shrink:0}
+  #miniDockBtn:active{transform:translateY(-50%) scale(.94)}
+  #miniDockBtn svg{width:19px;height:19px;flex-shrink:0}
   #miniDockBtn.is-minimized{
-    background:linear-gradient(145deg,#0d9488,#0f766e);
-    border-color:#5eead4;
-    box-shadow:-3px 5px 14px rgba(13,148,136,.38), inset 0 1px 0 rgba(255,255,255,.25);
+    background:rgba(13,148,136,.92);
+    border-color:rgba(94,234,212,.6);
+    color:#fff;
   }
 
   #driveWidgetBtn{
@@ -569,26 +569,26 @@
     position:fixed;
     z-index:1100;
     right:0;
-    top:calc(50% + 56px);
+    top:calc(50% + 48px);
     transform:translateY(-50%);
-    width:42px;
-    height:42px;
+    width:40px;
+    height:40px;
     padding:0;
-    border:1px solid rgba(251,191,36,.48);
+    border:1px solid rgba(148,163,184,.36);
     border-right:0;
-    border-radius:15px 0 0 15px;
-    background:linear-gradient(145deg,rgba(30,41,59,.95),rgba(15,23,42,.95));
-    color:#fbbf24;
-    box-shadow:-3px 5px 14px rgba(15,23,42,.32), inset 0 1px 0 rgba(255,255,255,.14);
+    border-radius:12px 0 0 12px;
+    background:rgba(15,23,42,.82);
+    color:#e2e8f0;
+    box-shadow:-2px 4px 12px rgba(15,23,42,.22);
     cursor:pointer;
     align-items:center;
     justify-content:center;
-    backdrop-filter:blur(6px);
-    -webkit-backdrop-filter:blur(6px);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
     transition:transform .18s ease, background .2s ease, border-color .2s ease;
   }
-  #driveWidgetBtn:active{transform:translateY(-50%) scale(.93);background:#1e293b}
-  #driveWidgetBtn svg{width:20px;height:20px;flex-shrink:0}
+  #driveWidgetBtn:active{transform:translateY(-50%) scale(.94);background:#1e293b}
+  #driveWidgetBtn svg{width:19px;height:19px;flex-shrink:0}
 
   #miniHudClock{
     display:none;
@@ -1477,23 +1477,25 @@
     background:rgba(15,23,42,.92);text-align:center
   }
   #idDrawerTab{
-    position:fixed;left:0;top:44%;transform:translateY(-50%);z-index:1150;
-    border:1px solid rgba(148,163,184,.45);border-left:0;border-radius:0 12px 12px 0;
-    padding:12px 7px;background:rgba(15,23,42,.88);color:#e2e8f0;
-    font:700 12px system-ui,"Noto Sans Thai",sans-serif;letter-spacing:.5px;
-    box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer;
-    writing-mode:vertical-rl;text-orientation:mixed;backdrop-filter:blur(6px)
+    display:none;position:fixed;right:0;top:calc(50% - 48px);transform:translateY(-50%);z-index:1100;
+    width:40px;height:40px;padding:0;align-items:center;justify-content:center;
+    border:1px solid rgba(148,163,184,.36);border-right:0;border-radius:12px 0 0 12px;
+    background:rgba(15,23,42,.82);color:#e2e8f0;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;letter-spacing:.4px;
+    box-shadow:-2px 4px 12px rgba(15,23,42,.22);cursor:pointer;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    transition:transform .18s ease, background .2s ease
   }
-  #idDrawerTab:active{background:rgba(30,41,59,.96)}
+  #idDrawerTab:active{transform:translateY(-50%) scale(.94);background:#1e293b}
   #idDrawerBackdrop{
     display:none;position:fixed;inset:0;z-index:2600;background:rgba(2,6,23,.48)
   }
   #idDrawerBackdrop.is-open{display:block}
   #idDrawer{
-    position:fixed;top:0;left:0;bottom:0;z-index:2610;width:270px;max-width:84vw;
+    position:fixed;top:0;right:0;bottom:0;z-index:2610;width:270px;max-width:84vw;
     box-sizing:border-box;padding:22px 16px;background:#0f172a;color:#f8fafc;
-    border-right:1px solid rgba(148,163,184,.28);box-shadow:6px 0 24px rgba(0,0,0,.4);
-    transform:translateX(-105%);transition:transform .22s ease;
+    border-left:1px solid rgba(148,163,184,.28);box-shadow:-6px 0 24px rgba(0,0,0,.38);
+    transform:translateX(105%);transition:transform .22s ease;
     display:flex;flex-direction:column;gap:12px;font-family:system-ui,"Noto Sans Thai",sans-serif
   }
   #idDrawer.is-open{transform:translateX(0)}
@@ -6696,6 +6698,7 @@ function lockToGate(msg) {
   document.getElementById("alertFab").style.display = "none";
   const _srF1 = document.getElementById("secretRouteFab"); if (_srF1) _srF1.style.display = "none";
   document.getElementById("miniDockBtn").style.display = "none";
+  const _idTab1 = document.getElementById("idDrawerTab"); if (_idTab1) _idTab1.style.display = "none";
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
@@ -7084,6 +7087,7 @@ function unlockView() {
   const _srF2 = document.getElementById("secretRouteFab"); if (_srF2) _srF2.style.display = "inline-flex";
   document.getElementById("miniDockBtn").style.display = "flex";
   document.getElementById("driveWidgetBtn").style.display = "flex";
+  const _idTab2 = document.getElementById("idDrawerTab"); if (_idTab2) _idTab2.style.display = "flex";
   document.getElementById("switchBtn").style.display = "inline-flex";
   startWatch();
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc);
