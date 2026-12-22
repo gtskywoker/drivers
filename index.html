@@ -1526,6 +1526,24 @@
     border:1px solid rgba(248,250,252,.28);border-radius:10px;padding:10px 14px;
     background:transparent;color:#e2e8f0;font:600 13.5px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
   }
+  #srCalibConfirmBar{
+    display:none;position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:1350;
+    width:min(340px,calc(100vw - 24px));box-sizing:border-box;
+    padding:12px 14px;border-radius:14px;background:rgba(15,23,42,.95);color:#f8fafc;
+    border:1.5px solid rgba(249,115,22,.65);box-shadow:0 8px 24px rgba(0,0,0,.38);
+    font-family:system-ui,"Noto Sans Thai",sans-serif;text-align:center
+  }
+  #srCalibConfirmBar.is-show{display:block}
+  #srCalibConfirmText{margin:0 0 10px;font-size:13.5px;font-weight:700;color:#fed7aa;line-height:1.4}
+  .sr-calib-actions{display:flex;gap:8px}
+  .sr-calib-yes{
+    flex:1;border:0;border-radius:10px;padding:10px 12px;background:#1f8a5b;color:#fff;
+    font:700 13.5px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
+  }
+  .sr-calib-no{
+    flex:1;border:1px solid rgba(248,250,252,.32);border-radius:10px;padding:10px 12px;
+    background:transparent;color:#e2e8f0;font:600 13.5px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
+  }
   #gateConfirmBox.is-show{display:block}
   #gateConfirmText{margin:0 0 10px;font-size:14px;font-weight:700;color:#e2e8f0;line-height:1.45}
   .gate-confirm-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -1857,6 +1875,13 @@
   <button id="gobtn" class="primary-gate-btn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
   <p id="gerr" style="color:#fca5a5"></p>
   <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
+</div>
+<div id="srCalibConfirmBar" role="region" aria-live="polite">
+  <p id="srCalibConfirmText"></p>
+  <div class="sr-calib-actions">
+    <button id="srCalibAcceptBtn" class="sr-calib-yes" type="button">ใช้ทางใหม่</button>
+    <button id="srCalibKeepBtn" class="sr-calib-no" type="button">เก็บทางเดิม</button>
+  </div>
 </div>
 <button id="idDrawerTab" type="button" aria-label="เปิดแถบเปลี่ยน ID เครื่อง">ID</button>
 <div id="idDrawerBackdrop"></div>
@@ -7418,9 +7443,13 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   let srCalibToastText = "";
   const SR_CALIB_MAX_MS = 5 * 60 * 1000;
   const SR_CALIB_LEAVE_M = 25;
-  const SR_CALIB_MATCH_M = 60;
+  const SR_CALIB_MATCH_M = 22;
+  const SR_CALIB_MIN_ENTRY_LEN_M = 120;
   const SR_CALIB_MIN_SAVE_M = 40;
   const SR_CALIB_MIN_RATIO = 0.85;
+  const SR_CALIB_MIN_VALID_RATIO = 0.45;
+  const SR_CALIB_MAX_ACC_M = 35;
+  const SR_CALIB_ENDPOINT_TOL_M = 25;
 
   function srUnlockAudio_() {
     try {
@@ -7535,7 +7564,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     srStopCalibration_();
     if (!navigator.geolocation || !routeObj || !Array.isArray(routeObj.points) || routeObj.points.length < 2) return;
     const entryLen = Number(routeObj.lengthM) || srTotalLenM_(routeObj.points);
-    if (entryLen < SR_CALIB_MIN_SAVE_M) return;
+    if (entryLen < SR_CALIB_MIN_ENTRY_LEN_M) return;
     srCalibExpireTimer = setTimeout(() => { srStopCalibration_(); }, SR_CALIB_MAX_MS);
     srCalibCtx = {
       routeId: routeObj.id,
@@ -7555,7 +7584,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
           return;
         }
         const acc = Number(pos.coords.accuracy) || 999;
-        if (acc > 85) return;
+        if (acc > SR_CALIB_MAX_ACC_M) return;
         const lat = pos.coords.latitude, lon = pos.coords.longitude;
         if (!c.rawPts.length || srDistM_(c.rawPts[c.rawPts.length - 1][0], c.rawPts[c.rawPts.length - 1][1], lat, lon) >= SR_MIN_STEP_M) {
           c.rawPts.push([lat, lon]);
@@ -7579,23 +7608,28 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
             srStopCalibration_();
             const existing = srRoutesCache[oldId];
             if (!existing || !srIsOwner_(existing)) return;
-            if (cleanExit.length >= 2 && exitLen <= oldLen * SR_CALIB_MIN_RATIO && (oldLen - exitLen) >= SR_CALIB_MIN_SAVE_M) {
-              existing.points = cleanExit.slice().reverse().map(p => [Number(p[0].toFixed(6)), Number(p[1].toFixed(6))]);
-              existing.lengthM = exitLen;
-              existing.updatedAt = Date.now();
-              existing.calibratedAt = Date.now();
-              srRoutesCache[oldId] = existing;
-              srSaveCache_();
-              fetch(dbNodeUrl("secretRoutes/" + encodeURIComponent(oldId) + ".json"), {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(existing)
-              }).catch(() => {});
-              if (srActiveDrawId === oldId) srDrawRouteOnMap_(existing);
-              srPlayBeep_("calibrated");
-              srShowCalibToast_("สอบเทียบแล้ว: " + oldLen + " → " + exitLen + " ม.");
-              srSetStatus_("สอบเทียบเส้นทางอัตโนมัติแล้ว (เดิม ~" + oldLen + " ม. → ใหม่ ~" + exitLen + " ม.)");
-              srRefreshCurrentView_();
+            const newEntrancePt = cleanExit.length >= 2 ? cleanExit[cleanExit.length - 1] : null;
+            const newHousePt = cleanExit.length >= 2 ? cleanExit[0] : null;
+            const startGapM = newEntrancePt ? srDistM_(newEntrancePt[0], newEntrancePt[1], c.entryStart[0], c.entryStart[1]) : 9999;
+            const endGapM = newHousePt ? srDistM_(newHousePt[0], newHousePt[1], c.houseEnd[0], c.houseEnd[1]) : 9999;
+            if (
+              cleanExit.length >= 2 &&
+              exitLen >= oldLen * SR_CALIB_MIN_VALID_RATIO &&
+              exitLen <= oldLen * SR_CALIB_MIN_RATIO &&
+              (oldLen - exitLen) >= SR_CALIB_MIN_SAVE_M &&
+              startGapM <= SR_CALIB_ENDPOINT_TOL_M &&
+              endGapM <= SR_CALIB_ENDPOINT_TOL_M
+            ) {
+              const origPts = Array.isArray(existing.points) ? existing.points.map(p => [Number(p[0]), Number(p[1])]) : [];
+              if (origPts.length < 2) return;
+              const lockedStart = [Number(origPts[0][0].toFixed(6)), Number(origPts[0][1].toFixed(6))];
+              const lockedEnd = [Number(origPts[origPts.length - 1][0].toFixed(6)), Number(origPts[origPts.length - 1][1].toFixed(6))];
+              const midPts = cleanExit.slice().reverse().slice(1, -1).map(p => [Number(p[0].toFixed(6)), Number(p[1].toFixed(6))]);
+              const proposedPts = [lockedStart].concat(midPts).concat([lockedEnd]);
+              const proposedLen = srTotalLenM_(proposedPts);
+              if (proposedLen <= oldLen * SR_CALIB_MIN_RATIO && (oldLen - proposedLen) >= SR_CALIB_MIN_SAVE_M) {
+                srShowCalibProposal_(oldId, oldLen, proposedLen, proposedPts, origPts);
+              }
             }
           }
         }
@@ -7605,6 +7639,79 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     );
     srUpdateBanner_();
   }
+
+  let srCalibProposal = null;
+  let srCalibPreviewLayer = null;
+
+  function srClearCalibProposal_() {
+    srCalibProposal = null;
+    if (srCalibPreviewLayer && typeof map !== "undefined" && map) {
+      try { map.removeLayer(srCalibPreviewLayer); } catch (e) {}
+    }
+    srCalibPreviewLayer = null;
+    const bar = document.getElementById("srCalibConfirmBar");
+    if (bar) bar.classList.remove("is-show");
+  }
+
+  function srShowCalibProposal_(routeId, oldLen, newLen, proposedPts, oldPts) {
+    srClearCalibProposal_();
+    srCalibProposal = { routeId, oldLen, newLen, proposedPts, oldPts };
+    if (typeof map !== "undefined" && map && typeof L !== "undefined") {
+      srCalibPreviewLayer = L.polyline(proposedPts, {
+        color: "#f97316", weight: 5, opacity: 0.95, dashArray: "7 6"
+      }).addTo(map);
+      if (srActiveDrawId !== routeId && srRoutesCache[routeId]) {
+        srDrawRouteOnMap_(srRoutesCache[routeId]);
+      }
+      try { map.fitBounds(L.latLngBounds(proposedPts.concat(oldPts)), { padding: [54, 54], maxZoom: 18 }); } catch (e) {}
+    }
+    const txt = document.getElementById("srCalibConfirmText");
+    const bar = document.getElementById("srCalibConfirmBar");
+    if (txt) txt.textContent = "เจอทางตรงกว่า: " + oldLen + " → " + newLen + " ม. (เส้นประส้ม · จุดฟ้า/แดงเดิม)";
+    if (bar) bar.classList.add("is-show");
+    srPlayBeep_("calibrated");
+  }
+
+  (function bindCalibConfirmButtons_() {
+    const yesBtn = document.getElementById("srCalibAcceptBtn");
+    const noBtn = document.getElementById("srCalibKeepBtn");
+    if (yesBtn) {
+      yesBtn.addEventListener("click", () => {
+        const p = srCalibProposal;
+        if (!p) return;
+        const existing = srRoutesCache[p.routeId];
+        if (!existing || !srIsOwner_(existing)) {
+          srClearCalibProposal_();
+          return;
+        }
+        existing.prevPoints = p.oldPts;
+        existing.prevLengthM = p.oldLen;
+        existing.points = p.proposedPts;
+        existing.lengthM = p.newLen;
+        existing.updatedAt = Date.now();
+        existing.calibratedAt = Date.now();
+        srRoutesCache[p.routeId] = existing;
+        srSaveCache_();
+        fetch(dbNodeUrl("secretRoutes/" + encodeURIComponent(p.routeId) + ".json"), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(existing)
+        }).catch(() => {});
+        const savedOld = p.oldLen, savedNew = p.newLen, savedId = p.routeId;
+        srClearCalibProposal_();
+        if (srActiveDrawId === savedId) srDrawRouteOnMap_(existing);
+        srShowCalibToast_("อัปเดตแล้ว: " + savedOld + " → " + savedNew + " ม.");
+        srSetStatus_("อัปเดตช่วงกลางเส้นทางแล้ว (จุดฟ้า/แดงเดิม · สำรองเส้นเดิมไว้)");
+        srRefreshCurrentView_();
+      });
+    }
+    if (noBtn) {
+      noBtn.addEventListener("click", () => {
+        srClearCalibProposal_();
+        srShowCalibToast_("เก็บทางเดิมไว้แล้ว");
+      });
+    }
+  })();
 
   function srGetOwnerId_() {
     try {
