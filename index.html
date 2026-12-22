@@ -86,6 +86,9 @@
   .zone .zn{color:inherit;font-weight:700}
   .zone .g{color:#15803d;margin-right:8px}
   .zone .o{color:#c26d1f}
+  .zone .z-sig{display:inline-block;margin-bottom:2px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.35;white-space:nowrap}
+  .zone .z-sig.surge{background:#fef3c7;color:#b45309;border:1px solid rgba(217,119,6,.45)}
+  .zone .z-sig.rain{background:#dbeafe;color:#1d4ed8;border:1px solid rgba(37,99,235,.4)}
   .zone.heat-1{background:#fff7ed;color:#431407;border-color:rgba(217,119,36,.32)}
   .zone.heat-2{background:#ffedd5;color:#431407;border-color:rgba(217,119,36,.45)}
   .zone.heat-3{background:#fed7aa;color:#3b1606;border-color:rgba(194,109,31,.58)}
@@ -3990,6 +3993,9 @@ function aiSendChat_(ev, overrideText) {
     if (res.signal && res.signal.zoneName) {
       aiChatState_.signalText = (res.signal.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)";
     }
+    if (Array.isArray(res.signals) || res.signal) {
+      applyLiveZoneSignals_(res.signals, res.signal);
+    }
     renderMiniHudClock(Date.now());
     aiSpeakText_(aiChatState_.reply);
     if (res.action === "switch_spot" && typeof window.triggerServerAiReply === "function") {
@@ -4006,6 +4012,37 @@ function aiSendChat_(ev, overrideText) {
   });
 }
 
+let liveZoneSignals_ = [];
+const LIVE_SIGNAL_TTL_MS_ = 25 * 60 * 1000;
+function pruneLiveZoneSignals_() {
+  const now = Date.now();
+  liveZoneSignals_ = (liveZoneSignals_ || []).filter(s => s && s.zoneKey && s.ts && (now - Number(s.ts)) < LIVE_SIGNAL_TTL_MS_);
+  return liveZoneSignals_;
+}
+function applyLiveZoneSignals_(list, single) {
+  let changed = false;
+  if (Array.isArray(list)) {
+    liveZoneSignals_ = list.slice();
+    changed = true;
+  } else if (single && single.zoneKey) {
+    const filtered = pruneLiveZoneSignals_().filter(s => !(s.zoneKey === single.zoneKey && s.type === single.type));
+    filtered.unshift(single);
+    liveZoneSignals_ = filtered;
+    changed = true;
+  }
+  pruneLiveZoneSignals_();
+  if (changed) {
+    if (typeof lastZoneMarkersSig !== "undefined") lastZoneMarkersSig = "";
+    if (typeof load === "function") { try { load(); } catch (e) {} }
+  }
+}
+function getLiveSignalForZone_(zoneKey) {
+  const active = pruneLiveZoneSignals_();
+  for (let i = 0; i < active.length; i++) {
+    if (active[i].zoneKey === zoneKey) return active[i];
+  }
+  return null;
+}
 const aiProactiveSeen_ = [];
 let aiProactiveIgnored_ = 0;
 function aiPollProactive_() {
@@ -4022,6 +4059,9 @@ function aiPollProactive_() {
       seen: aiProactiveSeen_.slice(-12).join(","),
       ignored: aiProactiveIgnored_
     }).then(res => {
+      if (res && res.ok && (Array.isArray(res.signals) || res.signal)) {
+        applyLiveZoneSignals_(res.signals, res.signal);
+      }
       if (!res || !res.ok || !res.speak || !res.reply) return;
       if (res.triggerKey && aiProactiveSeen_.indexOf(res.triggerKey) === -1) {
         aiProactiveSeen_.push(res.triggerKey);
@@ -6909,7 +6949,8 @@ function load() {
     const zoneSigParts = [nf, nb, chaseZoneKey || ""];
     for (const z of ZONES) {
       const hCount = Number(hourMap[z.k]) || 0;
-      zoneSigParts.push(z.k + ":" + z.f + "/" + z.b + "/" + hourHeatClass(hCount, maxHourCount));
+      const zSigItem = (typeof getLiveSignalForZone_ === "function") ? getLiveSignalForZone_(z.k) : null;
+      zoneSigParts.push(z.k + ":" + z.f + "/" + z.b + "/" + hourHeatClass(hCount, maxHourCount) + "/" + (zSigItem ? zSigItem.type : ""));
     }
     const nextZoneSig = zoneSigParts.join("|");
 
@@ -6923,7 +6964,8 @@ function load() {
         z0: [-22, 22]    // ท้องศาลา: ขยับลงซ้ายเล็กน้อย
       };
       for (const z of ZONES) {
-        if (z.f + z.b === 0) continue;
+        const zSigObj = (typeof getLiveSignalForZone_ === "function") ? getLiveSignalForZone_(z.k) : null;
+        if (z.f + z.b === 0 && !zSigObj) continue;
         const hCount = Number(hourMap[z.k]) || 0;
         const hCls = hourHeatClass(hCount, maxHourCount);
         const cCls = (chaseZoneKey && z.k === chaseZoneKey) ? " latest-chase" : "";
@@ -6936,7 +6978,7 @@ function load() {
           icon: L.divIcon({
             className: "",
             iconSize: [0, 0],
-            html: `<div class="zone ${hCls}${cCls}${bCls}"${offStyle}><div class="zn">${escapeHtml(z.name)}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
+            html: `<div class="zone ${hCls}${cCls}${bCls}"${offStyle}>${zSigObj ? `<div class="z-sig ${zSigObj.type === "surge" ? "surge" : "rain"}">${zSigObj.type === "surge" ? "⚡ งานเด้ง" : "🌧️ ฝนตก"}</div>` : ""}<div class="zn">${escapeHtml(z.name)}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
           })
         }).addTo(layer);
 
