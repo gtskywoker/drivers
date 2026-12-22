@@ -1471,6 +1471,64 @@
   #gateDeviceIdNote{margin:0;font-size:12px;line-height:1.4;max-width:none}
   #gateDeviceIdNote.is-warn{color:#fcd34d}
   #gateDeviceIdNote.is-ok{color:#86efac}
+  #gateConfirmBox{
+    display:none;width:100%;max-width:300px;box-sizing:border-box;
+    border:1.5px solid rgba(34,197,94,.55);border-radius:12px;padding:12px;
+    background:rgba(15,23,42,.92);text-align:center
+  }
+  #idDrawerTab{
+    position:fixed;left:0;top:44%;transform:translateY(-50%);z-index:1150;
+    border:1px solid rgba(148,163,184,.45);border-left:0;border-radius:0 12px 12px 0;
+    padding:12px 7px;background:rgba(15,23,42,.88);color:#e2e8f0;
+    font:700 12px system-ui,"Noto Sans Thai",sans-serif;letter-spacing:.5px;
+    box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer;
+    writing-mode:vertical-rl;text-orientation:mixed;backdrop-filter:blur(6px)
+  }
+  #idDrawerTab:active{background:rgba(30,41,59,.96)}
+  #idDrawerBackdrop{
+    display:none;position:fixed;inset:0;z-index:2600;background:rgba(2,6,23,.48)
+  }
+  #idDrawerBackdrop.is-open{display:block}
+  #idDrawer{
+    position:fixed;top:0;left:0;bottom:0;z-index:2610;width:270px;max-width:84vw;
+    box-sizing:border-box;padding:22px 16px;background:#0f172a;color:#f8fafc;
+    border-right:1px solid rgba(148,163,184,.28);box-shadow:6px 0 24px rgba(0,0,0,.4);
+    transform:translateX(-105%);transition:transform .22s ease;
+    display:flex;flex-direction:column;gap:12px;font-family:system-ui,"Noto Sans Thai",sans-serif
+  }
+  #idDrawer.is-open{transform:translateX(0)}
+  #idDrawer h3{margin:0;font-size:17px;color:#f8fafc}
+  #idDrawerCurrent{
+    margin:0;font-size:13px;color:#cbd5e1;background:rgba(30,41,59,.9);
+    padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.25)
+  }
+  #idDrawerInput{
+    width:100%;box-sizing:border-box;border:1.5px solid rgba(148,163,184,.45);
+    border-radius:10px;padding:10px 12px;background:#1e293b;color:#f8fafc;
+    font:600 14px system-ui,"Noto Sans Thai",sans-serif;outline:none
+  }
+  #idDrawerInput:focus{border-color:#22c55e}
+  #idDrawerMsg{margin:0;font-size:12.5px;min-height:18px;color:#86efac}
+  #idDrawerMsg.is-err{color:#fca5a5}
+  .id-drawer-save{
+    border:0;border-radius:10px;padding:11px 14px;background:#1f8a5b;color:#fff;
+    font:700 14px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
+  }
+  .id-drawer-close{
+    border:1px solid rgba(248,250,252,.28);border-radius:10px;padding:10px 14px;
+    background:transparent;color:#e2e8f0;font:600 13.5px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
+  }
+  #gateConfirmBox.is-show{display:block}
+  #gateConfirmText{margin:0 0 10px;font-size:14px;font-weight:700;color:#e2e8f0;line-height:1.45}
+  .gate-confirm-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .gate-confirm-yes{
+    flex:1;min-width:130px;border:0;border-radius:10px;padding:11px 12px;
+    background:#1f8a5b;color:#fff;font:700 14px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
+  }
+  .gate-confirm-no{
+    flex:1;min-width:110px;border:1px solid rgba(248,250,252,.32);border-radius:10px;padding:11px 12px;
+    background:transparent;color:#e2e8f0;font:600 13px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
+  }
   #clearGateBtn{
     display:none;
     border:1px solid rgba(248,250,252,.28);
@@ -1781,10 +1839,28 @@
     <input id="gateDeviceIdInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="เช่น 123456 (แนะนำให้กรอก)">
     <p id="gateDeviceIdNote" class="is-warn">หากไม่กรอก Device ID แล้วนั่งใกล้เครื่องอื่น ข้อมูล/สถิติอาจจับคู่สลับกันได้</p>
   </div>
+  <div id="gateConfirmBox" role="region" aria-live="polite">
+    <p id="gateConfirmText"></p>
+    <div class="gate-confirm-actions">
+      <button id="gateConfirmYesBtn" class="gate-confirm-yes" type="button">ใช่ ยืนยันและเข้าดู</button>
+      <button id="gateConfirmNoBtn" class="gate-confirm-no" type="button">ไม่ใช่ กรอก ID เอง</button>
+    </div>
+  </div>
   <button id="gobtn" class="primary-gate-btn" type="button">แชร์ตำแหน่งแล้วเข้าดู</button>
   <p id="gerr" style="color:#fca5a5"></p>
   <button id="clearGateBtn" type="button">ล้างข้อมูลเว็บ</button>
 </div>
+<button id="idDrawerTab" type="button" aria-label="เปิดแถบเปลี่ยน ID เครื่อง">ID</button>
+<div id="idDrawerBackdrop"></div>
+<aside id="idDrawer" aria-label="เปลี่ยนรหัสเครื่อง Traccar">
+  <h3>เปลี่ยน ID เครื่อง</h3>
+  <p id="idDrawerCurrent">ID ปัจจุบัน: ยังไม่ได้ผูก</p>
+  <label for="idDrawerInput" style="font-size:12.5px;color:#e2e8f0;font-weight:700">กรอกรหัส Traccar ใหม่</label>
+  <input id="idDrawerInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="เช่น 123456">
+  <p id="idDrawerMsg"></p>
+  <button id="idDrawerSaveBtn" class="id-drawer-save" type="button">บันทึกและสลับ ID</button>
+  <button id="idDrawerCloseBtn" class="id-drawer-close" type="button">ปิด</button>
+</aside>
 <button id="infoExpandChip" type="button" aria-label="แสดงแผงข้อมูล">ข้อมูล ▼</button>
 <div id="info">
   <div id="me" style="display:none"></div>
@@ -5002,7 +5078,7 @@ function playButtonSound(kind = "refresh") {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(f, t0 + i * 0.08);
       gain.gain.setValueAtTime(0.0001, t0 + i * 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.16, t0 + i * 0.08 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.12, t0 + i * 0.08 + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.08 + 0.09);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -5024,10 +5100,10 @@ function playAlertChime(force = false) {
       const t = startT + idx * 0.22;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sawtooth";
+      osc.type = "triangle";
       osc.frequency.setValueAtTime(freq, t);
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.32, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -5035,7 +5111,7 @@ function playAlertChime(force = false) {
       osc.stop(t + 0.21);
     });
     lastChimeAt = nowMs;
-    try { if (navigator.vibrate) navigator.vibrate([240, 120, 240]); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([70, 50, 70]); } catch (e) {}
   } catch (e) {}
 }
 
@@ -5126,6 +5202,140 @@ function syncGateDeviceIdUi_() {
   }
 }
 
+let pendingConfirmDrvId = "";
+
+function maskDrvId_(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (s.length <= 3) return "xxx" + s;
+  return "xxx" + s.slice(-3);
+}
+
+function hideGateConfirmId_() {
+  pendingConfirmDrvId = "";
+  const box = document.getElementById("gateConfirmBox");
+  if (box) box.classList.remove("is-show");
+}
+
+function showGateConfirmId_(id) {
+  const clean = String(id || "").trim();
+  if (!clean) return;
+  pendingConfirmDrvId = clean;
+  const box = document.getElementById("gateConfirmBox");
+  const txt = document.getElementById("gateConfirmText");
+  if (txt) {
+    txt.textContent = "พบเครื่อง ID: " + maskDrvId_(clean) + " — ใช่เครื่องของคุณไหม?";
+  }
+  if (box) box.classList.add("is-show");
+  setGateError("");
+}
+
+(function bindGateConfirmButtons_() {
+  const yesBtn = document.getElementById("gateConfirmYesBtn");
+  const noBtn = document.getElementById("gateConfirmNoBtn");
+  if (yesBtn) {
+    yesBtn.addEventListener("click", () => {
+      if (!pendingConfirmDrvId) return;
+      const confirmedId = savePinnedDrvId_(pendingConfirmDrvId);
+      hideGateConfirmId_();
+      if (!confirmedId) return;
+      clearGateRetryTimer();
+      setMyId(confirmedId);
+      pairHint = null;
+      unlockView();
+    });
+  }
+  if (noBtn) {
+    noBtn.addEventListener("click", () => {
+      hideGateConfirmId_();
+      const inputEl = document.getElementById("gateDeviceIdInput");
+      if (inputEl) {
+        inputEl.value = "";
+        inputEl.focus();
+      }
+      setGateError("กรุณากรอกรหัสเครื่อง Traccar ของคุณด้านบนแล้วกดปุ่มเข้าดู");
+    });
+  }
+})();
+
+function syncIdDrawerUi_() {
+  const curEl = document.getElementById("idDrawerCurrent");
+  if (!curEl) return;
+  const activeId = pinnedDrvId || myId || "";
+  if (activeId) {
+    curEl.textContent = "ID ปัจจุบัน: " + maskDrvId_(activeId) + (pinnedDrvId ? " (จำถาวร)" : " (ชั่วคราว)");
+  } else {
+    curEl.textContent = "ID ปัจจุบัน: ยังไม่ได้ผูก";
+  }
+}
+
+function openIdDrawer_() {
+  syncIdDrawerUi_();
+  const drawer = document.getElementById("idDrawer");
+  const backdrop = document.getElementById("idDrawerBackdrop");
+  const msgEl = document.getElementById("idDrawerMsg");
+  const inputEl = document.getElementById("idDrawerInput");
+  if (msgEl) { msgEl.textContent = ""; msgEl.className = ""; }
+  if (inputEl) inputEl.value = "";
+  if (backdrop) backdrop.classList.add("is-open");
+  if (drawer) drawer.classList.add("is-open");
+}
+
+function closeIdDrawer_() {
+  const drawer = document.getElementById("idDrawer");
+  const backdrop = document.getElementById("idDrawerBackdrop");
+  if (drawer) drawer.classList.remove("is-open");
+  if (backdrop) backdrop.classList.remove("is-open");
+}
+
+(function bindIdDrawer_() {
+  const tab = document.getElementById("idDrawerTab");
+  const backdrop = document.getElementById("idDrawerBackdrop");
+  const closeBtn = document.getElementById("idDrawerCloseBtn");
+  const saveBtn = document.getElementById("idDrawerSaveBtn");
+  const inputEl = document.getElementById("idDrawerInput");
+  const msgEl = document.getElementById("idDrawerMsg");
+
+  if (tab) {
+    tab.addEventListener("click", () => {
+      try { if (typeof playButtonSound === "function") playButtonSound("refresh"); } catch (e) {}
+      openIdDrawer_();
+    });
+  }
+  if (backdrop) backdrop.addEventListener("click", closeIdDrawer_);
+  if (closeBtn) closeBtn.addEventListener("click", closeIdDrawer_);
+  if (saveBtn) {
+    saveBtn.addEventListener("click", () => {
+      try { if (typeof playButtonSound === "function") playButtonSound("refresh"); } catch (e) {}
+      const raw = inputEl ? String(inputEl.value || "").trim() : "";
+      if (!raw || isPlaceholderDrvId_(raw)) {
+        if (msgEl) {
+          msgEl.className = "is-err";
+          msgEl.textContent = "กรุณากรอกรหัส Traccar ให้ถูกต้อง";
+        }
+        return;
+      }
+      const saved = savePinnedDrvId_(raw);
+      if (!saved) {
+        if (msgEl) {
+          msgEl.className = "is-err";
+          msgEl.textContent = "รหัสนี้ไม่ถูกต้อง กรุณาลองใหม่";
+        }
+        return;
+      }
+      setMyId(saved);
+      syncIdDrawerUi_();
+      if (msgEl) {
+        msgEl.className = "";
+        msgEl.textContent = "เปลี่ยนเป็น ID " + maskDrvId_(saved) + " เรียบร้อย";
+      }
+      const st = document.getElementById("status");
+      if (st) st.textContent = "ผูกเครื่อง ID " + maskDrvId_(saved) + " แล้ว";
+      setTimeout(closeIdDrawer_, 650);
+    });
+  }
+})();
+
 function isPinnedIdLive_(id, nowMs = Date.now()) {
   if (!id) return false;
   const d = store[id];
@@ -5144,6 +5354,7 @@ function isPinnedIdLive_(id, nowMs = Date.now()) {
   inputEl.value = pinnedDrvId || "";
   syncGateDeviceIdUi_();
   inputEl.addEventListener("input", () => {
+    hideGateConfirmId_();
     const val = String(inputEl.value || "").trim().slice(0, 80);
     const noteEl = document.getElementById("gateDeviceIdNote");
     if (!noteEl) return;
@@ -6923,18 +7134,16 @@ function tryPair(allowGateRetry = false) {
     const sId = sheetMatchedCandidate.id;
     if (store[sId] || !isPastDailyCutoffForMyId(now)) {
       clearGateRetryTimer();
-      setMyId(sId);
       pairHint = null;
-      unlockView();
+      showGateConfirmId_(sId);
       return;
     }
   }
   const c = checkSolo(now);
   if (c.state === "solo") {
     clearGateRetryTimer();
-    setMyId(c.id);
     pairHint = null;
-    unlockView();
+    showGateConfirmId_(c.id);
     return;
   }
   if (myId && store[myId]) {
@@ -6955,7 +7164,7 @@ function tryPair(allowGateRetry = false) {
       return;
     }
     clearGateRetryTimer();
-    unlockView();
+    showGateConfirmId_(myId);
     return;
   }
   if (!myPos) {
@@ -7020,7 +7229,13 @@ document.getElementById("switchBtn").onclick = () => {
 document.getElementById("gobtn").onclick = () => {
   playButtonSound("refresh");
   const idInputEl = document.getElementById("gateDeviceIdInput");
-  if (idInputEl) savePinnedDrvId_(idInputEl.value);
+  if (idInputEl) {
+    const typed = String(idInputEl.value || "").trim();
+    if (typed) {
+      hideGateConfirmId_();
+      savePinnedDrvId_(typed);
+    }
+  }
   const b = document.getElementById("gobtn");
   setGateError("");
   if (!navigator.geolocation) { setGateError("เบราว์เซอร์นี้ไม่รองรับ GPS"); return; }
@@ -9172,7 +9387,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     osc.frequency.setValueAtTime(880, t0);
     osc.frequency.exponentialRampToValueAtTime(1180, t0 + 0.045);
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(0.24, t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.12, t0 + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.095);
     osc.connect(gain);
     gain.connect(ctx.destination);
