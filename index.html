@@ -7930,8 +7930,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
             (isDrawn
               ? `<button type="button" class="sr-btn is-clear js-sr-clear" data-sr-id="${escapeHtml(r.id)}">ซ่อนเส้นบนแผนที่</button>`
               : `<button type="button" class="sr-btn is-teal js-sr-draw" data-sr-id="${escapeHtml(r.id)}">วาดลูกศรบนแผนที่</button>`) +
-            `<a class="sr-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(entranceUrl)}" style="background:#0284c7;color:#fff;">ไปปากทางเข้า (จุดฟ้า)</a>` +
-            `<a class="sr-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">ไปปลายทาง (จุดแดง)</a>` +
+            `<a class="sr-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(entranceUrl)}" style="background:#0284c7;color:#fff;">นำทางไปปากซอย</a>` +
+            `<a class="sr-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(mapsUrl)}">นำทางไปถึงหน้าบ้าน</a>` +
           `</div>` +
           `<div class="sr-vote-row">` +
             `<span class="sr-vote-label">ทางนี้ใช้ได้จริงไหม?</span>` +
@@ -7949,6 +7949,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const id = btn.getAttribute("data-sr-id");
         if (srRoutesCache[id]) {
           srDrawRouteOnMap_(srRoutesCache[id]);
+          if (typeof window.__srEnterDrawViewHistory_ === "function") {
+            window.__srEnterDrawViewHistory_();
+          }
           document.getElementById("secretRouteModal").classList.remove("is-open");
         }
       });
@@ -9223,22 +9226,45 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     });
   }
 
-  // รองรับปุ่ม Back ของมือถือ: ปิดหน้าต่างค้นหาทางเข้าก่อนออกจากเว็บ
+  // รองรับปุ่ม Back ของมือถือ: กด Back ตอนดูเส้นทางบนแผนที่จะกลับมาหน้าค้นหาทางเข้า และกด Back อีกครั้งเพื่อปิดหน้าต่าง
   const srModalNode = document.getElementById("secretRouteModal");
   let srModalHistPushed = false;
+  let srDrawHistPushed = false;
+  let srSkipNextBackOnClose = false;
   let srClosingByPop = false;
 
   if (srModalNode && window.history && typeof window.history.pushState === "function") {
+    window.__srEnterDrawViewHistory_ = () => {
+      srSkipNextBackOnClose = true;
+      srDrawHistPushed = true;
+      try {
+        if (srModalHistPushed && typeof window.history.replaceState === "function") {
+          window.history.replaceState({ srDrawView: true }, "");
+        } else {
+          window.history.pushState({ srDrawView: true }, "");
+        }
+      } catch (e) {}
+      srModalHistPushed = false;
+    };
+
     const srSyncHist_ = () => {
       const isOpen = srModalNode.classList.contains("is-open");
       if (isOpen && !srModalHistPushed) {
+        srDrawHistPushed = false;
+        srClosingByPop = false;
         try {
           window.history.pushState({ srModalOpen: true }, "");
           srModalHistPushed = true;
         } catch (e) {}
       } else if (!isOpen && srModalHistPushed && !srClosingByPop) {
         srModalHistPushed = false;
+        if (srSkipNextBackOnClose) {
+          srSkipNextBackOnClose = false;
+          return;
+        }
         try { window.history.back(); } catch (e) {}
+      } else if (!isOpen && srSkipNextBackOnClose) {
+        srSkipNextBackOnClose = false;
       }
     };
 
@@ -9249,8 +9275,13 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       if (srModalNode.classList.contains("is-open")) {
         srClosingByPop = true;
         srModalHistPushed = false;
+        srDrawHistPushed = false;
         srModalNode.classList.remove("is-open");
         setTimeout(() => { srClosingByPop = false; }, 50);
+      } else if (srDrawHistPushed) {
+        srDrawHistPushed = false;
+        srModalHistPushed = false;
+        srModalNode.classList.add("is-open");
       } else {
         srModalHistPushed = false;
       }
