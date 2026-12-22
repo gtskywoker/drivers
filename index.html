@@ -89,6 +89,13 @@
   .zone .z-sig{display:inline-block;margin-bottom:2px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.35;white-space:nowrap}
   .zone .z-sig.surge{background:#fef3c7;color:#b45309;border:1px solid rgba(217,119,6,.45)}
   .zone .z-sig.rain{background:#dbeafe;color:#1d4ed8;border:1px solid rgba(37,99,235,.4)}
+  #liveSigBar{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:1200;display:none;flex-wrap:wrap;justify-content:center;gap:6px;max-width:94vw;pointer-events:none}
+  #liveSigBar.has-items{display:flex}
+  .live-sig-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 10px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 2px 8px rgba(15,23,42,.18);line-height:1.25}
+  .live-sig-pill.surge{background:#fef3c7;color:#92400e;border:1px solid rgba(217,119,6,.55)}
+  .live-sig-pill.rain{background:#dbeafe;color:#1e40af;border:1px solid rgba(37,99,235,.5)}
+  .live-sig-x{border:0;background:rgba(15,23,42,.1);color:inherit;border-radius:999px;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer;padding:0;line-height:1}
+  .live-sig-x:active{transform:scale(.92)}
   .zone.heat-1{background:#fff7ed;color:#431407;border-color:rgba(217,119,36,.32)}
   .zone.heat-2{background:#ffedd5;color:#431407;border-color:rgba(217,119,36,.45)}
   .zone.heat-3{background:#fed7aa;color:#3b1606;border-color:rgba(194,109,31,.58)}
@@ -1669,6 +1676,7 @@
     <span>รีเฟรสข้อมูล</span>
   </button>
 </div>
+<div id="liveSigBar" aria-label="แจ้งเตือนสด"></div>
 
 <div id="miniHudClock" role="button" tabindex="0" aria-label="แตะเพื่อสลับหน้าจอ AI ชี้พิกัดและนาฬิกาเข็ม"></div>
 
@@ -4032,8 +4040,48 @@ function applyLiveZoneSignals_(list, single) {
   }
   pruneLiveZoneSignals_();
   if (changed) {
+    if (typeof renderLiveSigBar_ === "function") renderLiveSigBar_();
     if (typeof lastZoneMarkersSig !== "undefined") lastZoneMarkersSig = "";
     if (typeof load === "function") { try { load(); } catch (e) {} }
+  }
+}
+function renderLiveSigBar_() {
+  const el = (typeof document !== "undefined") ? document.getElementById("liveSigBar") : null;
+  if (!el) return;
+  const active = pruneLiveZoneSignals_();
+  if (!active.length) {
+    el.classList.remove("has-items");
+    el.innerHTML = "";
+    return;
+  }
+  el.classList.add("has-items");
+  el.innerHTML = active.map(s => {
+    const cls = s.type === "surge" ? "surge" : "rain";
+    const icon = s.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ";
+    const zTxt = escapeHtml(s.zoneName || (typeof zoneNameByKey === "function" ? zoneNameByKey(s.zoneKey) : s.zoneKey));
+    return `<span class="live-sig-pill ${cls}"><span>${icon}${zTxt}</span><button type="button" class="live-sig-x" data-zk="${escapeHtml(s.zoneKey)}" data-st="${escapeHtml(s.type)}" aria-label="ยกเลิกแจ้งเตือน">✕</button></span>`;
+  }).join("");
+  el.querySelectorAll(".live-sig-x").forEach(btn => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      clearLiveSignal_(btn.getAttribute("data-zk") || "", btn.getAttribute("data-st") || "");
+    });
+  });
+}
+function clearLiveSignal_(zoneKey, sigType) {
+  liveZoneSignals_ = pruneLiveZoneSignals_().filter(s => !(s.zoneKey === zoneKey && s.type === sigType));
+  renderLiveSigBar_();
+  if (typeof lastZoneMarkersSig !== "undefined") lastZoneMarkersSig = "";
+  if (typeof load === "function") { try { load(); } catch (e) {} }
+  if (typeof callGasAiApi_ === "function") {
+    callGasAiApi_({
+      action: "aiclear",
+      id: (typeof myId !== "undefined" && myId) ? myId : "guest_gps",
+      zone: zoneKey,
+      sigType: sigType
+    }).then(res => {
+      if (res && res.ok && Array.isArray(res.signals)) applyLiveZoneSignals_(res.signals, null);
+    }).catch(() => {});
   }
 }
 function getLiveSignalForZone_(zoneKey) {
