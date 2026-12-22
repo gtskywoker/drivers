@@ -4988,8 +4988,7 @@ function canEditGroup(grpObj) {
 function formatMaskedDriverLabel(id, isMe, index) {
   if (isMe) return "เครื่องของคุณ";
   const cleanId = String(id || "").trim();
-  const tail4 = cleanId.slice(-4);
-  return "#" + index + " ••••" + tail4;
+  return "#" + index + " " + maskDrvId_(cleanId);
 }
 
 function alertChannelKey(alertObj) {
@@ -5209,7 +5208,7 @@ function syncGateDeviceIdUi_() {
   if (!noteEl) return;
   if (pinnedDrvId) {
     noteEl.className = "is-ok";
-    noteEl.textContent = "ผูกกับ Device ID: " + pinnedDrvId + " (จำถาวร ไม่ล้างตอนตี 5)";
+    noteEl.textContent = "ผูกกับ Device ID: " + maskDrvId_(pinnedDrvId) + " (จำถาวร ไม่ล้างตอนตี 5)";
   } else {
     noteEl.className = "is-warn";
     noteEl.textContent = "หากไม่กรอก Device ID แล้วนั่งใกล้เครื่องอื่น ข้อมูล/สถิติอาจจับคู่สลับกันได้";
@@ -5221,8 +5220,8 @@ let pendingConfirmDrvId = "";
 function maskDrvId_(raw) {
   const s = String(raw || "").trim();
   if (!s) return "";
-  if (s.length <= 3) return "xxx" + s;
-  return "xxx" + s.slice(-3);
+  if (s.length <= 4) return "••••" + s;
+  return "••••" + s.slice(-4);
 }
 
 function hideGateConfirmId_() {
@@ -5374,7 +5373,7 @@ function isPinnedIdLive_(id, nowMs = Date.now()) {
     if (!noteEl) return;
     if (val) {
       noteEl.className = "is-ok";
-      noteEl.textContent = "ผูกกับ Device ID: " + val + " (จำถาวร ไม่ล้างตอนตี 5)";
+      noteEl.textContent = "ผูกกับ Device ID: " + maskDrvId_(val) + " (จำถาวร ไม่ล้างตอนตี 5)";
     } else {
       noteEl.className = "is-warn";
       noteEl.textContent = "หากไม่กรอก Device ID แล้วนั่งใกล้เครื่องอื่น ข้อมูล/สถิติอาจจับคู่สลับกันได้";
@@ -7136,7 +7135,7 @@ function tryPair(allowGateRetry = false) {
       unlockView();
       return;
     }
-    setGateError("ยังไม่พบพิกัดสดจาก Device ID \"" + pinnedDrvId + "\" กรุณาเปิดแอปติดตาม Traccar ของเครื่องคุณแล้วลองใหม่");
+    setGateError("ยังไม่พบพิกัดสดจาก Device ID \"" + maskDrvId_(pinnedDrvId) + "\" กรุณาเปิดแอปติดตาม Traccar ของเครื่องคุณแล้วลองใหม่");
     if (allowGateRetry && !gateRetryTimer) {
       gateRetryTimer = setTimeout(() => {
         gateRetryTimer = null;
