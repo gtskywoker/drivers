@@ -89,7 +89,8 @@
   .zone .z-sig{display:inline-block;margin-bottom:2px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.35;white-space:nowrap}
   .zone .z-sig.surge{background:#fef3c7;color:#b45309;border:1px solid rgba(217,119,6,.45)}
   .zone .z-sig.rain{background:#dbeafe;color:#1d4ed8;border:1px solid rgba(37,99,235,.4)}
-  #liveSigBar{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:1200;display:none;flex-wrap:wrap;justify-content:center;gap:6px;max-width:94vw;pointer-events:none}
+  #liveSigBar{position:fixed;bottom:70px;left:10px;z-index:1200;display:none;flex-direction:column;align-items:flex-start;gap:5px;max-width:calc(100vw - 96px);pointer-events:none}
+  body.ui-minimized #liveSigBar{bottom:134px}
   #liveSigBar.has-items{display:flex}
   .live-sig-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 10px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 2px 8px rgba(15,23,42,.18);line-height:1.25}
   .live-sig-pill.surge{background:#fef3c7;color:#92400e;border:1px solid rgba(217,119,6,.55)}
@@ -3999,7 +4000,7 @@ function aiSendChat_(ev, overrideText) {
       }
     }
     if (res.signal && res.signal.zoneName) {
-      aiChatState_.signalText = (res.signal.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)";
+      aiChatState_.signalText = (res.signal.type === "surge" ? "⚡ มีงานรอ: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)";
     }
     if (Array.isArray(res.signals) || res.signal) {
       applyLiveZoneSignals_(res.signals, res.signal, res.action === "clear_signal");
@@ -4075,7 +4076,7 @@ function renderLiveSigBar_() {
   el.classList.add("has-items");
   el.innerHTML = active.map(s => {
     const cls = s.type === "surge" ? "surge" : "rain";
-    const icon = s.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ";
+    const icon = s.type === "surge" ? "⚡ มีงานรอ: " : "🌧️ ฝนตก: ";
     const zTxt = escapeHtml(s.zoneName || (typeof zoneNameByKey === "function" ? zoneNameByKey(s.zoneKey) : s.zoneKey));
     return `<span class="live-sig-pill ${cls}"><span>${icon}${zTxt}</span><button type="button" class="live-sig-x" data-zk="${escapeHtml(s.zoneKey)}" data-st="${escapeHtml(s.type)}" aria-label="ยกเลิกแจ้งเตือน">✕</button></span>`;
   }).join("");
@@ -4140,7 +4141,7 @@ function aiPollProactive_() {
       if (res.voiceGender === "female" || res.voiceGender === "male") aiChatState_.voiceGender = res.voiceGender;
       aiChatState_.mapUrl = "";
       aiChatState_.signalText = (res.signal && res.signal.zoneName)
-        ? ((res.signal.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)")
+        ? ((res.signal.type === "surge" ? "⚡ มีงานรอ: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)")
         : (res.trigger === "idle" ? "ทักมาเป็นเพื่อน" : "");
       if (typeof renderMiniHudClock === "function") renderMiniHudClock(Date.now());
       aiSpeakText_(aiChatState_.reply);
@@ -7044,7 +7045,7 @@ function load() {
           icon: L.divIcon({
             className: "",
             iconSize: [0, 0],
-            html: `<div class="zone ${hCls}${cCls}${bCls}"${offStyle}>${zSigObj ? `<div class="z-sig ${zSigObj.type === "surge" ? "surge" : "rain"}">${zSigObj.type === "surge" ? "⚡ งานเด้ง" : "🌧️ ฝนตก"}</div>` : ""}<div class="zn">${escapeHtml(z.name)}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
+            html: `<div class="zone ${hCls}${cCls}${bCls}"${offStyle}>${zSigObj ? `<div class="z-sig ${zSigObj.type === "surge" ? "surge" : "rain"}">${zSigObj.type === "surge" ? "⚡ มีงานรอ" : "🌧️ ฝนตก"}</div>` : ""}<div class="zn">${escapeHtml(z.name)}</div><span class="g">ว่าง ${z.f}</span><span class="o">รับงาน ${z.b}</span></div>`
           })
         }).addTo(layer);
 
