@@ -4002,7 +4002,7 @@ function aiSendChat_(ev, overrideText) {
       aiChatState_.signalText = (res.signal.type === "surge" ? "⚡ งานเด้ง: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)";
     }
     if (Array.isArray(res.signals) || res.signal) {
-      applyLiveZoneSignals_(res.signals, res.signal);
+      applyLiveZoneSignals_(res.signals, res.signal, res.action === "clear_signal");
     }
     renderMiniHudClock(Date.now());
     aiSpeakText_(aiChatState_.reply);
@@ -4024,20 +4024,38 @@ let liveZoneSignals_ = [];
 const LIVE_SIGNAL_TTL_MS_ = 25 * 60 * 1000;
 function pruneLiveZoneSignals_() {
   const now = Date.now();
-  liveZoneSignals_ = (liveZoneSignals_ || []).filter(s => s && s.zoneKey && s.ts && (now - Number(s.ts)) < LIVE_SIGNAL_TTL_MS_);
+  liveZoneSignals_ = (liveZoneSignals_ || []).filter(s => s && s.zoneKey && Number(s.ts || 0) > 0 && (now - Number(s.ts)) < LIVE_SIGNAL_TTL_MS_);
   return liveZoneSignals_;
 }
-function applyLiveZoneSignals_(list, single) {
+function applyLiveZoneSignals_(list, single, isClearAction) {
   let changed = false;
-  if (Array.isArray(list)) {
-    liveZoneSignals_ = list.slice();
-    changed = true;
-  } else if (single && single.zoneKey) {
-    const filtered = pruneLiveZoneSignals_().filter(s => !(s.zoneKey === single.zoneKey && s.type === single.type));
-    filtered.unshift(single);
-    liveZoneSignals_ = filtered;
+  const prevPinned = (!isClearAction)
+    ? pruneLiveZoneSignals_().filter(s => s && s._fromChat)
+    : [];
+  let nextList = Array.isArray(list) ? list.slice() : pruneLiveZoneSignals_().slice();
+  if (Array.isArray(list)) changed = true;
+
+  if (!isClearAction && Array.isArray(list) && prevPinned.length) {
+    prevPinned.forEach(ps => {
+      const exists = nextList.some(it => it && it.zoneKey === ps.zoneKey && it.type === ps.type);
+      if (!exists) nextList.push(ps);
+    });
+  }
+
+  if (single && single.zoneKey) {
+    const normType = (single.type === "surge") ? "surge" : "rain";
+    const normSig = Object.assign({}, single, {
+      type: normType,
+      zoneKey: String(single.zoneKey),
+      ts: Number(single.ts || 0) || Date.now(),
+      _fromChat: true
+    });
+    nextList = nextList.filter(s => !(s && s.zoneKey === normSig.zoneKey && s.type === normSig.type));
+    nextList.unshift(normSig);
     changed = true;
   }
+
+  liveZoneSignals_ = nextList;
   pruneLiveZoneSignals_();
   if (changed) {
     if (typeof renderLiveSigBar_ === "function") renderLiveSigBar_();
@@ -4080,7 +4098,7 @@ function clearLiveSignal_(zoneKey, sigType) {
       zone: zoneKey,
       sigType: sigType
     }).then(res => {
-      if (res && res.ok && Array.isArray(res.signals)) applyLiveZoneSignals_(res.signals, null);
+      if (res && res.ok && Array.isArray(res.signals)) applyLiveZoneSignals_(res.signals, null, true);
     }).catch(() => {});
   }
 }
