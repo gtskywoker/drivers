@@ -538,7 +538,7 @@
     position:fixed;
     z-index:1100;
     right:0;
-    top:50%;
+    top:calc(50% - 48px);
     transform:translateY(-50%);
     width:40px;
     height:40px;
@@ -569,7 +569,7 @@
     position:fixed;
     z-index:1100;
     right:0;
-    top:calc(50% + 48px);
+    top:50%;
     transform:translateY(-50%);
     width:40px;
     height:40px;
@@ -1477,7 +1477,7 @@
     background:rgba(15,23,42,.92);text-align:center
   }
   #idDrawerTab{
-    display:none;position:fixed;right:0;top:calc(50% - 48px);transform:translateY(-50%);z-index:1100;
+    display:none;position:fixed;right:0;top:calc(50% + 48px);transform:translateY(-50%);z-index:1100;
     width:40px;height:40px;padding:0;align-items:center;justify-content:center;
     border:1px solid rgba(148,163,184,.36);border-right:0;border-radius:12px 0 0 12px;
     background:rgba(15,23,42,.82);color:#e2e8f0;
@@ -1512,6 +1512,12 @@
   #idDrawerInput:focus{border-color:#22c55e}
   #idDrawerMsg{margin:0;font-size:12.5px;min-height:18px;color:#86efac}
   #idDrawerMsg.is-err{color:#fca5a5}
+  .id-drawer-note{
+    margin:2px 0 0;padding:10px 12px;border-radius:10px;
+    background:rgba(30,41,59,.72);border:1px solid rgba(148,163,184,.2);
+    font-size:12px;line-height:1.5;color:#cbd5e1
+  }
+  .id-drawer-note strong{color:#fcd34d;display:block;margin-bottom:4px;font-size:12.5px}
   .id-drawer-save{
     border:0;border-radius:10px;padding:11px 14px;background:#1f8a5b;color:#fff;
     font:700 14px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
@@ -1862,6 +1868,12 @@
   <p id="idDrawerMsg"></p>
   <button id="idDrawerSaveBtn" class="id-drawer-save" type="button">บันทึกและสลับ ID</button>
   <button id="idDrawerCloseBtn" class="id-drawer-close" type="button">ปิด</button>
+  <div class="id-drawer-note">
+    <strong>ทำไมต้องตรวจ ID ให้ตรง?</strong>
+    • ถ้าไม่ผูก ID หรือผูกผิดเครื่อง AI อาจจำชื่อ/เรื่องที่คุยผิดคน และสถิติส่วนตัวอาจสลับกับเพื่อนได้<br>
+    • ดูเลขของคุณได้ในแอป Traccar ที่ช่อง “Identifier” (กรอกครั้งเดียว จำถาวร ไม่ล้างตอนตี 5)<br>
+    • บนแผนที่ยังแสดงแค่จำนวนรวมในโซน ไม่มีชื่อแสดงค่ะ
+  </div>
 </aside>
 <button id="infoExpandChip" type="button" aria-label="แสดงแผงข้อมูล">ข้อมูล ▼</button>
 <div id="info">
