@@ -459,6 +459,7 @@
   .sr-card-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px;}
   .sr-card-photo-box{margin:6px 0 8px;}
   .sr-btn.is-edit{padding:5px 10px;font-size:12px;border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;}
+  .sr-btn.is-undo{padding:5px 10px;font-size:12px;border-color:#fdba74;background:#fff7ed;color:#c2410c;}
   .sr-btn.is-merge{padding:5px 10px;font-size:12px;border-color:#c4b5fd;background:#f5f3ff;color:#5b21b6;}
   .sr-btn.is-merge.is-picked{background:#6d28d9;border-color:#6d28d9;color:#fff;}
   .sr-btn.is-export{padding:5px 10px;font-size:12px;border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;}
@@ -8266,6 +8267,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
               (r.hasPhoto ? `<button type="button" class="sr-btn js-sr-photo-view" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;padding:5px 10px;font-size:12px;">📷 ดูรูปจุดสังเกต${Number(r.photoCount) > 1 ? " (" + Number(r.photoCount) + ")" : ""}</button>` : "") +
               (srIsOwner_(r) ? `<button type="button" class="sr-btn is-edit js-sr-edit" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">✏️ แก้ไข</button>` : "") +
               (srIsOwner_(r) ? `<button type="button" class="sr-btn is-merge js-sr-merge${srMergePickId === r.id ? " is-picked" : ""}" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">${srMergePickId === r.id ? "✓ เลือกแล้ว" : (srMergePickId ? "รวมกับอันนี้" : "🔀 รวม")}</button>` : "") +
+              ((srIsOwner_(r) && Array.isArray(r.prevPoints) && r.prevPoints.length >= 2) ? `<button type="button" class="sr-btn is-undo js-sr-undo-calib" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">↩ ย้อนกลับเส้นเดิม</button>` : "") +
               `<button type="button" class="sr-btn is-export js-sr-export" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">📤 แชร์</button>` +
             `</div>` +
           `</div>` +
@@ -8304,6 +8306,29 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     });
     box.querySelectorAll(".js-sr-edit").forEach(btn => {
       btn.addEventListener("click", () => srOpenEditForm_(btn.getAttribute("data-sr-id")));
+    });
+    box.querySelectorAll(".js-sr-undo-calib").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-sr-id");
+        const existing = srRoutesCache[id];
+        if (!existing || !srIsOwner_(existing) || !Array.isArray(existing.prevPoints) || existing.prevPoints.length < 2) return;
+        existing.points = existing.prevPoints.map(p => [Number(p[0]), Number(p[1])]);
+        existing.lengthM = Number(existing.prevLengthM) || srTotalLenM_(existing.points);
+        delete existing.prevPoints;
+        delete existing.prevLengthM;
+        existing.updatedAt = Date.now();
+        srRoutesCache[id] = existing;
+        srSaveCache_();
+        fetch(dbNodeUrl("secretRoutes/" + encodeURIComponent(id) + ".json"), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(existing)
+        }).catch(() => {});
+        if (srActiveDrawId === id) srDrawRouteOnMap_(existing);
+        srShowCalibToast_("ย้อนกลับเส้นเดิมแล้ว (" + existing.lengthM + " ม.)");
+        srSetStatus_("ย้อนกลับเส้นทางเดิมเรียบร้อยแล้ว");
+        srRefreshCurrentView_();
+      });
     });
     box.querySelectorAll(".js-sr-merge").forEach(btn => {
       btn.addEventListener("click", () => srHandleMergePick_(btn.getAttribute("data-sr-id")));
