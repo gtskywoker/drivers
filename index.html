@@ -3804,20 +3804,39 @@ function aiStartVoice_(ev) {
     renderMiniHudClock(Date.now());
 
     rec.onresult = function (event) {
-      let full = "";
+      let finalText = "";
+      let interimText = "";
+      let lastFinal = "";
       if (event && event.results) {
         for (let i = 0; i < event.results.length; i++) {
           const r = event.results[i];
-          if (r && r[0] && r[0].transcript) full += r[0].transcript;
+          if (!r || !r[0] || !r[0].transcript) continue;
+          const chunk = String(r[0].transcript).trim();
+          if (!chunk) continue;
+          if (r.isFinal) {
+            // Skip Android Chrome duplicate/overlapping final chunks
+            if (chunk === lastFinal || (finalText && finalText.endsWith(chunk))) continue;
+            if (lastFinal && chunk.startsWith(lastFinal)) {
+              finalText = finalText.slice(0, finalText.length - lastFinal.length) + chunk;
+            } else {
+              finalText = finalText ? (finalText + " " + chunk) : chunk;
+            }
+            lastFinal = chunk;
+          } else {
+            if (chunk === lastFinal || (finalText && finalText.endsWith(chunk))) continue;
+            interimText = chunk;
+          }
         }
       }
-      const trimmed = full.trim();
+      const trimmed = (interimText && !finalText.endsWith(interimText))
+        ? (finalText ? (finalText + " " + interimText) : interimText).trim()
+        : finalText.trim();
       if (!trimmed) return;
       capturedText = trimmed;
       aiChatState_.draft = trimmed;
       document.querySelectorAll(".js-ai-chat-input").forEach(el => { el.value = trimmed; });
       if (aiVoiceSendTimer_) clearTimeout(aiVoiceSendTimer_);
-      aiVoiceSendTimer_ = setTimeout(flushAndSend, 1500);
+      aiVoiceSendTimer_ = setTimeout(flushAndSend, 2800);
     };
 
     rec.onerror = function (event) {
@@ -3904,8 +3923,8 @@ function aiSendChat_(ev, overrideText) {
     if (!res || !res.ok) {
       aiChatState_.failStreak++;
       aiChatState_.issueText = (!navigator.onLine)
-        ? "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)"
-        : ((res && res.reply) ? res.reply : "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)");
+        ? "ไม่มีอินเทอร์เน็ต ลองเช็กเน็ตมือถือดูนะครับ"
+        : ((res && res.reply) ? res.reply : "AI ตอบช้ากว่าปกติ (หมดเวลารอ) ลองกดส่งใหม่อีกครั้งนะครับ");
       aiChatState_.reply = (res && res.reply) ? res.reply : aiOfflineReply_();
       renderMiniHudClock(Date.now());
       aiSpeakText_(aiChatState_.reply);
@@ -3938,8 +3957,8 @@ function aiSendChat_(ev, overrideText) {
     aiChatState_.busy = false;
     aiChatState_.failStreak++;
     aiChatState_.issueText = (!navigator.onLine)
-      ? "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)"
-      : "ลองเช็กเน็ตหรือเปิด Traccar ดูนะครับ (หรืออ่านคู่มือแนะนำในแอป)";
+      ? "ไม่มีอินเทอร์เน็ต ลองเช็กเน็ตมือถือดูนะครับ"
+      : "AI ตอบช้ากว่าปกติ (หมดเวลารอ) ลองกดส่งใหม่อีกครั้งนะครับ";
     aiChatState_.reply = aiOfflineReply_();
     renderMiniHudClock(Date.now());
   });
