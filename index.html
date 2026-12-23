@@ -4026,8 +4026,28 @@ function aiSendChat_(ev, overrideText) {
   });
 }
 
-let liveZoneSignals_ = [];
+const LIVE_SIGNAL_STORAGE_KEY_ = "kp_live_zone_signals_v1";
 const LIVE_SIGNAL_TTL_MS_ = 25 * 60 * 1000;
+let liveZoneSignals_ = [];
+function saveLiveZoneSignals_() {
+  try {
+    if (typeof localStorage === "undefined") return;
+    const active = (liveZoneSignals_ || []).filter(s => s && s.zoneKey && Number(s.ts || 0) > 0 && (Date.now() - Number(s.ts)) < LIVE_SIGNAL_TTL_MS_);
+    localStorage.setItem(LIVE_SIGNAL_STORAGE_KEY_, JSON.stringify(active));
+  } catch (e) {}
+}
+function loadLiveZoneSignalsLocal_() {
+  try {
+    if (typeof localStorage === "undefined") return;
+    const raw = localStorage.getItem(LIVE_SIGNAL_STORAGE_KEY_);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      liveZoneSignals_ = parsed;
+      pruneLiveZoneSignals_();
+    }
+  } catch (e) {}
+}
 function pruneLiveZoneSignals_() {
   const now = Date.now();
   liveZoneSignals_ = (liveZoneSignals_ || []).filter(s => s && s.zoneKey && Number(s.ts || 0) > 0 && (now - Number(s.ts)) < LIVE_SIGNAL_TTL_MS_);
@@ -4063,6 +4083,7 @@ function applyLiveZoneSignals_(list, single, isClearAction) {
 
   liveZoneSignals_ = nextList;
   pruneLiveZoneSignals_();
+  saveLiveZoneSignals_();
   if (changed) {
     if (typeof renderLiveSigBar_ === "function") renderLiveSigBar_();
     if (typeof lastZoneMarkersSig !== "undefined") lastZoneMarkersSig = "";
@@ -4094,6 +4115,7 @@ function renderLiveSigBar_() {
 }
 function clearLiveSignal_(zoneKey, sigType) {
   liveZoneSignals_ = pruneLiveZoneSignals_().filter(s => !(s.zoneKey === zoneKey && s.type === sigType));
+  saveLiveZoneSignals_();
   if (typeof aiChatState_ !== "undefined" && !liveZoneSignals_.length) {
     aiChatState_.signalText = "";
     if (typeof renderMiniHudClock === "function") { try { renderMiniHudClock(Date.now()); } catch (e) {} }
@@ -4119,6 +4141,69 @@ function getLiveSignalForZone_(zoneKey) {
   }
   return null;
 }
+let liveSigFbInFlight_ = false;
+function liveSignalsKey_(list) {
+  return (list || [])
+    .filter(s => s && s.zoneKey && Number(s.ts || 0) > 0)
+    .map(s => s.zoneKey + "_" + (s.type === "surge" ? "surge" : "rain") + ":" + Number(s.ts || 0))
+    .sort()
+    .join("|");
+}
+function syncLiveSignalsFromFirebase_() {
+  if (liveSigFbInFlight_ || typeof dbNodeUrl !== "function" || typeof fetch !== "function") return;
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+  liveSigFbInFlight_ = true;
+  fetch(dbNodeUrl("liveSignals.json"), { cache: "no-store" })
+    .then(r => (r && r.ok) ? r.json() : undefined)
+    .then(raw => {
+      if (raw === undefined) return;
+      const now = Date.now();
+      const parsed = [];
+      if (raw && typeof raw === "object") {
+        Object.keys(raw).forEach(k => {
+          const it = raw[k];
+          if (!it || typeof it !== "object") return;
+          const itemTs = Number(it.ts || 0);
+          const exp = Number(it.expiresAt || (itemTs + LIVE_SIGNAL_TTL_MS_));
+          if (!itemTs || now > exp || (now - itemTs) >= LIVE_SIGNAL_TTL_MS_) return;
+          const zk = String(it.zoneKey || "");
+          if (!zk) return;
+          parsed.push({
+            id: k,
+            type: it.type === "surge" ? "surge" : "rain",
+            zoneKey: zk,
+            zoneName: String(it.zoneName || (typeof zoneNameByKey === "function" ? zoneNameByKey(zk) : zk)),
+            ts: itemTs
+          });
+        });
+        parsed.sort((a, b) => b.ts - a.ts);
+      }
+      const prevKey = liveSignalsKey_(pruneLiveZoneSignals_());
+      const nextKey = liveSignalsKey_(parsed);
+      if (prevKey !== nextKey) {
+        applyLiveZoneSignals_(parsed, null, true);
+        if (!parsed.length && typeof aiChatState_ !== "undefined" && aiChatState_.signalText) {
+          aiChatState_.signalText = "";
+          if (typeof renderMiniHudClock === "function") { try { renderMiniHudClock(Date.now()); } catch (e) {} }
+        }
+      }
+    })
+    .catch(() => {})
+    .finally(() => { liveSigFbInFlight_ = false; });
+}
+loadLiveZoneSignalsLocal_();
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { try { renderLiveSigBar_(); } catch (e) {} });
+  } else {
+    try { renderLiveSigBar_(); } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncLiveSignalsFromFirebase_();
+  });
+}
+setTimeout(syncLiveSignalsFromFirebase_, 800);
+setInterval(syncLiveSignalsFromFirebase_, 30000);
 const aiProactiveSeen_ = [];
 let aiProactiveIgnored_ = 0;
 function aiPollProactive_() {
