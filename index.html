@@ -1,8 +1,12 @@
-<!CTYPE html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="app-version" content="20261223-1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>คนขับออนไลน์</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -7123,6 +7127,7 @@ function load() {
       const ZONE_LABEL_OFFSET_PX = {
         z0:  [-22, 18],  // ท้องศาลา: ขยับลงซ้ายเล็กน้อยให้พ้นโซนกลาง
         z6:  [46, 0],    // บ้านในสวน: เยื้องขวาด้านในให้พ้นวกตุ่มและท้องศาลา
+        z7:  [-28, -14], // หาดริ้น: ขยับซ้ายขึ้นนิดหน่อยพ้นปุ่มค้นหาทางเข้า
         z9:  [-14, -2],  // วกตุ่ม: ลดระยะขึ้นไม่ให้ปีนไปบังสมัยคงคา
         z10: [2, -16]    // สมัยคงคา: เหลื่อมเหนือวกตุ่มเล็กน้อยตามแนวถนน
       };
@@ -9971,6 +9976,53 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       if (!isUiMinimized) setInfoCollapsed_(false);
     });
   }
+})();
+
+
+// Auto-update checker: compares <meta name="app-version"> against live index.html (preserves localStorage / Device ID)
+(function initAppAutoUpdater_() {
+  let checking = false;
+  function getCurVer() {
+    try {
+      const m = document.querySelector('meta[name="app-version"]');
+      return m ? String(m.getAttribute("content") || "").trim() : "";
+    } catch (e) { return ""; }
+  }
+  function checkAppUpdate_() {
+    try {
+      if (checking) return;
+      if (typeof location === "undefined" || (location.protocol !== "http:" && location.protocol !== "https:")) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const curVer = getCurVer();
+      if (!curVer) return;
+      checking = true;
+      const probeUrl = location.pathname + (location.pathname.endsWith("/") ? "index.html" : "") + "?vchk=" + Date.now();
+      fetch(probeUrl, { cache: "no-store" })
+        .then(r => (r && r.ok) ? r.text() : "")
+        .then(html => {
+          if (!html) return;
+          const m = html.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+          if (!m || !m[1]) return;
+          const remoteVer = String(m[1]).trim();
+          if (!remoteVer || remoteVer === curVer) return;
+          try {
+            if (sessionStorage.getItem("kp_auto_reloaded_ver") === remoteVer) return;
+            sessionStorage.setItem("kp_auto_reloaded_ver", remoteVer);
+          } catch (e) {}
+          const u = new URL(location.href);
+          u.searchParams.set("v", remoteVer);
+          location.replace(u.toString());
+        })
+        .catch(() => {})
+        .finally(() => { checking = false; });
+    } catch (e) { checking = false; }
+  }
+  setTimeout(checkAppUpdate_, 2500);
+  setInterval(checkAppUpdate_, 10 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkAppUpdate_();
+  });
 })();
 
 </script>
