@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261223-2">
+<meta name="app-version" content="20261223-3">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -3977,35 +3977,7 @@ function aiSendChat_(ev, overrideText) {
     } catch (e) {}
     aiChatState_.mapUrl = (res.mapUrl && /^https:\/\//i.test(res.mapUrl)) ? res.mapUrl : "";
     aiChatState_.spotName = String(res.spotName || "");
-    // Keep top recommendation card & top nav button synced with AI's suggested zone/spot
-    if (aiChatState_.mapUrl && aiChatState_.spotName) {
-      const curName = (currentBalanceNavTarget && currentBalanceNavTarget.name) ? String(currentBalanceNavTarget.name).trim() : "";
-      if (aiChatState_.spotName !== curName) {
-        let mLat = null, mLon = null;
-        try {
-          const dm = aiChatState_.mapUrl.match(/destination=([+-]?\d+(?:\.\d+)?)(?:,|%2C)([+-]?\d+(?:\.\d+)?)/i);
-          if (dm) { mLat = parseFloat(dm[1]); mLon = parseFloat(dm[2]); }
-        } catch (e) {}
-        currentBalanceNavTarget = {
-          spotId: "ai_" + String(res.zone || aiChatState_.spotName),
-          lat: Number.isFinite(mLat) ? mLat : null,
-          lon: Number.isFinite(mLon) ? mLon : null,
-          name: aiChatState_.spotName,
-          url: aiChatState_.mapUrl
-        };
-        if (typeof serverAiData === "object" && serverAiData) {
-          const syncedZoneName_ = String(aiChatState_.spotName || "").replace(/^โซน/, "").trim();
-          serverAiData = Object.assign({}, serverAiData, {
-            title: "จุดรองาน: " + aiChatState_.spotName,
-            spotName: aiChatState_.spotName,
-            zoneKey: res.zone || serverAiData.zoneKey || "",
-            zoneName: syncedZoneName_ || serverAiData.zoneName || "",
-            reason: "จุดแนะนำล่าสุดจากแชท AI (" + aiChatState_.spotName + ") กดปุ่มนำทางด้านบนได้เลยครับ",
-            navUrl: aiChatState_.mapUrl
-          });
-        }
-      }
-    }
+    // Main card + filter buttons stay the single source of truth: AI chat never overwrites the top recommendation card.
     if (res.action === "clear_signal") {
       aiChatState_.signalText = "";
       applyLiveZoneSignals_(Array.isArray(res.signals) ? res.signals : [], null, true);
