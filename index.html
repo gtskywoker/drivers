@@ -3999,11 +3999,16 @@ function aiSendChat_(ev, overrideText) {
         }
       }
     }
-    if (res.signal && res.signal.zoneName) {
-      aiChatState_.signalText = (res.signal.type === "surge" ? "⚡ มีงานรอ: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)";
-    }
-    if (Array.isArray(res.signals) || res.signal) {
-      applyLiveZoneSignals_(res.signals, res.signal, res.action === "clear_signal");
+    if (res.action === "clear_signal") {
+      aiChatState_.signalText = "";
+      applyLiveZoneSignals_(Array.isArray(res.signals) ? res.signals : [], null, true);
+    } else {
+      if (res.signal && res.signal.zoneName) {
+        aiChatState_.signalText = (res.signal.type === "surge" ? "⚡ มีงานรอ: " : "🌧️ ฝนตก: ") + res.signal.zoneName + " (25 นาที)";
+      }
+      if (Array.isArray(res.signals) || res.signal) {
+        applyLiveZoneSignals_(res.signals, res.signal, false);
+      }
     }
     renderMiniHudClock(Date.now());
     aiSpeakText_(aiChatState_.reply);
@@ -4089,6 +4094,10 @@ function renderLiveSigBar_() {
 }
 function clearLiveSignal_(zoneKey, sigType) {
   liveZoneSignals_ = pruneLiveZoneSignals_().filter(s => !(s.zoneKey === zoneKey && s.type === sigType));
+  if (typeof aiChatState_ !== "undefined" && !liveZoneSignals_.length) {
+    aiChatState_.signalText = "";
+    if (typeof renderMiniHudClock === "function") { try { renderMiniHudClock(Date.now()); } catch (e) {} }
+  }
   renderLiveSigBar_();
   if (typeof lastZoneMarkersSig !== "undefined") lastZoneMarkersSig = "";
   if (typeof load === "function") { try { load(); } catch (e) {} }
@@ -7026,9 +7035,10 @@ function load() {
       layer.clearLayers();
 
       const ZONE_LABEL_OFFSET_PX = {
-        z9: [-14, -18],  // วกตุ่ม: ขยับขึ้นซ้ายนิดหน่อย
-        z6: [48, -2],    // บ้านในสวน: ดึงออกขวาให้พ้นวกตุ่มและท้องศาลา
-        z0: [-22, 22]    // ท้องศาลา: ขยับลงซ้ายเล็กน้อย
+        z0:  [-22, 18],  // ท้องศาลา: ขยับลงซ้ายเล็กน้อยให้พ้นโซนกลาง
+        z6:  [46, 0],    // บ้านในสวน: เยื้องขวาด้านในให้พ้นวกตุ่มและท้องศาลา
+        z9:  [-14, -2],  // วกตุ่ม: ลดระยะขึ้นไม่ให้ปีนไปบังสมัยคงคา
+        z10: [2, -16]    // สมัยคงคา: เหลื่อมเหนือวกตุ่มเล็กน้อยตามแนวถนน
       };
       for (const z of ZONES) {
         const zSigObj = (typeof getLiveSignalForZone_ === "function") ? getLiveSignalForZone_(z.k) : null;
