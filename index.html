@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!CTYPE html>
 <html lang="th">
 <head>
 <meta charset="utf-8">
@@ -4012,7 +4012,8 @@ function aiSendChat_(ev, overrideText) {
     }
     renderMiniHudClock(Date.now());
     aiSpeakText_(aiChatState_.reply);
-    if (res.action === "switch_spot" && !aiChatState_.mapUrl && typeof window.triggerServerAiReply === "function") {
+    const userAskedSwitch_ = /(เปลี่ยนจุด|ขอจุดใหม่|จุดอื่น|ขยับจุด|ย้ายจุด|หาจุดอื่น|switch)/i.test(String(txt || ""));
+    if (res.action === "switch_spot" && userAskedSwitch_ && !aiChatState_.mapUrl && typeof window.triggerServerAiReply === "function") {
       try { window.triggerServerAiReply(null, "switch_spot", "เปลี่ยนจุด"); } catch (e) {}
     }
   }).catch(() => {
