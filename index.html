@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261223-3">
+<meta name="app-version" content="20261223-4">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -3834,8 +3834,11 @@ function aiStartVoice_(ev) {
     aiChatState_.listening = true;
     aiChatState_.issueText = "";
     renderMiniHudClock(Date.now());
+    let voiceIdleTimer = null;
+    const clearVoiceIdle_ = () => { if (voiceIdleTimer) { clearTimeout(voiceIdleTimer); voiceIdleTimer = null; } };
 
     rec.onresult = function (event) {
+      clearVoiceIdle_();
       let finalText = "";
       let interimText = "";
       let lastFinal = "";
@@ -3872,6 +3875,7 @@ function aiStartVoice_(ev) {
     };
 
     rec.onerror = function (event) {
+      clearVoiceIdle_();
       if (aiVoiceSendTimer_) { clearTimeout(aiVoiceSendTimer_); aiVoiceSendTimer_ = null; }
       const err = (event && event.error) ? String(event.error) : "";
       if (err === "aborted") {
@@ -3896,6 +3900,7 @@ function aiStartVoice_(ev) {
     };
 
     rec.onend = function () {
+      clearVoiceIdle_();
       if (aiVoiceSendTimer_) { clearTimeout(aiVoiceSendTimer_); aiVoiceSendTimer_ = null; }
       aiChatState_.listening = false;
       if (!sent && !hadFatalError && capturedText.trim()) {
@@ -3906,6 +3911,16 @@ function aiStartVoice_(ev) {
     };
 
     rec.start();
+    voiceIdleTimer = setTimeout(() => {
+      voiceIdleTimer = null;
+      if (!sent && !capturedText.trim()) {
+        hadFatalError = true;
+        try { rec.abort(); } catch (e) {}
+        aiChatState_.listening = false;
+        aiChatState_.reply = "ยังไม่ได้ยินเสียง ลองกดไมค์พูดใหม่อีกครั้งนะครับ";
+        renderMiniHudClock(Date.now());
+      }
+    }, 12000);
   } catch (e) {
     if (aiVoiceSendTimer_) { clearTimeout(aiVoiceSendTimer_); aiVoiceSendTimer_ = null; }
     aiChatState_.listening = false;
