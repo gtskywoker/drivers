@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261223-4">
+<meta name="app-version" content="20261223-6">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -8150,6 +8150,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     return out;
   }
 
+  const srOsrmPathCache_ = new Map();
   function srFetchOsrmRoadPath_(pts) {
     if (!Array.isArray(pts) || pts.length < 2) return Promise.resolve(null);
     const maxWaypoints = 20;
@@ -8161,10 +8162,16 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       sampled.push(pts[pts.length - 1]);
     }
     const coordStr = sampled.map(p => Number(p[1]).toFixed(6) + "," + Number(p[0]).toFixed(6)).join(";");
+    if (srOsrmPathCache_.has(coordStr)) {
+      return Promise.resolve(srOsrmPathCache_.get(coordStr));
+    }
     const url = "https://router.project-osrm.org/route/v1/driving/" + coordStr + "?overview=full&geometries=geojson";
-    return fetch(url)
+    const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3500) : null;
+    return fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
       .then(r => (r.ok ? r.json() : null))
       .then(j => {
+        if (timer) clearTimeout(timer);
         const route = j && j.routes && j.routes[0];
         if (!route || !route.geometry || !Array.isArray(route.geometry.coordinates) || route.geometry.coordinates.length < 2) {
           return null;
@@ -8178,11 +8185,21 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         const realEnd = pts[pts.length - 1];
         const snapEnd = snapped[snapped.length - 1];
         const endGapM = srDistM_(realEnd[0], realEnd[1], snapEnd[0], snapEnd[1]);
-        if (roadLen > rawLen * 1.45 + 60) return null;
-        if (startGapM > 25 || endGapM > 25) return null;
+        if (roadLen > rawLen * 1.45 + 60) {
+          srOsrmPathCache_.set(coordStr, null);
+          return null;
+        }
+        if (startGapM > 25 || endGapM > 25) {
+          srOsrmPathCache_.set(coordStr, null);
+          return null;
+        }
+        srOsrmPathCache_.set(coordStr, snapped);
         return snapped;
       })
-      .catch(() => null);
+      .catch(() => {
+        if (timer) clearTimeout(timer);
+        return null;
+      });
   }
 
   function srTotalLenM_(pts) {
@@ -8202,32 +8219,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   function srBuildMapsDirUrl_(pts) {
     if (!Array.isArray(pts) || pts.length < 1) return "#";
-    const fmt = p => Number(p[0]).toFixed(6) + "," + Number(p[1]).toFixed(6);
     const destPt = pts[pts.length - 1];
-    const dest = fmt(destPt);
-    const base = "https://www.google.com/maps/dir/?api=1&travelmode=motorcycling&destination=" + encodeURIComponent(dest);
-    if (pts.length >= 2) {
-      // Pick entrance + up to 2 spaced real curve points (max 3 waypoints) to discourage detours
-      const wps = [];
-      const cand = (pts.length > 4 && typeof srSimplifyPoints_ === "function") ? srSimplifyPoints_(pts, 5) : pts;
-      const startPt = pts[0];
-      if (srDistM_(Number(startPt[0]), Number(startPt[1]), Number(destPt[0]), Number(destPt[1])) >= 25) {
-        wps.push(startPt);
-      }
-      if (cand.length >= 3) {
-        for (let i = 1; i < cand.length - 1 && wps.length < 3; i++) {
-          const cur = cand[i];
-          const prev = wps.length ? wps[wps.length - 1] : null;
-          const farPrev = !prev || srDistM_(Number(prev[0]), Number(prev[1]), Number(cur[0]), Number(cur[1])) >= 35;
-          const farDest = srDistM_(Number(cur[0]), Number(cur[1]), Number(destPt[0]), Number(destPt[1])) >= 30;
-          if (farPrev && farDest) wps.push(cur);
-        }
-      }
-      if (wps.length) {
-        return base + "&waypoints=" + encodeURIComponent(wps.map(fmt).join("|"));
-      }
-    }
-    return base;
+    const dest = Number(destPt[0]).toFixed(6) + "," + Number(destPt[1]).toFixed(6);
+    // Clean single destination (avoids Google Maps snapping unmapped alley waypoints back onto main road as A/B/C loops)
+    return "https://www.google.com/maps/dir/?api=1&travelmode=motorcycling&destination=" + encodeURIComponent(dest);
   }
 
   function srClearMapRoute_() {
@@ -9586,7 +9581,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     return new Promise(resolve => {
       const img = new Image();
       img.crossOrigin = "anonymous";
-      const timer = setTimeout(() => resolve(null), 5000);
+      const timer = setTimeout(() => resolve(null), 3500);
       img.onload = () => { clearTimeout(timer); resolve(img); };
       img.onerror = () => { clearTimeout(timer); resolve(null); };
       img.src = url;
@@ -9603,7 +9598,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⏳ กำลังสร้าง..."; }
     try {
       const pts = r.points.map(p => [Number(p[0]), Number(p[1])]);
-      const W = 900, MAP_H = 900, H = MAP_H;
+      const W = 720, MAP_H = 720, H = MAP_H;
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -9617,7 +9612,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         if (lo < minLon) minLon = lo;
         if (lo > maxLon) maxLon = lo;
       }
-      const padPx = 110;
+      const padPx = 88;
       let zoom = 18;
       while (zoom >= 14) {
         const [x1, y1] = srLatLonToWorldPx_(maxLat, minLon, zoom);
@@ -9655,19 +9650,17 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
           tileJobs.push(srLoadTileImg_(url).then(img => ({ img, tx, ty })));
         }
       }
-      const tiles = await Promise.all(tileJobs);
+      // โหลดภาพดาวเทียมและดึงเส้นทาง OSRM พร้อมกัน เพื่อลดเวลารอ
+      const osrmJob = srFetchOsrmRoadPath_(pts).catch(() => null);
+      const [tiles, snapped] = await Promise.all([Promise.all(tileJobs), osrmJob]);
       for (const t of tiles) {
         if (t.img) {
           ctx.drawImage(t.img, Math.round(t.tx * 256 - originX), Math.round(t.ty * 256 - originY), 256, 256);
         }
       }
 
-      // ดึงเส้นให้เกาะถนนจริงด้วย OSRM แบบเดียวกับบนแผนที่หลัก (ถ้าดึงไม่ได้ใช้จุด GPS เดิม)
-      let drawPts = pts;
-      try {
-        const snapped = await srFetchOsrmRoadPath_(pts);
-        if (snapped && snapped.length >= 2) drawPts = snapped;
-      } catch (e) {}
+      // ใช้เส้นเกาะถนนจาก OSRM ถ้ามีและสมบูรณ์ (ไม่งั้นใช้จุด GPS เดิม)
+      let drawPts = (snapped && snapped.length >= 2) ? snapped : pts;
 
       // แปลงพิกัดเส้นทางเป็นพิกเซลบน Canvas
       const toXY = ([la, lo]) => {
@@ -9758,10 +9751,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       drawDot(ex, ey, "#dc2626");
 
       const mapsUrl = srBuildMapsDirUrl_(pts);
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
       if (!blob) throw new Error("สร้างรูปไม่สำเร็จ");
-      const safeFile = "route-map.png";
-      const file = new File([blob], safeFile, { type: "image/png" });
+      const safeFile = "route-map.jpg";
+      const file = new File([blob], safeFile, { type: "image/jpeg" });
 
       // คัดลอกลิงก์ Google Maps ใส่คลิปบอร์ดไว้ด้วยเสมอ เผื่อ LINE ตัดข้อความเวลาส่งรูป
       if (navigator.clipboard && navigator.clipboard.writeText) {
