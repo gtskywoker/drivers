@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261223-1">
+<meta name="app-version" content="20261223-2">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2631,7 +2631,7 @@ function callGasAiApi_(paramsObj) {
   }
   const sep = base.indexOf("?") >= 0 ? "&" : "?";
   const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 25000) : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 35000) : null;
   const opts = ctrl ? { method: "GET", signal: ctrl.signal } : { method: "GET" };
   return fetch(base + sep + q.toString(), opts)
     .then(r => (r.ok ? r.json() : null))
@@ -3994,10 +3994,13 @@ function aiSendChat_(ev, overrideText) {
           url: aiChatState_.mapUrl
         };
         if (typeof serverAiData === "object" && serverAiData) {
+          const syncedZoneName_ = String(aiChatState_.spotName || "").replace(/^โซน/, "").trim();
           serverAiData = Object.assign({}, serverAiData, {
             title: "จุดรองาน: " + aiChatState_.spotName,
             spotName: aiChatState_.spotName,
             zoneKey: res.zone || serverAiData.zoneKey || "",
+            zoneName: syncedZoneName_ || serverAiData.zoneName || "",
+            reason: "จุดแนะนำล่าสุดจากแชท AI (" + aiChatState_.spotName + ") กดปุ่มนำทางด้านบนได้เลยครับ",
             navUrl: aiChatState_.mapUrl
           });
         }
