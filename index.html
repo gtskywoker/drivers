@@ -4012,7 +4012,7 @@ function aiSendChat_(ev, overrideText) {
     }
     renderMiniHudClock(Date.now());
     aiSpeakText_(aiChatState_.reply);
-    if (res.action === "switch_spot" && typeof window.triggerServerAiReply === "function") {
+    if (res.action === "switch_spot" && !aiChatState_.mapUrl && typeof window.triggerServerAiReply === "function") {
       try { window.triggerServerAiReply(null, "switch_spot", "เปลี่ยนจุด"); } catch (e) {}
     }
   }).catch(() => {
