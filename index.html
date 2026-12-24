@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261225-4">
+<meta name="app-version" content="20261225-5">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -7031,9 +7031,14 @@ function renderMine() {
 
 const GHOST_OFFLINE_MS = 3 * 60 * 1000;
 let ghostAudioCtx_ = null;
-let ghostSoundPlayedThisShow_ = false;
+let ghostLoopTimer_ = null;
+let ghostMutedThisShow_ = false;
 function stopGhostSpookySound_() {
   try {
+    if (ghostLoopTimer_) {
+      clearTimeout(ghostLoopTimer_);
+      ghostLoopTimer_ = null;
+    }
     if (ghostAudioCtx_) {
       ghostAudioCtx_.close().catch(() => {});
       ghostAudioCtx_ = null;
@@ -7042,10 +7047,19 @@ function stopGhostSpookySound_() {
 }
 function playGhostSpookySound_() {
   try {
-    if (ghostSoundPlayedThisShow_) return;
+    if (ghostMutedThisShow_) return;
+    const ov = document.getElementById("ghostPrankOverlay");
+    if (!ov || ov.style.display !== "flex") return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    stopGhostSpookySound_();
+    if (ghostLoopTimer_) {
+      clearTimeout(ghostLoopTimer_);
+      ghostLoopTimer_ = null;
+    }
+    if (ghostAudioCtx_) {
+      ghostAudioCtx_.close().catch(() => {});
+      ghostAudioCtx_ = null;
+    }
     const ctx = new AudioCtx();
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
@@ -7081,9 +7095,17 @@ function playGhostSpookySound_() {
     lfo.stop(now + 2.0);
 
     ghostAudioCtx_ = ctx;
-    ghostSoundPlayedThisShow_ = true;
     osc.onended = () => {
-      if (ghostAudioCtx_ === ctx) stopGhostSpookySound_();
+      if (ghostAudioCtx_ === ctx) {
+        try { ctx.close().catch(() => {}); } catch (e) {}
+        ghostAudioCtx_ = null;
+      }
+      if (!ghostMutedThisShow_) {
+        const curOv = document.getElementById("ghostPrankOverlay");
+        if (curOv && curOv.style.display === "flex") {
+          ghostLoopTimer_ = setTimeout(playGhostSpookySound_, 600);
+        }
+      }
     };
   } catch (e) {}
 }
@@ -7108,6 +7130,7 @@ function showGhostPrankOverlay_() {
     btn.className = "ghost-close-btn";
     btn.textContent = "ปิดเสียง 🔇";
     btn.addEventListener("click", () => {
+      ghostMutedThisShow_ = true;
       stopGhostSpookySound_();
     });
     ov.addEventListener("click", (e) => {
@@ -7116,9 +7139,12 @@ function showGhostPrankOverlay_() {
     ov.appendChild(btn);
     document.body.appendChild(ov);
   }
-  if (ov.style.display !== "flex") ghostSoundPlayedThisShow_ = false;
+  const wasHidden = (ov.style.display !== "flex");
+  if (wasHidden) ghostMutedThisShow_ = false;
   ov.style.display = "flex";
-  playGhostSpookySound_();
+  if (wasHidden || (!ghostMutedThisShow_ && !ghostAudioCtx_ && !ghostLoopTimer_)) {
+    playGhostSpookySound_();
+  }
 }
 
 function isTraccarOffForGhost_(now) {
@@ -7130,6 +7156,7 @@ function isTraccarOffForGhost_(now) {
 }
 
 function hideGhostPrankOverlay_() {
+  ghostMutedThisShow_ = false;
   stopGhostSpookySound_();
   const ov = document.getElementById("ghostPrankOverlay");
   if (ov) ov.style.display = "none";
@@ -10192,3 +10219,4 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
+
