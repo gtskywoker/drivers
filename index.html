@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261224-4">
+<meta name="app-version" content="20261224-5">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2621,6 +2621,7 @@ window.toggleAiFiveFilter = function(ev, filterKey) {
 };
 
 function callGasAiApi_(paramsObj) {
+  if (!unlocked || !liveOk(Date.now())) return Promise.resolve(null);
   const base = String(GAS_EXEC_URL || "").trim();
   if (!base) return Promise.resolve(null);
   const q = new URLSearchParams();
@@ -3938,6 +3939,10 @@ function aiStartVoice_(ev) {
 
 function aiSendChat_(ev, overrideText) {
   if (ev) ev.stopPropagation();
+  if (!unlocked || !liveOk(Date.now())) {
+    lockToGate("กรุณาเปิด Traccar และส่งพิกัดสดต่อเนื่องอย่างน้อย 2 รอบก่อนใช้งาน AI" + REFRESH_HINT);
+    return;
+  }
   if (aiChatState_.busy) return;
   const txt = String(overrideText !== undefined ? overrideText : aiChatState_.draft || "").trim();
   if (!txt) return;
@@ -7067,21 +7072,14 @@ function load() {
     if (!myId || !data[myId] || isPastDailyCutoffForMyId(now)) autoConfirm(now);
 
     if (!liveOk(now)) {
-      if (!staleSince) staleSince = now;
       if (!rechecking && now - recheckTs >= 15000) {
         recheckTs = now;
         rechecking = true;
         connect(false);
         fetchSnapshot().finally(() => { rechecking = false; });
       }
-      if (now - staleSince < LOCK_GRACE_MS) {
-        syncAiWithTraccarStatus_(now);
-        renderMiniHudClock(now);
-        st.textContent = "กำลังรอพิกัดล่าสุดจาก Traccar…";
-        return;
-      }
-      lockToGate("ตรวจพบว่า Traccar ปิดอยู่ กรุณาเปิด Traccar แล้วกดปุ่มแชร์ตำแหน่งแล้วเข้าดูใหม่อีกครั้ง" + REFRESH_HINT);
-      st.textContent = "Traccar ปิดอยู่";
+      lockToGate("กำลังรอพิกัดสดจาก Traccar (ต้องส่งต่อเนื่องอย่างน้อย 2 รอบภายใน 5 นาที) — ห้ามดูข้อมูลและใช้ AI จนกว่าจะมีพิกัดสด" + REFRESH_HINT);
+      st.textContent = "กำลังรอพิกัดสดจาก Traccar…";
       return;
     }
 
