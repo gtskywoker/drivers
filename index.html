@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261224-7">
+<meta name="app-version" content="20261224-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -7060,6 +7060,63 @@ function renderMine() {
 
 let lastGhostCheckTs_ = 0;
 let ghostDismissedDay_ = "";
+let ghostAudioCtx_ = null;
+let ghostSoundPlayedThisShow_ = false;
+function stopGhostSpookySound_() {
+  try {
+    if (ghostAudioCtx_) {
+      ghostAudioCtx_.close().catch(() => {});
+      ghostAudioCtx_ = null;
+    }
+  } catch (e) {}
+}
+function playGhostSpookySound_() {
+  try {
+    if (ghostSoundPlayedThisShow_) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    stopGhostSpookySound_();
+    const ctx = new AudioCtx();
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.9);
+    osc.frequency.exponentialRampToValueAtTime(410, now + 1.4);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 1.9);
+
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(5.5, now);
+    lfoGain.gain.setValueAtTime(18, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.1, now + 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.06, now + 1.1);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.95);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 2.0);
+    lfo.stop(now + 2.0);
+
+    ghostAudioCtx_ = ctx;
+    ghostSoundPlayedThisShow_ = true;
+    osc.onended = () => {
+      if (ghostAudioCtx_ === ctx) stopGhostSpookySound_();
+    };
+  } catch (e) {}
+}
 function showGhostPrankOverlay_() {
   if (unlocked) return; // ความปลอดภัย: ห้ามเด้งตอนขับขี่/เปิดแผนที่อยู่
   let ov = document.getElementById("ghostPrankOverlay");
@@ -7082,13 +7139,19 @@ function showGhostPrankOverlay_() {
     btn.className = "ghost-close-btn";
     btn.textContent = "ปิด 👻";
     btn.addEventListener("click", () => {
+      stopGhostSpookySound_();
       ov.style.display = "none";
       try { ghostDismissedDay_ = bkkParts(Date.now()).day; } catch (e) { ghostDismissedDay_ = "1"; }
+    });
+    ov.addEventListener("click", (e) => {
+      if (e.target !== btn) playGhostSpookySound_();
     });
     ov.appendChild(btn);
     document.body.appendChild(ov);
   }
+  if (ov.style.display !== "flex") ghostSoundPlayedThisShow_ = false;
   ov.style.display = "flex";
+  playGhostSpookySound_();
 }
 
 function checkGhostPrankOnGate_() {
@@ -7509,7 +7572,7 @@ function unlockView() {
   unlocked = true;
   kickedFromMap = false;
   document.body.classList.add("is-unlocked");
-  { const _go = document.getElementById("ghostPrankOverlay"); if (_go) _go.style.display = "none"; }
+  { if (typeof stopGhostSpookySound_ === "function") stopGhostSpookySound_(); const _go = document.getElementById("ghostPrankOverlay"); if (_go) _go.style.display = "none"; }
   syncGateClearBtn();
   document.getElementById("gate").style.display = "none";
   document.getElementById("alertFab").style.display = "inline-flex";
