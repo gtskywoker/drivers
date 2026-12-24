@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261224-2">
+<meta name="app-version" content="20261224-4">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1936,7 +1936,7 @@ const DB_URL = "https://koh-drivers-map-default-rtdb.asia-southeast1.firebasedat
 const SECRET = "";
 const GAS_EXEC_URL = "https://script.google.com/macros/s/AKfycbzWM6vxuQHgN86DICynNHdlA26xNQ3h16mBsAdr6A5WpYXzjCmHf9B5u_EluGdDRS2o/exec";
 // =============================
-const OFFLINE_MS = 15 * 60 * 1000;
+const OFFLINE_MS = 5 * 60 * 1000;
 const PAIR_FRESH_MS = 10 * 60 * 1000;
 const SHEET_FRESH_MS = 6 * 60 * 1000;
 const SHEET_TIME_MATCH_TOL_MS = 5 * 60 * 1000;
@@ -5176,8 +5176,37 @@ function hasLiveNear(now) {
   return false;
 }
 
+const PING_STREAK_WINDOW_MS = 5 * 60 * 1000;
+const PING_STREAK_MIN_COUNT = 2;
+const MY_PING_HIST_KEY = "koh_my_ping_hist_v1";
+let myPingHist = {};
+try {
+  const rawPing = JSON.parse(localStorage.getItem(MY_PING_HIST_KEY) || "{}");
+  if (rawPing && typeof rawPing === "object" && !Array.isArray(rawPing)) myPingHist = rawPing;
+} catch (e) {}
+
+function recordAndCheckContinuousPing_(id, d, now) {
+  const ts = tsOf(d);
+  if (!id || !ts || (now - ts) > OFFLINE_MS) return false;
+  const minTs = now - PING_STREAK_WINDOW_MS;
+  const maxTs = now + 60 * 1000;
+  const prev = Array.isArray(myPingHist[id]) ? myPingHist[id] : [];
+  const next = prev.filter(t => typeof t === "number" && isFinite(t) && t >= minTs && t <= maxTs);
+  if (next.indexOf(ts) === -1) {
+    next.push(ts);
+    next.sort((a, b) => a - b);
+  }
+  const trimmed = next.slice(-6);
+  myPingHist[id] = trimmed;
+  try { localStorage.setItem(MY_PING_HIST_KEY, JSON.stringify(myPingHist)); } catch (e) {}
+  return trimmed.length >= PING_STREAK_MIN_COUNT;
+}
+
 function liveOk(now) {
-  return (myId && store[myId]) ? isLive(store[myId], now) : hasLiveNear(now);
+  if (myId && store[myId]) {
+    return isLive(store[myId], now) && recordAndCheckContinuousPing_(myId, store[myId], now);
+  }
+  return hasLiveNear(now);
 }
 
 let fitted = false;
@@ -7037,8 +7066,7 @@ function load() {
 
     if (!myId || !data[myId] || isPastDailyCutoffForMyId(now)) autoConfirm(now);
 
-    const hasBoundIdInStore = !!(myId && data[myId]);
-    if (!liveOk(now) && !hasBoundIdInStore) {
+    if (!liveOk(now)) {
       if (!staleSince) staleSince = now;
       if (!rechecking && now - recheckTs >= 15000) {
         recheckTs = now;
