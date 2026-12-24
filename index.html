@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261224-5">
+<meta name="app-version" content="20261224-6">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -3940,7 +3940,7 @@ function aiStartVoice_(ev) {
 function aiSendChat_(ev, overrideText) {
   if (ev) ev.stopPropagation();
   if (!unlocked || !liveOk(Date.now())) {
-    lockToGate("กรุณาเปิด Traccar และส่งพิกัดสดต่อเนื่องอย่างน้อย 2 รอบก่อนใช้งาน AI" + REFRESH_HINT);
+    lockToGate("กรุณาเปิด Traccar หากต้องการใช้งาน" + REFRESH_HINT);
     return;
   }
   if (aiChatState_.busy) return;
@@ -7078,7 +7078,7 @@ function load() {
         connect(false);
         fetchSnapshot().finally(() => { rechecking = false; });
       }
-      lockToGate("กำลังรอพิกัดสดจาก Traccar (ต้องส่งต่อเนื่องอย่างน้อย 2 รอบภายใน 5 นาที) — ห้ามดูข้อมูลและใช้ AI จนกว่าจะมีพิกัดสด" + REFRESH_HINT);
+      lockToGate("กรุณาเปิด Traccar หากต้องการเข้าใช้งาน" + REFRESH_HINT);
       st.textContent = "กำลังรอพิกัดสดจาก Traccar…";
       return;
     }
