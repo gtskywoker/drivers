@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261224-6">
+<meta name="app-version" content="20261224-7">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1665,6 +1665,46 @@
   }
   body.info-collapsed:not(.ui-minimized) #infoExpandChip{
     display:inline-flex;
+  }
+
+  #ghostPrankOverlay {
+    position: fixed; inset: 0; z-index: 99999;
+    pointer-events: auto;
+    overflow: hidden;
+    background: rgba(15, 23, 42, 0.35);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 42px;
+  }
+  #ghostPrankOverlay .ghost-sprite {
+    position: absolute;
+    font-size: 46px;
+    line-height: 1;
+    user-select: none;
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: ghostFlyAcross linear infinite;
+  }
+  #ghostPrankOverlay .ghost-close-btn {
+    position: relative;
+    z-index: 2;
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 700;
+    background: #0f172a;
+    color: #fff;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    cursor: pointer;
+  }
+  @keyframes ghostFlyAcross {
+    0%   { transform: translate(-18vw, 0) rotate(-12deg) scale(0.9); opacity: 0; }
+    12%  { opacity: 1; }
+    50%  { transform: translate(45vw, -36px) rotate(10deg) scale(1.12); opacity: 1; }
+    88%  { opacity: 1; }
+    100% { transform: translate(118vw, 12px) rotate(-8deg) scale(0.95); opacity: 0; }
   }
 </style>
 </head>
@@ -7018,6 +7058,56 @@ function renderMine() {
   el.style.display = "flex";
 }
 
+let lastGhostCheckTs_ = 0;
+let ghostDismissedDay_ = "";
+function showGhostPrankOverlay_() {
+  if (unlocked) return; // ความปลอดภัย: ห้ามเด้งตอนขับขี่/เปิดแผนที่อยู่
+  let ov = document.getElementById("ghostPrankOverlay");
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "ghostPrankOverlay";
+    for (let i = 0; i < 12; i++) {
+      const g = document.createElement("div");
+      g.className = "ghost-sprite";
+      g.textContent = "👻";
+      g.style.top = (6 + (i * 7.5) % 82) + "vh";
+      g.style.left = "0";
+      g.style.fontSize = (36 + (i % 4) * 12) + "px";
+      g.style.animationDuration = (3.4 + (i % 5) * 0.85) + "s";
+      g.style.animationDelay = ((i % 6) * 0.45) + "s";
+      ov.appendChild(g);
+    }
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ghost-close-btn";
+    btn.textContent = "ปิด 👻";
+    btn.addEventListener("click", () => {
+      ov.style.display = "none";
+      try { ghostDismissedDay_ = bkkParts(Date.now()).day; } catch (e) { ghostDismissedDay_ = "1"; }
+    });
+    ov.appendChild(btn);
+    document.body.appendChild(ov);
+  }
+  ov.style.display = "flex";
+}
+
+function checkGhostPrankOnGate_() {
+  if (unlocked || !myId) return;
+  const now = Date.now();
+  const today = bkkParts(now).day;
+  if (ghostDismissedDay_ === today) return;
+  if (now - lastGhostCheckTs_ < 60 * 1000) return;
+  lastGhostCheckTs_ = now;
+  fetch(dbNodeUrl("manualPingSuspects/" + encodeURIComponent(myId) + ".json"))
+    .then(r => (r.ok ? r.json() : null))
+    .then(rec => {
+      if (!unlocked && rec && rec.ghostActive === true && String(rec.day || "") === today) {
+        showGhostPrankOverlay_();
+      }
+    })
+    .catch(() => {});
+}
+
 function lockToGate(msg) {
   const wasUnlocked = unlocked;
   unlocked = false;
@@ -7048,6 +7138,7 @@ function lockToGate(msg) {
   document.getElementById("gate").style.display = "flex";
   setGateError(msg);
   syncGateClearBtn();
+  checkGhostPrankOnGate_();
 }
 
 function load() {
@@ -7418,6 +7509,7 @@ function unlockView() {
   unlocked = true;
   kickedFromMap = false;
   document.body.classList.add("is-unlocked");
+  { const _go = document.getElementById("ghostPrankOverlay"); if (_go) _go.style.display = "none"; }
   syncGateClearBtn();
   document.getElementById("gate").style.display = "none";
   document.getElementById("alertFab").style.display = "inline-flex";
