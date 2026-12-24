@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261224-1">
+<meta name="app-version" content="20261224-2">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -8391,24 +8391,32 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (!r) return;
     const nextVote = isGood ? "ok" : "bad";
     const prevVote = srMyVotes[routeId] || null;
+    let statusMsg = "";
     if (prevVote === nextVote) {
-      srSetStatus_("คุณโหวต “" + (isGood ? "ใช้ได้จริง" : "ทางผิด") + "” สำหรับเส้นทางนี้ไปแล้วครับ");
-      return;
+      if (nextVote === "ok") r.okCount = Math.max(0, (Number(r.okCount) || 0) - 1);
+      if (nextVote === "bad") r.badCount = Math.max(0, (Number(r.badCount) || 0) - 1);
+      delete srMyVotes[routeId];
+      statusMsg = "ยกเลิกโหวต “" + (isGood ? "ใช้ได้จริง" : "ทางผิด") + "” แล้วครับ";
+    } else {
+      if (prevVote === "ok") r.okCount = Math.max(0, (Number(r.okCount) || 0) - 1);
+      if (prevVote === "bad") r.badCount = Math.max(0, (Number(r.badCount) || 0) - 1);
+      if (isGood) r.okCount = (Number(r.okCount) || 0) + 1;
+      else r.badCount = (Number(r.badCount) || 0) + 1;
+      srMyVotes[routeId] = nextVote;
+      statusMsg = prevVote
+        ? "เปลี่ยนผลโหวตเป็น “" + (isGood ? "ใช้ได้จริง" : "ทางผิด") + "” แล้วครับ"
+        : "ขอบคุณที่ช่วยโหวตครับ";
     }
-    if (prevVote === "ok") r.okCount = Math.max(0, (Number(r.okCount) || 0) - 1);
-    if (prevVote === "bad") r.badCount = Math.max(0, (Number(r.badCount) || 0) - 1);
-    if (isGood) r.okCount = (Number(r.okCount) || 0) + 1;
-    else r.badCount = (Number(r.badCount) || 0) + 1;
-    r.updatedAt = Date.now();
-    srMyVotes[routeId] = nextVote;
+    r.okCount = Math.max(0, Number(r.okCount) || 0);
+    r.badCount = Math.max(0, Number(r.badCount) || 0);
     srSaveMyVotes_();
     srSaveCache_();
     fetch(dbNodeUrl("secretRoutes/" + encodeURIComponent(routeId) + ".json"), {
-      method: "PUT",
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(r)
+      body: JSON.stringify({ okCount: r.okCount, badCount: r.badCount })
     }).catch(() => {});
-    srSetStatus_(prevVote ? "เปลี่ยนผลโหวตเป็น “" + (isGood ? "ใช้ได้จริง" : "ทางผิด") + "” แล้วครับ" : "ขอบคุณที่ช่วยโหวตครับ");
+    srSetStatus_(statusMsg);
     srRefreshCurrentView_();
   }
 
