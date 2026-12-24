@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261223-6">
+<meta name="app-version" content="20261224-1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -3754,7 +3754,14 @@ function aiSpeakText_(txt, gender) {
     if (!aiChatState_.ttsOn || !txt || !("speechSynthesis" in window)) return;
     const g = gender || aiChatState_.voiceGender || "male";
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(txt));
+    const spokenTxt = String(txt)
+      .replace(/~/g, "ประมาณ ")
+      .replace(/[*`#]+/g, "")
+      .replace(/[·•|]+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    if (!spokenTxt) return;
+    const u = new SpeechSynthesisUtterance(spokenTxt);
     u.lang = "th-TH";
     const v = aiPickThaiVoice_(g);
     if (v) u.voice = v;
