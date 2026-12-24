@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261225-3">
+<meta name="app-version" content="20261225-4">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -7029,8 +7029,7 @@ function renderMine() {
   el.style.display = "flex";
 }
 
-let lastGhostCheckTs_ = 0;
-let ghostLockedDay_ = "";
+const GHOST_OFFLINE_MS = 3 * 60 * 1000;
 let ghostAudioCtx_ = null;
 let ghostSoundPlayedThisShow_ = false;
 function stopGhostSpookySound_() {
@@ -7122,33 +7121,30 @@ function showGhostPrankOverlay_() {
   playGhostSpookySound_();
 }
 
-function checkGhostPrankOnGate_(force) {
-  if (!myId) return;
+function isTraccarOffForGhost_(now) {
+  if (!myId || !store || !store[myId]) return false;
+  const d = store[myId];
+  if (d.status === "off" || d.status === "offline") return true;
+  const ts = tsOf(d);
+  return !ts || (now - ts) > GHOST_OFFLINE_MS;
+}
+
+function hideGhostPrankOverlay_() {
+  stopGhostSpookySound_();
+  const ov = document.getElementById("ghostPrankOverlay");
+  if (ov) ov.style.display = "none";
+}
+
+function checkGhostPrankOnGate_() {
   const now = Date.now();
-  const today = bkkParts(now).day;
-  const minInterval = (ghostLockedDay_ === today) ? (30 * 1000) : (60 * 1000);
-  if (ghostLockedDay_ === today) {
+  if (isTraccarOffForGhost_(now)) {
+    if (unlocked) {
+      lockToGate("กรุณาเปิด Traccar หากต้องการเข้าใช้งาน" + REFRESH_HINT);
+    }
     showGhostPrankOverlay_();
+  } else {
+    hideGhostPrankOverlay_();
   }
-  if (!force && now - lastGhostCheckTs_ < minInterval) return;
-  lastGhostCheckTs_ = now;
-  fetch(dbNodeUrl("manualPingSuspects/" + encodeURIComponent(myId) + ".json"))
-    .then(r => (r.ok ? r.json() : null))
-    .then(rec => {
-      if (rec && rec.ghostActive === true && String(rec.day || "") === today) {
-        ghostLockedDay_ = today;
-        if (unlocked) {
-          lockToGate("กรุณาเปิด Traccar หากต้องการเข้าใช้งาน" + REFRESH_HINT);
-        }
-        showGhostPrankOverlay_();
-      } else if (ghostLockedDay_ === today) {
-        ghostLockedDay_ = "";
-        stopGhostSpookySound_();
-        const _go = document.getElementById("ghostPrankOverlay");
-        if (_go) _go.style.display = "none";
-      }
-    })
-    .catch(() => {});
 }
 
 function lockToGate(msg) {
@@ -7219,8 +7215,7 @@ function load() {
 
     staleSince = 0;
     rechecking = false;
-    checkGhostPrankOnGate_(false);
-    if (ghostLockedDay_ === activeDay) {
+    if (isTraccarOffForGhost_(now)) {
       lockToGate("กรุณาเปิด Traccar หากต้องการเข้าใช้งาน" + REFRESH_HINT);
       showGhostPrankOverlay_();
       return;
@@ -7555,7 +7550,7 @@ function autoConfirm(now = Date.now()) {
 
 function unlockView() {
   if (unlocked) return;
-  if (ghostLockedDay_ && ghostLockedDay_ === bkkParts(Date.now()).day) {
+  if (isTraccarOffForGhost_(Date.now())) {
     showGhostPrankOverlay_();
     return;
   }
