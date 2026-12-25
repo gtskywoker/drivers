@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261225-7">
+<meta name="app-version" content="20261225-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -6501,7 +6501,11 @@ function fetchSnapshot() {
       if (data && typeof data === "object" && !Array.isArray(data)) {
         store = data;
         gotData = true;
-        if (!unlocked) tryPair();
+        ghostResumeGraceUntil_ = 0;
+        if (!unlocked) {
+          tryPair();
+          checkGhostPrankOnGate_();
+        }
         load();
       }
       return data;
@@ -6547,6 +6551,7 @@ function disconnect() {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
+    ghostResumeGraceUntil_ = Date.now() + 10000;
     connect(true);
     if (unlocked) {
       fetchAlertsAndGroups().then(() => {
@@ -6567,6 +6572,8 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("focus", () => {
+  ghostResumeGraceUntil_ = Date.now() + 10000;
+  fetchSnapshot();
   if (unlocked) {
     if (hasActiveUnackedAlert()) playAlertChime(true);
     fetchSharedAiStats();
@@ -7029,9 +7036,9 @@ function renderMine() {
   el.style.display = "flex";
 }
 
-const GHOST_OFFLINE_MS = 3 * 60 * 1000;
-const GHOST_MIN_GAP_MS = 20 * 1000;
-const GHOST_MAX_GAP_MS = 150 * 1000;
+const GHOST_OFFLINE_MS = 5 * 60 * 1000;
+const GHOST_MAX_GAP_MS = 5 * 60 * 1000;
+let ghostResumeGraceUntil_ = 0;
 let ghostAudioCtx_ = null;
 let ghostLoopTimer_ = null;
 let ghostMutedThisShow_ = false;
@@ -7150,6 +7157,7 @@ function showGhostPrankOverlay_() {
 }
 
 function isTraccarOffForGhost_(now) {
+  if (ghostResumeGraceUntil_ && now < ghostResumeGraceUntil_) return false;
   if (!myId || !store || !store[myId]) return false;
   const d = store[myId];
   if (d.status === "off" || d.status === "offline") return true;
@@ -7158,7 +7166,7 @@ function isTraccarOffForGhost_(now) {
   const prevTs = Number(d.prevTs) || 0;
   if (prevTs > 0) {
     const gapMs = ts - prevTs;
-    if (gapMs < GHOST_MIN_GAP_MS || gapMs > GHOST_MAX_GAP_MS) return true;
+    if (gapMs > GHOST_MAX_GAP_MS) return true;
   }
   return false;
 }
