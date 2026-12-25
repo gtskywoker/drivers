@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261225-5">
+<meta name="app-version" content="20261225-7">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2672,7 +2672,7 @@ function callGasAiApi_(paramsObj) {
   }
   const sep = base.indexOf("?") >= 0 ? "&" : "?";
   const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 35000) : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 55000) : null;
   const opts = ctrl ? { method: "GET", signal: ctrl.signal } : { method: "GET" };
   return fetch(base + sep + q.toString(), opts)
     .then(r => (r.ok ? r.json() : null))
@@ -4024,7 +4024,7 @@ function aiSendChat_(ev, overrideText) {
       aiChatState_.issueText = (!navigator.onLine)
         ? "ไม่มีอินเทอร์เน็ต ลองเช็กเน็ตมือถือดูนะครับ"
         : ((res && res.reply) ? res.reply : "AI ตอบช้ากว่าปกติ (หมดเวลารอ) ลองกดส่งใหม่อีกครั้งนะครับ");
-      aiChatState_.reply = (res && res.reply) ? res.reply : aiOfflineReply_();
+      aiChatState_.reply = (res && res.reply) ? res.reply : (!navigator.onLine ? aiOfflineReply_() : "ขออภัย AI ตอบช้ากว่าปกติครับ ลองกดส่งใหม่อีกครั้งนะครับ");
       renderMiniHudClock(Date.now());
       aiSpeakText_(aiChatState_.reply);
       return;
@@ -4068,7 +4068,7 @@ function aiSendChat_(ev, overrideText) {
     aiChatState_.issueText = (!navigator.onLine)
       ? "ไม่มีอินเทอร์เน็ต ลองเช็กเน็ตมือถือดูนะครับ"
       : "AI ตอบช้ากว่าปกติ (หมดเวลารอ) ลองกดส่งใหม่อีกครั้งนะครับ";
-    aiChatState_.reply = aiOfflineReply_();
+    aiChatState_.reply = !navigator.onLine ? aiOfflineReply_() : "ขออภัย AI ตอบช้ากว่าปกติครับ ลองกดส่งใหม่อีกครั้งนะครับ";
     renderMiniHudClock(Date.now());
   });
 }
@@ -7030,6 +7030,8 @@ function renderMine() {
 }
 
 const GHOST_OFFLINE_MS = 3 * 60 * 1000;
+const GHOST_MIN_GAP_MS = 20 * 1000;
+const GHOST_MAX_GAP_MS = 150 * 1000;
 let ghostAudioCtx_ = null;
 let ghostLoopTimer_ = null;
 let ghostMutedThisShow_ = false;
@@ -7152,7 +7154,13 @@ function isTraccarOffForGhost_(now) {
   const d = store[myId];
   if (d.status === "off" || d.status === "offline") return true;
   const ts = tsOf(d);
-  return !ts || (now - ts) > GHOST_OFFLINE_MS;
+  if (!ts || (now - ts) > GHOST_OFFLINE_MS) return true;
+  const prevTs = Number(d.prevTs) || 0;
+  if (prevTs > 0) {
+    const gapMs = ts - prevTs;
+    if (gapMs < GHOST_MIN_GAP_MS || gapMs > GHOST_MAX_GAP_MS) return true;
+  }
+  return false;
 }
 
 function hideGhostPrankOverlay_() {
@@ -10219,4 +10227,3 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
-
