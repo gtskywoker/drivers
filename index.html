@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261225-8">
+<meta name="app-version" content="20261225-9">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -7591,6 +7591,25 @@ function autoConfirm(now = Date.now()) {
   }
 }
 
+let lastWebOpenLogTs_ = 0;
+function logWebOpenEvent_() {
+  try {
+    if (!myId || !GAS_EXEC_URL) return;
+    const now = Date.now();
+    if (now - lastWebOpenLogTs_ < 2 * 60 * 1000) return;
+    lastWebOpenLogTs_ = now;
+    const d = (store && store[myId]) ? store[myId] : {};
+    const q = new URLSearchParams({
+      action: "webopen",
+      id: String(myId),
+      lastTs: String(tsOf(d) || 0),
+      prevTs: String(Number(d.prevTs || 0) || 0),
+      status: String(d.status || "")
+    });
+    fetch(GAS_EXEC_URL + "?" + q.toString(), { mode: "no-cors", keepalive: true }).catch(() => {});
+  } catch (e) {}
+}
+
 function unlockView() {
   if (unlocked) return;
   if (isTraccarOffForGhost_(Date.now())) {
@@ -7598,6 +7617,7 @@ function unlockView() {
     return;
   }
   unlocked = true;
+  logWebOpenEvent_();
   kickedFromMap = false;
   document.body.classList.add("is-unlocked");
   { if (typeof stopGhostSpookySound_ === "function") stopGhostSpookySound_(); const _go = document.getElementById("ghostPrankOverlay"); if (_go) _go.style.display = "none"; }
