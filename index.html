@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261226-03">
+<meta name="app-version" content="20261226-04">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2623,11 +2623,11 @@ function recordObservedJobEvent(driverId, d, prevTrack, dwellMs, speedMps, atTs)
 
 function fetchSharedAiStats() {
   const safeDid = String(myId || "").trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80);
-  const gReq = fetch(dbNodeUrl("aiSpotStats/globalSpots.json"), {cache: "no-store"})
+  const gReq = fetch(dbNodeUrl("driverProfiles/_aiSpotStats/globalSpots.json"), {cache: "no-store"})
     .then(r => (r.ok ? r.json() : null))
     .catch(() => null);
   const dReq = safeDid
-    ? fetch(dbNodeUrl("aiSpotStats/drivers/" + encodeURIComponent(safeDid) + ".json"), {cache: "no-store"})
+    ? fetch(dbNodeUrl("driverProfiles/_aiSpotStats/drivers/" + encodeURIComponent(safeDid) + ".json"), {cache: "no-store"})
         .then(r => (r.ok ? r.json() : null))
         .catch(() => null)
     : Promise.resolve(null);
@@ -4266,7 +4266,7 @@ function syncLiveSignalsFromFirebase_() {
   if (liveSigFbInFlight_ || typeof dbNodeUrl !== "function" || typeof fetch !== "function") return;
   if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
   liveSigFbInFlight_ = true;
-  fetch(dbNodeUrl("liveSignals.json"), { cache: "no-store" })
+  fetch(dbNodeUrl("driverProfiles/_liveSignals.json"), { cache: "no-store" })
     .then(r => (r && r.ok) ? r.json() : undefined)
     .then(raw => {
       if (raw === undefined) return;
