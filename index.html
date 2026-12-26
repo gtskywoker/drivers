@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261225-9">
+<meta name="app-version" content="20261226-01">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1698,6 +1698,72 @@
     color: #fff;
     box-shadow: 0 6px 20px rgba(0,0,0,0.35);
     cursor: pointer;
+  }
+  #bigGhostLockOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #0b1020;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #bigGhostLockSprite {
+    font-size: min(48vw, 220px);
+    line-height: 1;
+    cursor: pointer;
+    animation: bigGhostPulse 1.8s ease-in-out infinite;
+    filter: drop-shadow(0 0 28px rgba(255,255,255,0.28));
+  }
+  @keyframes bigGhostPulse {
+    0%, 100% { transform: scale(1) translateY(0); }
+    50% { transform: scale(1.08) translateY(-10px); }
+  }
+  #bigGhostLockText {
+    margin-top: 18px;
+    padding: 0 24px;
+    text-align: center;
+    color: #f8fafc;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.5;
+    pointer-events: none;
+  }
+  #bigGhostMuteBtn {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(30,41,59,0.92);
+    color: #f8fafc;
+    border: 1px solid rgba(148,163,184,0.35);
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #strikeWarnBanner {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 99990;
+    display: none;
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+    text-align: center;
   }
   @keyframes ghostFlyAcross {
     0%   { transform: translate(-18vw, 0) rotate(-12deg) scale(0.9); opacity: 0; }
@@ -7057,8 +7123,9 @@ function stopGhostSpookySound_() {
 function playGhostSpookySound_() {
   try {
     if (ghostMutedThisShow_) return;
-    const ov = document.getElementById("ghostPrankOverlay");
-    if (!ov || ov.style.display !== "flex") return;
+    const ov1 = document.getElementById("ghostPrankOverlay");
+    const ov2 = document.getElementById("bigGhostLockOverlay");
+    if ((!ov1 || ov1.style.display !== "flex") && (!ov2 || ov2.style.display !== "flex")) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     if (ghostLoopTimer_) {
@@ -7110,8 +7177,9 @@ function playGhostSpookySound_() {
         ghostAudioCtx_ = null;
       }
       if (!ghostMutedThisShow_) {
-        const curOv = document.getElementById("ghostPrankOverlay");
-        if (curOv && curOv.style.display === "flex") {
+        const curOv1 = document.getElementById("ghostPrankOverlay");
+        const curOv2 = document.getElementById("bigGhostLockOverlay");
+        if ((curOv1 && curOv1.style.display === "flex") || (curOv2 && curOv2.style.display === "flex")) {
           ghostLoopTimer_ = setTimeout(playGhostSpookySound_, 600);
         }
       }
@@ -7171,6 +7239,146 @@ function isTraccarOffForGhost_(now) {
   return false;
 }
 
+let bigGhostLockedToday_ = false;
+let bigGhostDismissedDay_ = "";
+let lastStrikeCheckTs_ = 0;
+let secretGhostTaps_ = 0;
+let secretBgTaps_ = 0;
+let secretSeqStartTs_ = 0;
+
+function resetSecretUnlockSeq_() {
+  secretGhostTaps_ = 0;
+  secretBgTaps_ = 0;
+  secretSeqStartTs_ = 0;
+}
+
+function handleSecretUnlockTap_(targetType) {
+  const now = Date.now();
+  if (!secretSeqStartTs_ || (now - secretSeqStartTs_) > 10000) {
+    resetSecretUnlockSeq_();
+    secretSeqStartTs_ = now;
+  }
+  if (targetType === "ghost") {
+    if (secretBgTaps_ === 0) {
+      secretGhostTaps_++;
+    } else {
+      resetSecretUnlockSeq_();
+      secretSeqStartTs_ = now;
+      secretGhostTaps_ = 1;
+    }
+  } else if (targetType === "bg") {
+    if (secretGhostTaps_ >= 3) {
+      secretBgTaps_++;
+      if (secretBgTaps_ >= 2) {
+        resetSecretUnlockSeq_();
+        const today = bkkParts(now).day;
+        bigGhostDismissedDay_ = today;
+        bigGhostLockedToday_ = false;
+        hideBigGhostLockOverlay_();
+        if (myId && GAS_EXEC_URL) {
+          fetch(GAS_EXEC_URL + "?action=clearstrike&id=" + encodeURIComponent(String(myId)), { mode: "no-cors", keepalive: true }).catch(() => {});
+        }
+        return true;
+      }
+    } else {
+      resetSecretUnlockSeq_();
+    }
+  }
+  return false;
+}
+
+function hideBigGhostLockOverlay_() {
+  stopGhostSpookySound_();
+  const ov = document.getElementById("bigGhostLockOverlay");
+  if (ov) ov.style.display = "none";
+}
+
+function showBigGhostLockOverlay_() {
+  let ov = document.getElementById("bigGhostLockOverlay");
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "bigGhostLockOverlay";
+    const sp = document.createElement("div");
+    sp.id = "bigGhostLockSprite";
+    sp.textContent = "👻";
+    sp.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playGhostSpookySound_();
+      handleSecretUnlockTap_("ghost");
+    });
+    const tx = document.createElement("div");
+    tx.id = "bigGhostLockText";
+    tx.textContent = "กรุณาเปิด Traccar ค้างไว้ตลอดการใช้งาน";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "bigGhostMuteBtn";
+    btn.textContent = "ปิดเสียง 🔇";
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ghostMutedThisShow_ = true;
+      stopGhostSpookySound_();
+    });
+    ov.addEventListener("click", () => {
+      playGhostSpookySound_();
+      handleSecretUnlockTap_("bg");
+    });
+    ov.appendChild(sp);
+    ov.appendChild(tx);
+    ov.appendChild(btn);
+    document.body.appendChild(ov);
+  }
+  const wasHidden = (ov.style.display !== "flex");
+  if (wasHidden) ghostMutedThisShow_ = false;
+  ov.style.display = "flex";
+  if (wasHidden || (!ghostMutedThisShow_ && !ghostAudioCtx_ && !ghostLoopTimer_)) {
+    playGhostSpookySound_();
+  }
+}
+
+function showStrikeWarnBanner_(msg) {
+  let bn = document.getElementById("strikeWarnBanner");
+  if (!bn) {
+    bn = document.createElement("div");
+    bn.id = "strikeWarnBanner";
+    bn.addEventListener("click", () => { bn.style.display = "none"; });
+    document.body.appendChild(bn);
+  }
+  bn.textContent = msg;
+  bn.style.display = "block";
+}
+
+function checkWebOpenStrike_(force) {
+  if (!myId) return;
+  const now = Date.now();
+  const today = bkkParts(now).day;
+  if (bigGhostDismissedDay_ === today) return;
+  if (!force && (now - lastStrikeCheckTs_) < 45 * 1000) return;
+  lastStrikeCheckTs_ = now;
+  fetch(dbNodeUrl("driverProfiles/" + encodeURIComponent(myId) + "/webOpenStrike.json"), { cache: "no-store" })
+    .then(r => (r.ok ? r.json() : null))
+    .then(rec => {
+      if (!rec || String(rec.day || "") !== today) {
+        bigGhostLockedToday_ = false;
+        hideBigGhostLockOverlay_();
+        return;
+      }
+      const strikes = Number(rec.strikes || 0);
+      if (rec.locked === true || strikes >= 2) {
+        bigGhostLockedToday_ = true;
+        if (unlocked) lockToGate("กรุณาเปิด Traccar ค้างไว้ตลอดการใช้งาน" + REFRESH_HINT);
+        showBigGhostLockOverlay_();
+      } else if (strikes === 1) {
+        bigGhostLockedToday_ = false;
+        hideBigGhostLockOverlay_();
+        showStrikeWarnBanner_("แจ้งเตือน: ครั้งก่อนเปิดดูแล้วสัญญาณ Traccar ขาดหาย กรุณาเปิด Traccar ค้างไว้ หากเกิดซ้ำจะล็อกหน้าจอ");
+      } else {
+        bigGhostLockedToday_ = false;
+        hideBigGhostLockOverlay_();
+      }
+    })
+    .catch(() => {});
+}
+
 function hideGhostPrankOverlay_() {
   ghostMutedThisShow_ = false;
   stopGhostSpookySound_();
@@ -7180,6 +7388,12 @@ function hideGhostPrankOverlay_() {
 
 function checkGhostPrankOnGate_() {
   const now = Date.now();
+  checkWebOpenStrike_(false);
+  if (bigGhostLockedToday_ && bigGhostDismissedDay_ !== bkkParts(now).day) {
+    if (unlocked) lockToGate("กรุณาเปิด Traccar ค้างไว้ตลอดการใช้งาน" + REFRESH_HINT);
+    showBigGhostLockOverlay_();
+    return;
+  }
   if (isTraccarOffForGhost_(now)) {
     if (unlocked) {
       lockToGate("กรุณาเปิด Traccar หากต้องการเข้าใช้งาน" + REFRESH_HINT);
@@ -7612,10 +7826,15 @@ function logWebOpenEvent_() {
 
 function unlockView() {
   if (unlocked) return;
+  if (bigGhostLockedToday_ && bigGhostDismissedDay_ !== bkkParts(Date.now()).day) {
+    showBigGhostLockOverlay_();
+    return;
+  }
   if (isTraccarOffForGhost_(Date.now())) {
     showGhostPrankOverlay_();
     return;
   }
+  checkWebOpenStrike_(true);
   unlocked = true;
   logWebOpenEvent_();
   kickedFromMap = false;
@@ -10255,3 +10474,4 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
+
