@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261226-04">
+<meta name="app-version" content="20261226-05">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -8164,9 +8164,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   const SR_CALIB_MIN_ENTRY_LEN_M = 120;
   const SR_CALIB_MIN_SAVE_M = 40;
   const SR_CALIB_MIN_RATIO = 0.85;
-  const SR_CALIB_MIN_VALID_RATIO = 0.45;
-  const SR_CALIB_MAX_ACC_M = 35;
+  const SR_CALIB_MIN_VALID_RATIO = 0.65;
+  const SR_CALIB_MAX_ACC_M = 15;
   const SR_CALIB_ENDPOINT_TOL_M = 25;
+  const SR_CALIB_MAX_GAP_M = 35;
 
   function srUnlockAudio_() {
     try {
@@ -8318,7 +8319,14 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         if (c.leftHouse && c.rawPts.length >= 2) {
           const dToEntry = srDistM_(lat, lon, c.entryStart[0], c.entryStart[1]);
           if (dToEntry <= SR_CALIB_MATCH_M) {
-            const cleanExit = srSimplifyPoints_(srRemoveLoops_(c.rawPts), SR_MAX_PTS);
+            let hasGpsJump = false;
+            for (let gi = 1; gi < c.rawPts.length; gi++) {
+              if (srDistM_(c.rawPts[gi - 1][0], c.rawPts[gi - 1][1], c.rawPts[gi][0], c.rawPts[gi][1]) > SR_CALIB_MAX_GAP_M) {
+                hasGpsJump = true;
+                break;
+              }
+            }
+            const cleanExit = srSimplifyPoints_(srRemoveLoops_(c.rawPts), SR_MAX_PTS, 1.5);
             const exitLen = srTotalLenM_(cleanExit);
             const oldId = c.routeId;
             const oldLen = c.entryLen;
@@ -8330,6 +8338,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
             const startGapM = newEntrancePt ? srDistM_(newEntrancePt[0], newEntrancePt[1], c.entryStart[0], c.entryStart[1]) : 9999;
             const endGapM = newHousePt ? srDistM_(newHousePt[0], newHousePt[1], c.houseEnd[0], c.houseEnd[1]) : 9999;
             if (
+              !hasGpsJump &&
               cleanExit.length >= 2 &&
               exitLen >= oldLen * SR_CALIB_MIN_VALID_RATIO &&
               exitLen <= oldLen * SR_CALIB_MIN_RATIO &&
@@ -8352,7 +8361,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
         }
       },
       () => {},
-      { enableHighAccuracy: true, maximumAge: 3000, timeout: 12000 }
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
     );
     srUpdateBanner_();
   }
@@ -8587,9 +8596,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     return [first, last];
   }
 
-  function srSimplifyPoints_(pts, maxPts) {
+  function srSimplifyPoints_(pts, maxPts, initTol) {
     if (!Array.isArray(pts) || pts.length <= 2) return pts || [];
-    let tol = 4;
+    let tol = (typeof initTol === "number" && initTol > 0) ? initTol : 4;
     let out = srRdp_(pts, tol);
     while (out.length > maxPts && tol < 80) {
       tol *= 1.35;
