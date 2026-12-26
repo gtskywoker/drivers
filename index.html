@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261226-05">
+<meta name="app-version" content="20261227-02">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1493,7 +1493,7 @@
     background:rgba(15,23,42,.92);text-align:center
   }
   #idDrawerTab{
-    display:none;position:fixed;right:0;top:calc(50% + 48px);transform:translateY(-50%);z-index:1100;
+    display:none;position:fixed;right:0;top:calc(50% + 96px);transform:translateY(-50%);z-index:1100;
     width:40px;height:40px;padding:0;align-items:center;justify-content:center;
     border:1px solid rgba(148,163,184,.36);border-right:0;border-radius:12px 0 0 12px;
     background:rgba(15,23,42,.82);color:#e2e8f0;
@@ -1515,6 +1515,64 @@
     display:flex;flex-direction:column;gap:12px;font-family:system-ui,"Noto Sans Thai",sans-serif
   }
   #idDrawer.is-open{transform:translateX(0)}
+  #fuelDrawerTab{
+    display:none;position:fixed;right:0;top:calc(50% + 48px);transform:translateY(-50%);z-index:1100;
+    width:40px;height:40px;padding:0;align-items:center;justify-content:center;
+    border:1px solid rgba(148,163,184,.36);border-right:0;border-radius:12px 0 0 12px;
+    background:rgba(15,23,42,.82);color:#fbbf24;
+    font:700 18px system-ui,"Noto Sans Thai",sans-serif;
+    box-shadow:-2px 4px 12px rgba(15,23,42,.22);cursor:pointer;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    transition:transform .18s ease, background .2s ease
+  }
+  #fuelDrawerTab:active{transform:translateY(-50%) scale(.94);background:#1e293b}
+  #fuelDrawerBackdrop{
+    display:none;position:fixed;inset:0;z-index:2620;background:rgba(2,6,23,.48)
+  }
+  #fuelDrawerBackdrop.is-open{display:block}
+  #fuelDrawer{
+    position:fixed;top:0;right:0;bottom:0;z-index:2630;width:295px;max-width:88vw;
+    box-sizing:border-box;padding:20px 15px;background:#0f172a;color:#f8fafc;
+    border-left:1px solid rgba(148,163,184,.28);box-shadow:-6px 0 24px rgba(0,0,0,.38);
+    transform:translateX(105%);transition:transform .22s ease;overflow-y:auto;
+    display:flex;flex-direction:column;gap:10px;font-family:system-ui,"Noto Sans Thai",sans-serif
+  }
+  #fuelDrawer.is-open{transform:translateX(0)}
+  #fuelDrawer h3{margin:0;font-size:16.5px;color:#f8fafc;display:flex;align-items:center;gap:6px}
+  .fuel-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fuel-stat{
+    background:rgba(30,41,59,.92);border:1px solid rgba(148,163,184,.24);
+    border-radius:10px;padding:9px 10px
+  }
+  .fuel-stat-lbl{font-size:11.5px;color:#94a3b8;margin-bottom:2px}
+  .fuel-stat-val{font-size:16.5px;font-weight:800;color:#f8fafc;line-height:1.25}
+  .fuel-stat-sub{font-size:11px;color:#cbd5e1;margin-top:2px}
+  .fuel-stat.is-wide{grid-column:span 2}
+  .fuel-stat.is-accent{border-color:rgba(251,191,36,.48)}
+  .fuel-stat.is-accent .fuel-stat-val{color:#fde68a}
+  .fuel-row{display:flex;gap:8px;align-items:flex-end}
+  .fuel-field{flex:1;display:flex;flex-direction:column;gap:4px}
+  .fuel-field label{font-size:11.5px;color:#cbd5e1;font-weight:600}
+  .fuel-field input{
+    width:100%;box-sizing:border-box;border:1.5px solid rgba(148,163,184,.4);
+    border-radius:9px;padding:8px 10px;background:#1e293b;color:#f8fafc;
+    font:700 13.5px system-ui,"Noto Sans Thai",sans-serif;outline:none
+  }
+  .fuel-field input:focus{border-color:#fbbf24}
+  .fuel-btn{
+    border:0;border-radius:9px;padding:9px 12px;background:#d97706;color:#fff;
+    font:700 13px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer;white-space:nowrap
+  }
+  .fuel-btn-ghost{
+    border:1px solid rgba(248,250,252,.26);border-radius:9px;padding:8px 12px;
+    background:transparent;color:#cbd5e1;font:600 12.5px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
+  }
+  .fuel-msg{margin:0;font-size:12px;color:#86efac;min-height:16px}
+  .fuel-note{
+    margin:0;padding:8px 10px;border-radius:9px;
+    background:rgba(30,41,59,.68);border:1px solid rgba(148,163,184,.2);
+    font-size:11.5px;line-height:1.45;color:#94a3b8
+  }
   #idDrawer h3{margin:0;font-size:17px;color:#f8fafc}
   #idDrawerCurrent{
     margin:0;font-size:13px;color:#cbd5e1;background:rgba(30,41,59,.9);
@@ -2021,6 +2079,56 @@
     • ถ้าไม่ผูก ID หรือผูกผิดเครื่อง AI อาจจำชื่อ/เรื่องที่คุยผิดคน และสถิติส่วนตัวอาจสลับกับเพื่อนได้<br>
     • ดูเลขของคุณได้ในแอป Traccar ที่ช่อง “Identifier” (กรอกครั้งเดียว จำถาวร ไม่ล้างตอนตี 5)<br>
     • บนแผนที่ยังแสดงแค่จำนวนรวมในโซน ไม่มีชื่อแสดงค่ะ
+  </div>
+</aside>
+<button id="fuelDrawerTab" type="button" aria-label="เปิดแถบระยะทางและค่าน้ำมัน" title="ระยะทางและน้ำมัน">⛽</button>
+<div id="fuelDrawerBackdrop"></div>
+<aside id="fuelDrawer" aria-label="ระยะทางและความเร็วและค่าน้ำมัน">
+  <h3>⛽ การขับขี่ &amp; ค่าน้ำมัน</h3>
+  <div class="fuel-grid">
+    <div class="fuel-stat is-accent">
+      <div class="fuel-stat-lbl">วันนี้วิ่งไป</div>
+      <div class="fuel-stat-val" id="fuelTodayKm">0.00 กม.</div>
+      <div class="fuel-stat-sub" id="fuelDayLabel">ตัดยอด 05:00 น.</div>
+    </div>
+    <div class="fuel-stat">
+      <div class="fuel-stat-lbl">ความเร็วตอนนี้</div>
+      <div class="fuel-stat-val" id="fuelCurSpeed">จอดอยู่</div>
+      <div class="fuel-stat-sub" id="fuelAvgSpeed">เฉลี่ยวิ่ง -</div>
+    </div>
+    <div class="fuel-stat is-wide">
+      <div class="fuel-stat-lbl">ใช้น้ำมันวันนี้ (ประมาณ)</div>
+      <div class="fuel-stat-val" id="fuelUsedText">0.00 ลิตร · ~0 บาท</div>
+      <div class="fuel-stat-sub" id="fuelPerJobText">เฉลี่ยต่อ 1 งาน: ยังไม่มีงานวันนี้</div>
+    </div>
+    <div class="fuel-stat is-wide">
+      <div class="fuel-stat-lbl">อัตราสิ้นเปลืองที่ใช้คิด</div>
+      <div class="fuel-stat-val" id="fuelEffVal">45.0 กม./ลิตร</div>
+      <div class="fuel-stat-sub" id="fuelEffSource">ค่าที่ตั้งไว้ (แก้ด้านล่างได้)</div>
+    </div>
+  </div>
+  <div class="fuel-row">
+    <div class="fuel-field">
+      <label for="fuelKmPerLInput">รถวิ่งได้กี่ กม./ลิตร</label>
+      <input id="fuelKmPerLInput" type="number" step="0.5" min="5" max="150" placeholder="เช่น 45">
+    </div>
+    <div class="fuel-field">
+      <label for="fuelPriceInput">ราคาน้ำมัน (บาท/ลิตร)</label>
+      <input id="fuelPriceInput" type="number" step="0.5" min="10" max="120" placeholder="เช่น 36">
+    </div>
+  </div>
+  <div class="fuel-row">
+    <div class="fuel-field">
+      <label for="fuelTopupInput">จดเติมน้ำมันวันนี้ (บาท)</label>
+      <input id="fuelTopupInput" type="number" step="1" min="1" max="5000" placeholder="เช่น 100">
+    </div>
+    <button id="fuelTopupBtn" class="fuel-btn" type="button">บันทึกเติม</button>
+  </div>
+  <p class="fuel-msg" id="fuelDrawerMsg"></p>
+  <p class="fuel-note">ระยะทางและความเร็ววัดจาก GPS มือถือ (ตัดยอด 05:00 น.) · ปริมาณน้ำมันเป็นค่าประมาณจาก กม./ลิตร ที่ตั้งไว้ · ถ้าจดเติมน้ำมันครบ 1 รอบระบบจะช่วยเทียบค่าจริงให้ครับ</p>
+  <div class="fuel-row" style="margin-top:2px">
+    <button id="fuelResetBtn" class="fuel-btn-ghost" type="button" style="flex:1">รีเซ็ตกม.วันนี้</button>
+    <button id="fuelCloseBtn" class="fuel-btn-ghost" type="button" style="flex:1">ปิด</button>
   </div>
 </aside>
 <button id="infoExpandChip" type="button" aria-label="แสดงแผงข้อมูล">ข้อมูล ▼</button>
@@ -7426,6 +7534,8 @@ function lockToGate(msg) {
   const _srF1 = document.getElementById("secretRouteFab"); if (_srF1) _srF1.style.display = "none";
   document.getElementById("miniDockBtn").style.display = "none";
   const _idTab1 = document.getElementById("idDrawerTab"); if (_idTab1) _idTab1.style.display = "none";
+  const _fuelTab1 = document.getElementById("fuelDrawerTab"); if (_fuelTab1) _fuelTab1.style.display = "none";
+  if (typeof window.fuelCloseDrawer_ === "function") window.fuelCloseDrawer_();
   document.getElementById("switchBtn").style.display = "none";
   document.getElementById("nf").textContent = "0";
   document.getElementById("nb").textContent = "0";
@@ -7668,6 +7778,7 @@ function onPosition(p) {
   prevValidPos = {lat: lat, lon: lon, acc: acc};
   prevValidPosTs = nowMs;
   evaluateSheetCandidate_(nowMs);
+  if (typeof window.fuelTrackPos_ === "function") window.fuelTrackPos_(lat, lon, nowMs, p.coords.speed, acc);
 
   setMeDot(myPos.lat, myPos.lon);
   if (unlocked) {
@@ -7847,6 +7958,7 @@ function unlockView() {
   document.getElementById("miniDockBtn").style.display = "flex";
   document.getElementById("driveWidgetBtn").style.display = "flex";
   const _idTab2 = document.getElementById("idDrawerTab"); if (_idTab2) _idTab2.style.display = "flex";
+  const _fuelTab2 = document.getElementById("fuelDrawerTab"); if (_fuelTab2) _fuelTab2.style.display = "flex";
   document.getElementById("switchBtn").style.display = "inline-flex";
   startWatch();
   if (myPos) updateMeBox(myPos.lat, myPos.lon, lastAcc);
@@ -10478,6 +10590,226 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") checkAppUpdate_();
   });
+})();
+
+
+
+(function initFuelTripDrawer_() {
+  const KEY_CFG = "kp_fuel_cfg_v1";
+  const KEY_DAY = "kp_fuel_day_v1";
+  const DEFAULT_KPL = 45;
+  const DEFAULT_PRICE = 36;
+
+  function loadCfg() {
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY_CFG) || "{}");
+      const kpl = Number(c.kmPerL);
+      const price = Number(c.pricePerL);
+      return {
+        kmPerL: (kpl >= 5 && kpl <= 150) ? kpl : DEFAULT_KPL,
+        pricePerL: (price >= 10 && price <= 120) ? price : DEFAULT_PRICE
+      };
+    } catch (e) {
+      return { kmPerL: DEFAULT_KPL, pricePerL: DEFAULT_PRICE };
+    }
+  }
+  function saveCfg(c) {
+    try { localStorage.setItem(KEY_CFG, JSON.stringify(c)); } catch (e) {}
+  }
+  function curDayKey(nowMs) {
+    try {
+      if (typeof bkkParts === "function") return String(bkkParts(nowMs || Date.now()).day || "");
+    } catch (e) {}
+    const d = new Date((nowMs || Date.now()) + 7 * 3600 * 1000 - 5 * 3600 * 1000);
+    return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+  }
+  function emptyDay(day) {
+    return {
+      day: day,
+      distM: 0,
+      movingMs: 0,
+      movingDistM: 0,
+      lastLat: null,
+      lastLon: null,
+      lastTs: 0,
+      curSpeedKmh: 0,
+      topupBaht: 0,
+      topupLiters: 0,
+      lastTopupDistM: 0
+    };
+  }
+  function loadDay(nowMs) {
+    const today = curDayKey(nowMs);
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY_DAY) || "{}");
+      if (d && d.day === today) return Object.assign(emptyDay(today), d);
+    } catch (e) {}
+    return emptyDay(today);
+  }
+  function saveDay(d) {
+    try { localStorage.setItem(KEY_DAY, JSON.stringify(d)); } catch (e) {}
+  }
+
+  let cfg = loadCfg();
+  let state = loadDay(Date.now());
+
+  function renderFuelDrawer() {
+    const km = state.distM / 1000;
+    const avgKmh = state.movingMs >= 15000 ? (state.movingDistM / 1000) / (state.movingMs / 3600000) : 0;
+    const effKpl = cfg.kmPerL;
+    const estLiters = effKpl > 0 ? km / effKpl : 0;
+    const estBaht = estLiters * cfg.pricePerL;
+    const costPerKm = effKpl > 0 ? cfg.pricePerL / effKpl : 0;
+
+    let jobsToday = 0;
+    try {
+      if (typeof myId !== "undefined" && myId && typeof store !== "undefined" && store && store[myId]) {
+        jobsToday = Number(store[myId].jobs || 0);
+      }
+    } catch (e) {}
+
+    const elKm = document.getElementById("fuelTodayKm");
+    const elDay = document.getElementById("fuelDayLabel");
+    const elSpd = document.getElementById("fuelCurSpeed");
+    const elAvg = document.getElementById("fuelAvgSpeed");
+    const elUsed = document.getElementById("fuelUsedText");
+    const elJob = document.getElementById("fuelPerJobText");
+    const elEff = document.getElementById("fuelEffVal");
+    const elEffSrc = document.getElementById("fuelEffSource");
+
+    if (elKm) elKm.textContent = km.toFixed(2) + " กม.";
+    if (elDay) elDay.textContent = "วันที่ " + state.day + " · ~" + costPerKm.toFixed(2) + " บ./กม.";
+    if (elSpd) elSpd.textContent = state.curSpeedKmh >= 3 ? Math.round(state.curSpeedKmh) + " กม./ชม." : "จอดอยู่";
+    if (elAvg) elAvg.textContent = avgKmh >= 3 ? "เฉลี่ยวิ่ง " + Math.round(avgKmh) + " กม./ชม." : "เฉลี่ยวิ่ง -";
+    if (elUsed) elUsed.textContent = estLiters.toFixed(2) + " ลิตร · ~" + Math.round(estBaht) + " บาท";
+    if (elJob) {
+      if (jobsToday > 0) {
+        elJob.textContent = "เฉลี่ยต่อ 1 งาน: ~" + Math.round(estBaht / jobsToday) + " บาท (" + jobsToday + " งาน)";
+      } else {
+        elJob.textContent = "เฉลี่ยต่อ 1 งาน: ยังไม่มีงานวันนี้";
+      }
+    }
+    if (elEff) elEff.textContent = effKpl.toFixed(1) + " กม./ลิตร";
+    if (elEffSrc) {
+      if (state.topupLiters > 0 && state.topupBaht > 0) {
+        const realNote = (state.distM > state.lastTopupDistM + 500)
+          ? (" · เติมวันนี้ " + Math.round(state.topupBaht) + " บ. (" + state.topupLiters.toFixed(2) + " ลิตร)")
+          : (" · เติมวันนี้ " + Math.round(state.topupBaht) + " บ.");
+        elEffSrc.textContent = "ค่าที่ตั้งไว้" + realNote;
+      } else {
+        elEffSrc.textContent = "ค่าที่ตั้งไว้ (แก้ด้านล่างได้)";
+      }
+    }
+  }
+
+  window.fuelTrackPos_ = function(lat, lon, nowMs, rawSpeedMs, acc) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    if (Number.isFinite(acc) && acc > 30) return;
+    const ts = Number(nowMs || Date.now());
+    const today = curDayKey(ts);
+    if (state.day !== today) state = emptyDay(today);
+
+    let speedKmh = 0;
+    if (Number.isFinite(rawSpeedMs) && rawSpeedMs >= 0 && rawSpeedMs <= 45) {
+      speedKmh = rawSpeedMs * 3.6;
+    }
+
+    if (state.lastLat !== null && state.lastLon !== null && state.lastTs > 0 && ts > state.lastTs) {
+      const dtSec = (ts - state.lastTs) / 1000;
+      const d = (typeof distM === "function") ? distM(state.lastLat, state.lastLon, lat, lon) : 0;
+      const calcKmh = dtSec >= 1 ? (d / dtSec) * 3.6 : 0;
+      if (dtSec >= 1 && dtSec <= 120 && d >= 5 && calcKmh <= 130) {
+        state.distM += d;
+        if (calcKmh >= 4) {
+          state.movingMs += dtSec * 1000;
+          state.movingDistM += d;
+        }
+        if (!(speedKmh > 0)) speedKmh = calcKmh;
+      }
+    }
+
+    state.curSpeedKmh = speedKmh;
+    state.lastLat = lat;
+    state.lastLon = lon;
+    state.lastTs = ts;
+    saveDay(state);
+
+    const drawer = document.getElementById("fuelDrawer");
+    if (drawer && drawer.classList.contains("is-open")) renderFuelDrawer();
+  };
+
+  function openDrawer() {
+    const kEl = document.getElementById("fuelKmPerLInput");
+    const pEl = document.getElementById("fuelPriceInput");
+    const mEl = document.getElementById("fuelDrawerMsg");
+    if (kEl) kEl.value = String(cfg.kmPerL);
+    if (pEl) pEl.value = String(cfg.pricePerL);
+    if (mEl) mEl.textContent = "";
+    renderFuelDrawer();
+    const d = document.getElementById("fuelDrawer");
+    const b = document.getElementById("fuelDrawerBackdrop");
+    if (d) d.classList.add("is-open");
+    if (b) b.classList.add("is-open");
+  }
+  function closeDrawer() {
+    const d = document.getElementById("fuelDrawer");
+    const b = document.getElementById("fuelDrawerBackdrop");
+    if (d) d.classList.remove("is-open");
+    if (b) b.classList.remove("is-open");
+  }
+  window.fuelCloseDrawer_ = closeDrawer;
+
+  const tab = document.getElementById("fuelDrawerTab");
+  const bd = document.getElementById("fuelDrawerBackdrop");
+  const closeBtn = document.getElementById("fuelCloseBtn");
+  const resetBtn = document.getElementById("fuelResetBtn");
+  const kplInp = document.getElementById("fuelKmPerLInput");
+  const priceInp = document.getElementById("fuelPriceInput");
+  const topupInp = document.getElementById("fuelTopupInput");
+  const topupBtn = document.getElementById("fuelTopupBtn");
+  const msgEl = document.getElementById("fuelDrawerMsg");
+
+  if (tab) tab.addEventListener("click", openDrawer);
+  if (bd) bd.addEventListener("click", closeDrawer);
+  if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+
+  function syncCfgFromInputs() {
+    const k = Number(kplInp && kplInp.value);
+    const p = Number(priceInp && priceInp.value);
+    if (Number.isFinite(k) && k >= 5 && k <= 150) cfg.kmPerL = k;
+    if (Number.isFinite(p) && p >= 10 && p <= 120) cfg.pricePerL = p;
+    saveCfg(cfg);
+    renderFuelDrawer();
+  }
+  if (kplInp) kplInp.addEventListener("change", syncCfgFromInputs);
+  if (priceInp) priceInp.addEventListener("change", syncCfgFromInputs);
+
+  if (topupBtn) {
+    topupBtn.addEventListener("click", () => {
+      syncCfgFromInputs();
+      const baht = Number(topupInp && topupInp.value);
+      if (!Number.isFinite(baht) || baht <= 0) {
+        if (msgEl) msgEl.textContent = "กรอกยอดเติมน้ำมันเป็นบาทก่อนครับ";
+        return;
+      }
+      const liters = cfg.pricePerL > 0 ? baht / cfg.pricePerL : 0;
+      state.topupBaht += baht;
+      state.topupLiters += liters;
+      state.lastTopupDistM = state.distM;
+      saveDay(state);
+      if (topupInp) topupInp.value = "";
+      if (msgEl) msgEl.textContent = "บันทึกเติม " + Math.round(baht) + " บาท (~" + liters.toFixed(2) + " ลิตร) แล้วครับ";
+      renderFuelDrawer();
+    });
+  }
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      state = emptyDay(curDayKey(Date.now()));
+      saveDay(state);
+      if (msgEl) msgEl.textContent = "รีเซ็ตระยะทางวันนี้เป็น 0.00 กม. แล้วครับ";
+      renderFuelDrawer();
+    });
+  }
 })();
 
 </script>
