@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261227-04">
+<meta name="app-version" content="20261227-05">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1568,6 +1568,18 @@
     background:transparent;color:#cbd5e1;font:600 12.5px system-ui,"Noto Sans Thai",sans-serif;cursor:pointer
   }
   .fuel-msg{margin:0;font-size:12px;color:#86efac;min-height:16px}
+  .fuel-gauge-wrap{
+    grid-column:span 2;background:radial-gradient(circle at 50% 88%, rgba(30,41,59,.96), rgba(15,23,42,.98));
+    border:1px solid rgba(148,163,184,.28);border-radius:14px;padding:10px 10px 8px;text-align:center
+  }
+  .fuel-gauge-svg{width:100%;max-width:210px;height:auto;display:block;margin:0 auto}
+  .fuel-gauge-needle{transform-origin:100px 96px;transition:transform .35s ease-out}
+  .fuel-gauge-num{
+    font-size:32px;font-weight:900;color:#f8fafc;line-height:1;letter-spacing:-.5px;
+    font-variant-numeric:tabular-nums;margin-top:-26px
+  }
+  .fuel-gauge-unit{font-size:11.5px;color:#94a3b8;font-weight:700;margin-top:2px}
+  .fuel-gauge-sub{font-size:11.5px;color:#cbd5e1;margin-top:2px}
   .fuel-note{
     margin:0;padding:8px 10px;border-radius:9px;
     background:rgba(30,41,59,.68);border:1px solid rgba(148,163,184,.2);
@@ -2086,15 +2098,31 @@
 <aside id="fuelDrawer" aria-label="ระยะทางและความเร็วและค่าน้ำมัน">
   <h3>⛽ การขับขี่ &amp; ค่าน้ำมัน</h3>
   <div class="fuel-grid">
-    <div class="fuel-stat is-accent">
+    <div class="fuel-gauge-wrap">
+      <svg class="fuel-gauge-svg" viewBox="0 0 200 112" aria-label="หน้าปัดความเร็ว">
+        <path d="M 22 96 A 78 78 0 0 1 178 96" fill="none" stroke="rgba(148,163,184,.22)" stroke-width="12" stroke-linecap="round"/>
+        <path d="M 22 96 A 78 78 0 0 1 80 20.6" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+        <path d="M 80 20.6 A 78 78 0 0 1 139 28.4" fill="none" stroke="#f59e0b" stroke-width="6" opacity=".8"/>
+        <path d="M 139 28.4 A 78 78 0 0 1 178 96" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+        <path id="fuelGaugeArc" d="M 22 96 A 78 78 0 0 1 178 96" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round" stroke-dasharray="245" stroke-dashoffset="245"/>
+        <text x="16" y="108" fill="#94a3b8" font-size="9" font-weight="700">0</text>
+        <text x="53" y="34" fill="#94a3b8" font-size="9" font-weight="700">40</text>
+        <text x="100" y="13" fill="#94a3b8" font-size="9" font-weight="700" text-anchor="middle">60</text>
+        <text x="137" y="34" fill="#94a3b8" font-size="9" font-weight="700">80</text>
+        <text x="172" y="108" fill="#94a3b8" font-size="9" font-weight="700">120</text>
+        <g id="fuelGaugeNeedle" class="fuel-gauge-needle" style="transform:rotate(-90deg)">
+          <line x1="100" y1="96" x2="100" y2="30" stroke="#fde047" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="100" cy="96" r="7" fill="#0f172a" stroke="#fde047" stroke-width="3"/>
+        </g>
+      </svg>
+      <div class="fuel-gauge-num" id="fuelCurSpeed">0</div>
+      <div class="fuel-gauge-unit">กม./ชม.</div>
+      <div class="fuel-gauge-sub" id="fuelSpeedStatus">จอดนิ่ง</div>
+    </div>
+    <div class="fuel-stat is-accent is-wide">
       <div class="fuel-stat-lbl">วันนี้วิ่งไป</div>
       <div class="fuel-stat-val" id="fuelTodayKm">0.00 กม.</div>
       <div class="fuel-stat-sub" id="fuelDayLabel">ตัดยอด 05:00 น.</div>
-    </div>
-    <div class="fuel-stat">
-      <div class="fuel-stat-lbl">ความเร็วตอนนี้</div>
-      <div class="fuel-stat-val" id="fuelCurSpeed">0 กม./ชม.</div>
-      <div class="fuel-stat-sub" id="fuelSpeedStatus">วัดสดจาก GPS</div>
     </div>
     <div class="fuel-stat">
       <div class="fuel-stat-lbl">ความเร็วเฉลี่ยที่ขับ</div>
@@ -10705,8 +10733,15 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (elKm) elKm.textContent = km.toFixed(2) + " กม.";
     if (elDay) elDay.textContent = "วันที่ " + state.day + " · ~" + costPerKm.toFixed(2) + " บ./กม.";
     const curKmhInt = state.curSpeedKmh >= 1 ? Math.round(state.curSpeedKmh) : 0;
-    if (elSpd) elSpd.textContent = curKmhInt + " กม./ชม.";
+    const clampedKmh = Math.max(0, Math.min(120, curKmhInt));
+    const needleDeg = -90 + (clampedKmh / 120) * 180;
+    const arcOffset = Math.round(245 * (1 - clampedKmh / 120));
+    if (elSpd) elSpd.textContent = String(curKmhInt);
     if (elSpdSub) elSpdSub.textContent = curKmhInt >= 3 ? "กำลังขับ" : "จอดนิ่ง";
+    const elNeedle = document.getElementById("fuelGaugeNeedle");
+    if (elNeedle) elNeedle.style.transform = "rotate(" + needleDeg.toFixed(1) + "deg)";
+    const elArc = document.getElementById("fuelGaugeArc");
+    if (elArc) elArc.setAttribute("stroke-dashoffset", String(arcOffset));
     if (elAvgVal) elAvgVal.textContent = (avgKmh >= 3 ? Math.round(avgKmh) : 0) + " กม./ชม.";
     if (elUsed) elUsed.textContent = estLiters.toFixed(2) + " ลิตร · ~" + Math.round(estBaht) + " บาท";
     if (elJob) {
