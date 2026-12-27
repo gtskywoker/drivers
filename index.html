@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261227-03">
+<meta name="app-version" content="20261227-04">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2093,25 +2093,26 @@
     </div>
     <div class="fuel-stat">
       <div class="fuel-stat-lbl">ความเร็วตอนนี้</div>
-      <div class="fuel-stat-val" id="fuelCurSpeed">จอดอยู่</div>
-      <div class="fuel-stat-sub" id="fuelAvgSpeed">เฉลี่ยวิ่ง -</div>
+      <div class="fuel-stat-val" id="fuelCurSpeed">0 กม./ชม.</div>
+      <div class="fuel-stat-sub" id="fuelSpeedStatus">วัดสดจาก GPS</div>
+    </div>
+    <div class="fuel-stat">
+      <div class="fuel-stat-lbl">ความเร็วเฉลี่ยที่ขับ</div>
+      <div class="fuel-stat-val" id="fuelAvgSpeedVal">0 กม./ชม.</div>
+      <div class="fuel-stat-sub">เฉพาะตอนรถขยับ</div>
+    </div>
+    <div class="fuel-stat">
+      <div class="fuel-stat-lbl">อัตราสิ้นเปลือง</div>
+      <div class="fuel-stat-val" id="fuelEffVal">45.0 กม./ลิตร</div>
+      <div class="fuel-stat-sub" id="fuelEffSource">รอเติม 2 รอบเพื่อคิดจริง</div>
     </div>
     <div class="fuel-stat is-wide">
       <div class="fuel-stat-lbl">ใช้น้ำมันวันนี้ (ประมาณ)</div>
       <div class="fuel-stat-val" id="fuelUsedText">0.00 ลิตร · ~0 บาท</div>
       <div class="fuel-stat-sub" id="fuelPerJobText">เฉลี่ยต่อ 1 งาน: ยังไม่มีงานวันนี้</div>
     </div>
-    <div class="fuel-stat is-wide">
-      <div class="fuel-stat-lbl">อัตราสิ้นเปลืองที่ใช้คิด</div>
-      <div class="fuel-stat-val" id="fuelEffVal">45.0 กม./ลิตร</div>
-      <div class="fuel-stat-sub" id="fuelEffSource">ค่าที่ตั้งไว้ (แก้ด้านล่างได้)</div>
-    </div>
   </div>
   <div class="fuel-row">
-    <div class="fuel-field">
-      <label for="fuelKmPerLInput">รถวิ่งได้กี่ กม./ลิตร</label>
-      <input id="fuelKmPerLInput" type="number" step="0.5" min="5" max="150" placeholder="เช่น 45">
-    </div>
     <div class="fuel-field">
       <label for="fuelPriceInput">ราคาน้ำมัน (บาท/ลิตร)</label>
       <input id="fuelPriceInput" type="number" step="0.5" min="10" max="120" placeholder="เช่น 36">
@@ -10694,7 +10695,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const elKm = document.getElementById("fuelTodayKm");
     const elDay = document.getElementById("fuelDayLabel");
     const elSpd = document.getElementById("fuelCurSpeed");
-    const elAvg = document.getElementById("fuelAvgSpeed");
+    const elSpdSub = document.getElementById("fuelSpeedStatus");
+    const elAvgVal = document.getElementById("fuelAvgSpeedVal");
     const elUsed = document.getElementById("fuelUsedText");
     const elJob = document.getElementById("fuelPerJobText");
     const elEff = document.getElementById("fuelEffVal");
@@ -10702,8 +10704,10 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
     if (elKm) elKm.textContent = km.toFixed(2) + " กม.";
     if (elDay) elDay.textContent = "วันที่ " + state.day + " · ~" + costPerKm.toFixed(2) + " บ./กม.";
-    if (elSpd) elSpd.textContent = state.curSpeedKmh >= 3 ? Math.round(state.curSpeedKmh) + " กม./ชม." : "จอดอยู่";
-    if (elAvg) elAvg.textContent = avgKmh >= 3 ? "เฉลี่ยวิ่ง " + Math.round(avgKmh) + " กม./ชม." : "เฉลี่ยวิ่ง -";
+    const curKmhInt = state.curSpeedKmh >= 1 ? Math.round(state.curSpeedKmh) : 0;
+    if (elSpd) elSpd.textContent = curKmhInt + " กม./ชม.";
+    if (elSpdSub) elSpdSub.textContent = curKmhInt >= 3 ? "กำลังขับ" : "จอดนิ่ง";
+    if (elAvgVal) elAvgVal.textContent = (avgKmh >= 3 ? Math.round(avgKmh) : 0) + " กม./ชม.";
     if (elUsed) elUsed.textContent = estLiters.toFixed(2) + " ลิตร · ~" + Math.round(estBaht) + " บาท";
     if (elJob) {
       if (jobsToday > 0) {
@@ -10765,10 +10769,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   };
 
   function openDrawer() {
-    const kEl = document.getElementById("fuelKmPerLInput");
     const pEl = document.getElementById("fuelPriceInput");
     const mEl = document.getElementById("fuelDrawerMsg");
-    if (kEl) kEl.value = String(Math.round(getActiveKpl() * 10) / 10);
     if (pEl) pEl.value = String(cfg.pricePerL);
     if (mEl) mEl.textContent = "";
     renderFuelDrawer();
@@ -10789,7 +10791,6 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   const bd = document.getElementById("fuelDrawerBackdrop");
   const closeBtn = document.getElementById("fuelCloseBtn");
   const resetBtn = document.getElementById("fuelResetBtn");
-  const kplInp = document.getElementById("fuelKmPerLInput");
   const priceInp = document.getElementById("fuelPriceInput");
   const topupInp = document.getElementById("fuelTopupInput");
   const topupBtn = document.getElementById("fuelTopupBtn");
@@ -10805,15 +10806,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     saveCfg(cfg);
     renderFuelDrawer();
   }
-  function syncKplManual() {
-    const k = Number(kplInp && kplInp.value);
-    if (Number.isFinite(k) && k >= 5 && k <= 150) {
-      cfg.kmPerL = k;
-      cfg.useRealKpl = false;
-    }
-    syncPriceFromInput();
-  }
-  if (kplInp) kplInp.addEventListener("change", syncKplManual);
+
   if (priceInp) priceInp.addEventListener("change", syncPriceFromInput);
 
   if (topupBtn) {
@@ -10842,7 +10835,6 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
             cfg.lastFillLiters = liters;
             cfg.useRealKpl = true;
             cfg.lastFillOdoM = cfg.odoM;
-            if (kplInp) kplInp.value = String(cfg.realKmPerL);
             feedback = "คำนวณจริงได้ " + cfg.realKmPerL.toFixed(1) + " กม./ลิตร (" + deltaKm.toFixed(1) + " กม. ÷ " + liters.toFixed(2) + " ลิตร)";
           } else {
             cfg.lastFillOdoM = cfg.odoM;
