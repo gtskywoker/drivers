@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261227-02">
+<meta name="app-version" content="20261227-03">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2125,7 +2125,7 @@
     <button id="fuelTopupBtn" class="fuel-btn" type="button">บันทึกเติม</button>
   </div>
   <p class="fuel-msg" id="fuelDrawerMsg"></p>
-  <p class="fuel-note">ระยะทางและความเร็ววัดจาก GPS มือถือ (ตัดยอด 05:00 น.) · ปริมาณน้ำมันเป็นค่าประมาณจาก กม./ลิตร ที่ตั้งไว้ · ถ้าจดเติมน้ำมันครบ 1 รอบระบบจะช่วยเทียบค่าจริงให้ครับ</p>
+  <p class="fuel-note">ระยะทางและความเร็ววัดจาก GPS มือถือ (ตัดยอด 05:00 น.) · ปริมาณน้ำมันเป็นค่าประมาณจาก กม./ลิตร ที่ตั้งไว้ · กดบันทึกเติมครั้งแรกเพื่อเริ่มนับระยะ · พอเติมครั้งถัดไป (วิ่งเกิน 5 กม. ข้ามวันได้) ระบบจะคำนวณ กม./ลิตร จริงให้อัตโนมัติครับ</p>
   <div class="fuel-row" style="margin-top:2px">
     <button id="fuelResetBtn" class="fuel-btn-ghost" type="button" style="flex:1">รีเซ็ตกม.วันนี้</button>
     <button id="fuelCloseBtn" class="fuel-btn-ghost" type="button" style="flex:1">ปิด</button>
@@ -10599,18 +10599,33 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   const KEY_DAY = "kp_fuel_day_v1";
   const DEFAULT_KPL = 45;
   const DEFAULT_PRICE = 36;
+  const MIN_FILL_DELTA_KM = 5;
 
   function loadCfg() {
     try {
       const c = JSON.parse(localStorage.getItem(KEY_CFG) || "{}");
       const kpl = Number(c.kmPerL);
       const price = Number(c.pricePerL);
+      const odoM = Number(c.odoM);
+      const lastFillOdoM = (c.lastFillOdoM === null || c.lastFillOdoM === undefined) ? null : Number(c.lastFillOdoM);
+      const realKmPerL = (c.realKmPerL === null || c.realKmPerL === undefined) ? null : Number(c.realKmPerL);
+      const lastFillDeltaKm = Number(c.lastFillDeltaKm || 0);
+      const lastFillLiters = Number(c.lastFillLiters || 0);
       return {
         kmPerL: (kpl >= 5 && kpl <= 150) ? kpl : DEFAULT_KPL,
-        pricePerL: (price >= 10 && price <= 120) ? price : DEFAULT_PRICE
+        pricePerL: (price >= 10 && price <= 120) ? price : DEFAULT_PRICE,
+        odoM: (Number.isFinite(odoM) && odoM >= 0) ? odoM : 0,
+        lastFillOdoM: (lastFillOdoM !== null && Number.isFinite(lastFillOdoM) && lastFillOdoM >= 0) ? lastFillOdoM : null,
+        realKmPerL: (realKmPerL !== null && Number.isFinite(realKmPerL) && realKmPerL >= 10 && realKmPerL <= 120) ? realKmPerL : null,
+        lastFillDeltaKm: (Number.isFinite(lastFillDeltaKm) && lastFillDeltaKm > 0) ? lastFillDeltaKm : 0,
+        lastFillLiters: (Number.isFinite(lastFillLiters) && lastFillLiters > 0) ? lastFillLiters : 0,
+        useRealKpl: !!c.useRealKpl
       };
     } catch (e) {
-      return { kmPerL: DEFAULT_KPL, pricePerL: DEFAULT_PRICE };
+      return {
+        kmPerL: DEFAULT_KPL, pricePerL: DEFAULT_PRICE, odoM: 0,
+        lastFillOdoM: null, realKmPerL: null, lastFillDeltaKm: 0, lastFillLiters: 0, useRealKpl: false
+      };
     }
   }
   function saveCfg(c) {
@@ -10634,8 +10649,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       lastTs: 0,
       curSpeedKmh: 0,
       topupBaht: 0,
-      topupLiters: 0,
-      lastTopupDistM: 0
+      topupLiters: 0
     };
   }
   function loadDay(nowMs) {
@@ -10652,11 +10666,20 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   let cfg = loadCfg();
   let state = loadDay(Date.now());
+  if (cfg.odoM < state.distM) {
+    cfg.odoM = state.distM;
+    saveCfg(cfg);
+  }
+
+  function getActiveKpl() {
+    if (cfg.useRealKpl && cfg.realKmPerL !== null) return cfg.realKmPerL;
+    return cfg.kmPerL;
+  }
 
   function renderFuelDrawer() {
     const km = state.distM / 1000;
     const avgKmh = state.movingMs >= 15000 ? (state.movingDistM / 1000) / (state.movingMs / 3600000) : 0;
-    const effKpl = cfg.kmPerL;
+    const effKpl = getActiveKpl();
     const estLiters = effKpl > 0 ? km / effKpl : 0;
     const estBaht = estLiters * cfg.pricePerL;
     const costPerKm = effKpl > 0 ? cfg.pricePerL / effKpl : 0;
@@ -10691,13 +10714,14 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     }
     if (elEff) elEff.textContent = effKpl.toFixed(1) + " กม./ลิตร";
     if (elEffSrc) {
-      if (state.topupLiters > 0 && state.topupBaht > 0) {
-        const realNote = (state.distM > state.lastTopupDistM + 500)
-          ? (" · เติมวันนี้ " + Math.round(state.topupBaht) + " บ. (" + state.topupLiters.toFixed(2) + " ลิตร)")
-          : (" · เติมวันนี้ " + Math.round(state.topupBaht) + " บ.");
-        elEffSrc.textContent = "ค่าที่ตั้งไว้" + realNote;
+      const sinceFillKm = cfg.lastFillOdoM !== null ? Math.max(0, (cfg.odoM - cfg.lastFillOdoM) / 1000) : null;
+      if (cfg.useRealKpl && cfg.realKmPerL !== null) {
+        const extra = sinceFillKm !== null ? (" · รอบนี้วิ่งไปแล้ว " + sinceFillKm.toFixed(1) + " กม.") : "";
+        elEffSrc.textContent = "คำนวณจริง (" + cfg.lastFillDeltaKm.toFixed(1) + " กม. ÷ " + cfg.lastFillLiters.toFixed(2) + " ลิตร)" + extra;
+      } else if (sinceFillKm !== null) {
+        elEffSrc.textContent = "รอเติมรอบถัดไปเพื่อคิดจริง (วิ่งแล้ว " + sinceFillKm.toFixed(1) + " กม.)";
       } else {
-        elEffSrc.textContent = "ค่าที่ตั้งไว้ (แก้ด้านล่างได้)";
+        elEffSrc.textContent = "ค่าที่ตั้งไว้ (กดบันทึกเติม 2 รอบขึ้นไปจะคิดจริงให้)";
       }
     }
   }
@@ -10720,11 +10744,13 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       const calcKmh = dtSec >= 1 ? (d / dtSec) * 3.6 : 0;
       if (dtSec >= 1 && dtSec <= 120 && d >= 5 && calcKmh <= 130) {
         state.distM += d;
+        cfg.odoM += d;
         if (calcKmh >= 4) {
           state.movingMs += dtSec * 1000;
           state.movingDistM += d;
         }
         if (!(speedKmh > 0)) speedKmh = calcKmh;
+        saveCfg(cfg);
       }
     }
 
@@ -10742,7 +10768,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const kEl = document.getElementById("fuelKmPerLInput");
     const pEl = document.getElementById("fuelPriceInput");
     const mEl = document.getElementById("fuelDrawerMsg");
-    if (kEl) kEl.value = String(cfg.kmPerL);
+    if (kEl) kEl.value = String(Math.round(getActiveKpl() * 10) / 10);
     if (pEl) pEl.value = String(cfg.pricePerL);
     if (mEl) mEl.textContent = "";
     renderFuelDrawer();
@@ -10773,20 +10799,26 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
   if (bd) bd.addEventListener("click", closeDrawer);
   if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
 
-  function syncCfgFromInputs() {
-    const k = Number(kplInp && kplInp.value);
+  function syncPriceFromInput() {
     const p = Number(priceInp && priceInp.value);
-    if (Number.isFinite(k) && k >= 5 && k <= 150) cfg.kmPerL = k;
     if (Number.isFinite(p) && p >= 10 && p <= 120) cfg.pricePerL = p;
     saveCfg(cfg);
     renderFuelDrawer();
   }
-  if (kplInp) kplInp.addEventListener("change", syncCfgFromInputs);
-  if (priceInp) priceInp.addEventListener("change", syncCfgFromInputs);
+  function syncKplManual() {
+    const k = Number(kplInp && kplInp.value);
+    if (Number.isFinite(k) && k >= 5 && k <= 150) {
+      cfg.kmPerL = k;
+      cfg.useRealKpl = false;
+    }
+    syncPriceFromInput();
+  }
+  if (kplInp) kplInp.addEventListener("change", syncKplManual);
+  if (priceInp) priceInp.addEventListener("change", syncPriceFromInput);
 
   if (topupBtn) {
     topupBtn.addEventListener("click", () => {
-      syncCfgFromInputs();
+      syncPriceFromInput();
       const baht = Number(topupInp && topupInp.value);
       if (!Number.isFinite(baht) || baht <= 0) {
         if (msgEl) msgEl.textContent = "กรอกยอดเติมน้ำมันเป็นบาทก่อนครับ";
@@ -10795,10 +10827,36 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       const liters = cfg.pricePerL > 0 ? baht / cfg.pricePerL : 0;
       state.topupBaht += baht;
       state.topupLiters += liters;
-      state.lastTopupDistM = state.distM;
+
+      let feedback = "บันทึกเติม " + Math.round(baht) + " บาท (~" + liters.toFixed(2) + " ลิตร)";
+      if (cfg.lastFillOdoM === null) {
+        cfg.lastFillOdoM = cfg.odoM;
+        feedback += " · เริ่มนับรอบเติมแล้ว รอเติมครั้งถัดไปจะคำนวณ กม./ลิตร จริงให้ครับ";
+      } else {
+        const deltaKm = (cfg.odoM - cfg.lastFillOdoM) / 1000;
+        if (deltaKm >= MIN_FILL_DELTA_KM && liters > 0) {
+          const calcKpl = deltaKm / liters;
+          if (calcKpl >= 10 && calcKpl <= 120) {
+            cfg.realKmPerL = Math.round(calcKpl * 10) / 10;
+            cfg.lastFillDeltaKm = deltaKm;
+            cfg.lastFillLiters = liters;
+            cfg.useRealKpl = true;
+            cfg.lastFillOdoM = cfg.odoM;
+            if (kplInp) kplInp.value = String(cfg.realKmPerL);
+            feedback = "คำนวณจริงได้ " + cfg.realKmPerL.toFixed(1) + " กม./ลิตร (" + deltaKm.toFixed(1) + " กม. ÷ " + liters.toFixed(2) + " ลิตร)";
+          } else {
+            cfg.lastFillOdoM = cfg.odoM;
+            feedback += " · ค่ายังผิดปกติ (" + calcKpl.toFixed(1) + " กม./ลิตร) จึงยังไม่ทับค่าเดิม";
+          }
+        } else {
+          feedback += " · ระยะห่างจากรอบก่อนยังไม่ถึง " + MIN_FILL_DELTA_KM + " กม. เลยยังไม่คำนวณใหม่ครับ";
+        }
+      }
+
+      saveCfg(cfg);
       saveDay(state);
       if (topupInp) topupInp.value = "";
-      if (msgEl) msgEl.textContent = "บันทึกเติม " + Math.round(baht) + " บาท (~" + liters.toFixed(2) + " ลิตร) แล้วครับ";
+      if (msgEl) msgEl.textContent = feedback;
       renderFuelDrawer();
     });
   }
@@ -10806,7 +10864,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     resetBtn.addEventListener("click", () => {
       state = emptyDay(curDayKey(Date.now()));
       saveDay(state);
-      if (msgEl) msgEl.textContent = "รีเซ็ตระยะทางวันนี้เป็น 0.00 กม. แล้วครับ";
+      if (msgEl) msgEl.textContent = "รีเซ็ตระยะทางวันนี้เป็น 0.00 กม. แล้วครับ (รอบคำนวณ กม./ลิตร ยังอยู่)";
       renderFuelDrawer();
     });
   }
