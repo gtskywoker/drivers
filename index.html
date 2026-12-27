@@ -7964,7 +7964,48 @@ function logWebOpenEvent_() {
   } catch (e) {}
 }
 
-function unlockView() {
+let accessCheckBusy_ = false;
+function isInsidePhanganBounds_(lat, lon) {
+  return Number.isFinite(lat) && Number.isFinite(lon) &&
+    lat >= 9.60 && lat <= 9.85 && lon >= 99.90 && lon <= 100.15;
+}
+function checkServerAccessBeforeUnlock_(devId, lat, lon) {
+  const base = String(GAS_EXEC_URL || "").trim();
+  if (!base) return Promise.resolve({ ok: true, allowed: true });
+  const cacheKey = "kp_acc_ok_v1";
+  try {
+    const raw = sessionStorage.getItem(cacheKey);
+    if (raw) {
+      const c = JSON.parse(raw);
+      if (c && c.id === String(devId || "") && (Date.now() - Number(c.ts || 0)) < 10 * 60 * 1000) {
+        return Promise.resolve({ ok: true, allowed: true });
+      }
+    }
+  } catch (e) {}
+  const q = new URLSearchParams({
+    action: "checkaccess",
+    id: String(devId || ""),
+    lat: Number.isFinite(lat) ? String(lat) : "",
+    lon: Number.isFinite(lon) ? String(lon) : ""
+  });
+  const sep = base.indexOf("?") >= 0 ? "&" : "?";
+  const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 7000) : null;
+  const opts = ctrl ? { method: "GET", signal: ctrl.signal } : { method: "GET" };
+  return fetch(base + sep + q.toString(), opts)
+    .then(r => (r.ok ? r.json() : null))
+    .then(res => {
+      if (res && res.ok && res.allowed === true) {
+        try { sessionStorage.setItem(cacheKey, JSON.stringify({ id: String(devId || ""), ts: Date.now() })); } catch (e) {}
+      } else if (res && res.ok && res.allowed === false) {
+        try { sessionStorage.removeItem(cacheKey); } catch (e) {}
+      }
+      return res;
+    })
+    .catch(() => null)
+    .finally(() => { if (timer) clearTimeout(timer); });
+}
+function proceedUnlockView_() {
   if (unlocked) return;
   if (bigGhostLockedToday_ && bigGhostDismissedDay_ !== bkkParts(Date.now()).day) {
     showBigGhostLockOverlay_();
@@ -8005,6 +8046,29 @@ function unlockView() {
     syncAiWithTraccarStatus_(Date.now());
     renderMiniHudClock(Date.now());
   }
+}
+
+function unlockView() {
+  if (unlocked || accessCheckBusy_) return;
+  const coords = (myPos && Number.isFinite(myPos.lat) && Number.isFinite(myPos.lon)) ? myPos : null;
+  if (coords && !isInsidePhanganBounds_(coords.lat, coords.lon)) {
+    lockToGate("ไม่อนุญาตให้เข้าใช้งาน: ตำแหน่งอยู่นอกพื้นที่เกาะพะงัน");
+    return;
+  }
+  const devId = (typeof myId !== "undefined" && myId) ? String(myId) : "";
+  accessCheckBusy_ = true;
+  checkServerAccessBeforeUnlock_(devId, coords ? coords.lat : NaN, coords ? coords.lon : NaN)
+    .then(res => {
+      accessCheckBusy_ = false;
+      if (res && res.ok && res.allowed === false) {
+        const msg = res.reason === "outside_island"
+          ? "ไม่อนุญาตให้เข้าใช้งาน: ตำแหน่งอยู่นอกพื้นที่เกาะพะงัน"
+          : "รหัสเครื่องนี้ยังไม่ได้รับอนุญาตให้เข้าใช้งาน กรุณาติดต่อผู้ดูแล";
+        lockToGate(msg);
+        return;
+      }
+      proceedUnlockView_();
+    });
 }
 
 function clearGateRetryTimer() {
