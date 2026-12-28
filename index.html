@@ -4553,125 +4553,36 @@ function bindAiChatEvents_(containerEl) {
 }
 
 function buildAiConfidenceLineHtml_(displayData, localRec) {
-  const gSpots = (sharedAiStats && sharedAiStats.globalSpots && typeof sharedAiStats.globalSpots === "object")
-    ? sharedAiStats.globalSpots : {};
-  const targetId = String((displayData && displayData.spotId) || (localRec && localRec.spotId) || (currentBalanceNavTarget && currentBalanceNavTarget.spotId) || "").trim();
-  const targetName = String((displayData && (displayData.spotName || displayData.name)) || (localRec && localRec.spotName) || (currentBalanceNavTarget && currentBalanceNavTarget.name) || "").trim().toLowerCase();
-
-  let matched = null;
-  if (targetId && gSpots[targetId]) {
-    matched = gSpots[targetId];
-  } else if (targetName) {
-    for (const sid in gSpots) {
-      const gs = gSpots[sid];
-      if (!gs || !gs.name) continue;
-      const gn = String(gs.name).trim().toLowerCase();
-      if (gn === targetName || gn.includes(targetName) || targetName.includes(gn)) {
-        matched = gs;
-        break;
-      }
+  let targetZoneObj = null;
+  const zKey = String((displayData && displayData.zoneKey) || (localRec && localRec.zoneKey) || "").trim();
+  if (zKey && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
+    targetZoneObj = ZONES.find(z => z && z.k === zKey) || null;
+  }
+  if (!targetZoneObj && typeof nearestZone === "function") {
+    const zLat = Number((displayData && displayData.lat) ?? (localRec && localRec.lat) ?? (currentBalanceNavTarget && currentBalanceNavTarget.lat));
+    const zLon = Number((displayData && displayData.lon) ?? (localRec && localRec.lon) ?? (currentBalanceNavTarget && currentBalanceNavTarget.lon));
+    if (isFinite(zLat) && isFinite(zLon)) {
+      targetZoneObj = nearestZone(zLat, zLon) || null;
     }
   }
-
-  const retro = (matched && matched.retro && typeof matched.retro === "object") ? matched.retro : {};
-  const dwellWins = matched ? (Number(matched.dwellWins) || 0) : 0;
-  const arrivedWins = Number(retro.arrivedSpotWins) || 0;
-  const enrouteWins = Number(retro.enrouteWins) || 0;
-  const nearbyWins = Number(retro.nearbyShopWins) || 0;
-  const longWait = Number(retro.longWaitCount) || 0;
-
-  const wins = Math.max(dwellWins, arrivedWins + enrouteWins) + nearbyWins;
-  const totalSamples = wins + longWait;
-
-  let badgeCls = "is-new";
-  let badgeLabel = "ข้อมูลยังน้อย";
-  let metaText = "กำลังเก็บสถิติรอบจริง";
-
-  if (totalSamples >= 5 && longWait > 0) {
-    const pct = Math.round((wins / totalSamples) * 100);
-    if (pct >= 65) {
-      badgeCls = "is-high";
-      badgeLabel = "โอกาสสูง";
-    } else if (pct >= 40) {
-      badgeCls = "is-mid";
-      badgeLabel = "พอมีลุ้น";
-    } else {
-      badgeCls = "is-low";
-      badgeLabel = "ช่วงนี้เงียบ";
-    }
-    metaText = `${pct}% · ได้งาน ${wins} รอบ / รอนานไม่เจอ ${longWait} รอบ`;
-  } else if (wins >= 5 && longWait === 0) {
-    badgeCls = "is-high";
-    badgeLabel = "มีประวัติได้งาน";
-    metaText = `ได้งาน ${wins} รอบ · ยังไม่มีบันทึกรอนานไม่ได้งาน`;
-  } else if (wins >= 3 && longWait === 0) {
-    badgeCls = "is-mid";
-    badgeLabel = "พอมีข้อมูล";
-    metaText = `ได้งาน ${wins} รอบ · ยังไม่มีบันทึกรอนานไม่ได้งาน`;
-  } else if (totalSamples >= 3) {
-    const ratio = wins / totalSamples;
-    if (ratio >= 0.6) {
-      badgeCls = "is-mid";
-      badgeLabel = "พอมีลุ้น";
-    } else {
-      badgeCls = "is-low";
-      badgeLabel = "ลองเสริม";
-    }
-    metaText = `ได้งาน ${wins} รอบ / รอนานไม่เจอ ${longWait} รอบ (รอครบ 5 จึงคิด %)`;
-  } else {
-    let targetZoneObj = null;
-    const zKey = String((displayData && displayData.zoneKey) || (localRec && localRec.zoneKey) || "").trim();
-    if (zKey && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
-      targetZoneObj = ZONES.find(z => z && z.k === zKey) || null;
-    }
-    if (!targetZoneObj && typeof nearestZone === "function") {
-      const zLat = Number((displayData && displayData.lat) ?? (localRec && localRec.lat) ?? (currentBalanceNavTarget && currentBalanceNavTarget.lat));
-      const zLon = Number((displayData && displayData.lon) ?? (localRec && localRec.lon) ?? (currentBalanceNavTarget && currentBalanceNavTarget.lon));
-      if (isFinite(zLat) && isFinite(zLon)) {
-        targetZoneObj = nearestZone(zLat, zLon) || null;
-      }
-    }
-    if (!targetZoneObj && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
-      const zName = String((displayData && displayData.zoneName) || (localRec && localRec.zoneName) || "").trim().toLowerCase();
-      if (zName) {
-        targetZoneObj = ZONES.find(z => z && z.name && (String(z.name).toLowerCase() === zName || zName.includes(String(z.name).toLowerCase()) || String(z.name).toLowerCase().includes(zName))) || null;
-      }
-    }
-
-    if (targetZoneObj) {
-      const hJobs = Number((typeof stats !== "undefined" && stats && stats.hourZoneSum && stats.hourZoneSum[targetZoneObj.k]) || 0);
-      const freeCars = Number(targetZoneObj.f) || 0;
-      const hhRaw = (typeof stats !== "undefined" && stats && stats.hh != null)
-        ? String(stats.hh)
-        : (typeof bkkParts === "function" ? String(bkkParts().hh) : "");
-      const hhText = hhRaw ? `${hhRaw.padStart(2, "0")}.00 น.` : "ชั่วโมงนี้";
-
-      if (hJobs >= 3) {
-        badgeCls = "is-high";
-        badgeLabel = "โซนงานดี";
-      } else if (hJobs >= 1) {
-        badgeCls = "is-mid";
-        badgeLabel = "โซนมีงาน";
-      } else if (freeCars === 0) {
-        badgeCls = "is-mid";
-        badgeLabel = "โซนยังว่าง";
-      } else {
-        badgeCls = "is-new";
-        badgeLabel = "อิงสถิติโซน";
-      }
-
-      metaText = `โซนนี้ ${hhText} ออก ${hJobs} งาน · รถว่าง ${freeCars} คัน`;
-      if (totalSamples > 0) {
-        metaText += ` (จุดนี้ ${wins}/${totalSamples})`;
-      }
-    } else if (totalSamples > 0) {
-      metaText = `เก็บได้ ${totalSamples} รอบ (ได้งาน ${wins})`;
+  if (!targetZoneObj && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
+    const zName = String((displayData && displayData.zoneName) || (localRec && localRec.zoneName) || "").trim().toLowerCase();
+    if (zName) {
+      targetZoneObj = ZONES.find(z => z && z.name && (String(z.name).toLowerCase() === zName || zName.includes(String(z.name).toLowerCase()) || String(z.name).toLowerCase().includes(zName))) || null;
     }
   }
+  if (!targetZoneObj) return "";
+
+  const hJobs = Number((typeof stats !== "undefined" && stats && stats.hourZoneSum && stats.hourZoneSum[targetZoneObj.k]) || 0);
+  const freeCars = Number(targetZoneObj.f) || 0;
+  const hhRaw = (typeof stats !== "undefined" && stats && stats.hh != null)
+    ? String(stats.hh)
+    : (typeof bkkParts === "function" ? String(bkkParts().hh) : "");
+  const hhText = hhRaw ? `${hhRaw.padStart(2, "0")}.00 น.` : "ชั่วโมงนี้";
+  const metaText = `โซนนี้ ${hhText} ออก ${hJobs} งาน · รถว่าง ${freeCars} คัน`;
 
   return (
     `<div class="ai-conf-row">` +
-      `<span class="ai-conf-badge ${badgeCls}">${escapeHtml(badgeLabel)}</span>` +
       `<span class="ai-conf-meta">${escapeHtml(metaText)}</span>` +
     `</div>`
   );
