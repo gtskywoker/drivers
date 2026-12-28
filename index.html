@@ -4553,6 +4553,46 @@ function bindAiChatEvents_(containerEl) {
 }
 
 function buildAiConfidenceLineHtml_(displayData, localRec) {
+  const hhNum = (typeof stats !== "undefined" && stats && stats.hh != null)
+    ? String(stats.hh)
+    : (typeof bkkParts === "function" ? String(bkkParts().hh) : "");
+  const hhPad = hhNum ? hhNum.padStart(2, "0") : "";
+  const hhRaw = hhPad ? String(parseInt(hhPad, 10)) : "";
+  const hhText = hhPad ? `${hhPad}.00 น.` : "ชั่วโมงนี้";
+
+  let topSpotLine = "";
+  const gSpots = (typeof sharedAiStats !== "undefined" && sharedAiStats && sharedAiStats.globalSpots && typeof sharedAiStats.globalSpots === "object")
+    ? sharedAiStats.globalSpots : {};
+  if (hhPad) {
+    let bestName = "";
+    let bestZoneKey = "";
+    let bestScore = 0;
+    for (const sid in gSpots) {
+      const gs = gSpots[sid];
+      if (!gs || typeof gs !== "object" || !gs.name) continue;
+      const hMap = (gs.hours && typeof gs.hours === "object") ? gs.hours : {};
+      const rMap = (gs.retro && gs.retro.hours && typeof gs.retro.hours === "object") ? gs.retro.hours : {};
+      const hVal = Number(hMap[hhPad] ?? hMap[hhRaw] ?? 0) || 0;
+      const rVal = Number(rMap[hhPad] ?? rMap[hhRaw] ?? 0) || 0;
+      const score = Math.max(hVal, rVal);
+      if (score > bestScore) {
+        bestScore = score;
+        bestName = String(gs.name).trim();
+        bestZoneKey = String(gs.zoneKey || "").trim();
+      }
+    }
+    if (bestName && bestScore > 0) {
+      let bestZoneName = "";
+      if (bestZoneKey && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
+        const zObj = ZONES.find(z => z && z.k === bestZoneKey);
+        if (zObj && zObj.name) bestZoneName = String(zObj.name).trim();
+      }
+      const zSuffix = bestZoneName ? ` (${bestZoneName})` : "";
+      topSpotLine = `สถิติเดิม ${hhText} ออกบ่อยสุด: ${bestName}${zSuffix}`;
+    }
+  }
+
+  let liveZoneLine = "";
   let targetZoneObj = null;
   const zKey = String((displayData && displayData.zoneKey) || (localRec && localRec.zoneKey) || "").trim();
   if (zKey && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
@@ -4571,19 +4611,18 @@ function buildAiConfidenceLineHtml_(displayData, localRec) {
       targetZoneObj = ZONES.find(z => z && z.name && (String(z.name).toLowerCase() === zName || zName.includes(String(z.name).toLowerCase()) || String(z.name).toLowerCase().includes(zName))) || null;
     }
   }
-  if (!targetZoneObj) return "";
+  if (targetZoneObj) {
+    const hJobs = Number((typeof stats !== "undefined" && stats && stats.hourZoneSum && stats.hourZoneSum[targetZoneObj.k]) || 0);
+    const freeCars = Number(targetZoneObj.f) || 0;
+    liveZoneLine = `โซนนี้ ${hhText} ออก ${hJobs} งาน · รถว่าง ${freeCars} คัน`;
+  }
 
-  const hJobs = Number((typeof stats !== "undefined" && stats && stats.hourZoneSum && stats.hourZoneSum[targetZoneObj.k]) || 0);
-  const freeCars = Number(targetZoneObj.f) || 0;
-  const hhRaw = (typeof stats !== "undefined" && stats && stats.hh != null)
-    ? String(stats.hh)
-    : (typeof bkkParts === "function" ? String(bkkParts().hh) : "");
-  const hhText = hhRaw ? `${hhRaw.padStart(2, "0")}.00 น.` : "ชั่วโมงนี้";
-  const metaText = `โซนนี้ ${hhText} ออก ${hJobs} งาน · รถว่าง ${freeCars} คัน`;
+  if (!topSpotLine && !liveZoneLine) return "";
 
   return (
-    `<div class="ai-conf-row">` +
-      `<span class="ai-conf-meta">${escapeHtml(metaText)}</span>` +
+    `<div class="ai-conf-row" style="flex-direction:column;align-items:flex-start;gap:2px;">` +
+      (topSpotLine ? `<span class="ai-conf-meta">${escapeHtml(topSpotLine)}</span>` : ``) +
+      (liveZoneLine ? `<span class="ai-conf-meta">${escapeHtml(liveZoneLine)}</span>` : ``) +
     `</div>`
   );
 }
