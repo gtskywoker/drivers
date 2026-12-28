@@ -10789,7 +10789,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
   window.fuelTrackPos_ = function(lat, lon, nowMs, rawSpeedMs, acc) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-    if (Number.isFinite(acc) && acc > 30) return;
+    if (Number.isFinite(acc) && acc > 60) return;
     const ts = Number(nowMs || Date.now());
     const today = curDayKey(ts);
     if (state.day !== today) state = emptyDay(today);
@@ -10803,7 +10803,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
       const dtSec = (ts - state.lastTs) / 1000;
       const d = (typeof distM === "function") ? distM(state.lastLat, state.lastLon, lat, lon) : 0;
       const calcKmh = dtSec >= 1 ? (d / dtSec) * 3.6 : 0;
-      if (dtSec >= 1 && dtSec <= 120 && d >= 5 && calcKmh <= 130) {
+      if (dtSec >= 1 && dtSec <= 1800 && d >= 5 && calcKmh <= 130) {
         state.distM += d;
         cfg.odoM += d;
         if (calcKmh >= 4) {
