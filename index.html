@@ -4587,9 +4587,9 @@ function buildAiConfidenceLineHtml_(displayData, localRec) {
   let badgeLabel = "ข้อมูลยังน้อย";
   let metaText = "กำลังเก็บสถิติรอบจริง";
 
-  if (totalSamples >= 5) {
+  if (totalSamples >= 5 && longWait > 0) {
     const pct = Math.round((wins / totalSamples) * 100);
-    if (pct >= 60) {
+    if (pct >= 65) {
       badgeCls = "is-high";
       badgeLabel = "โอกาสสูง";
     } else if (pct >= 40) {
@@ -4599,7 +4599,15 @@ function buildAiConfidenceLineHtml_(displayData, localRec) {
       badgeCls = "is-low";
       badgeLabel = "ช่วงนี้เงียบ";
     }
-    metaText = `${pct}% · ได้งาน ${wins}/${totalSamples} รอบ`;
+    metaText = `${pct}% · ได้งาน ${wins} รอบ / รอนานไม่เจอ ${longWait} รอบ`;
+  } else if (wins >= 5 && longWait === 0) {
+    badgeCls = "is-high";
+    badgeLabel = "มีประวัติได้งาน";
+    metaText = `ได้งาน ${wins} รอบ · ยังไม่มีบันทึกรอนานไม่ได้งาน`;
+  } else if (wins >= 3 && longWait === 0) {
+    badgeCls = "is-mid";
+    badgeLabel = "พอมีข้อมูล";
+    metaText = `ได้งาน ${wins} รอบ · ยังไม่มีบันทึกรอนานไม่ได้งาน`;
   } else if (totalSamples >= 3) {
     const ratio = wins / totalSamples;
     if (ratio >= 0.6) {
@@ -4609,7 +4617,7 @@ function buildAiConfidenceLineHtml_(displayData, localRec) {
       badgeCls = "is-low";
       badgeLabel = "ลองเสริม";
     }
-    metaText = `ได้งาน ${wins}/${totalSamples} รอบ (รอครบ 5 รอบจึงคิด %)`;
+    metaText = `ได้งาน ${wins} รอบ / รอนานไม่เจอ ${longWait} รอบ (รอครบ 5 จึงคิด %)`;
   } else {
     let targetZoneObj = null;
     const zKey = String((displayData && displayData.zoneKey) || (localRec && localRec.zoneKey) || "").trim();
