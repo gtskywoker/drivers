@@ -7430,6 +7430,11 @@ function showBigGhostLockOverlay_() {
   }
 }
 
+function hideStrikeWarnBanner_() {
+  const bn = document.getElementById("strikeWarnBanner");
+  if (bn) bn.style.display = "none";
+}
+
 function showStrikeWarnBanner_(msg) {
   let bn = document.getElementById("strikeWarnBanner");
   if (!bn) {
@@ -7455,20 +7460,27 @@ function checkWebOpenStrike_(force) {
       if (!rec || String(rec.day || "") !== today) {
         bigGhostLockedToday_ = false;
         hideBigGhostLockOverlay_();
+        hideStrikeWarnBanner_();
         return;
       }
       const strikes = Number(rec.strikes || 0);
       if (rec.locked === true || strikes >= 2) {
         bigGhostLockedToday_ = true;
+        hideStrikeWarnBanner_();
         if (unlocked) lockToGate("กรุณาเปิด Traccar ค้างไว้ตลอดการใช้งาน" + REFRESH_HINT);
         showBigGhostLockOverlay_();
       } else if (strikes === 1) {
         bigGhostLockedToday_ = false;
         hideBigGhostLockOverlay_();
-        showStrikeWarnBanner_("แจ้งเตือน: ครั้งก่อนเปิดดูแล้วสัญญาณ Traccar ขาดหาย กรุณาเปิด Traccar ค้างไว้ หากเกิดซ้ำจะล็อกหน้าจอ");
+        if (isTraccarOffForGhost_(Date.now())) {
+          showStrikeWarnBanner_("แจ้งเตือน: ครั้งก่อนเปิดดูแล้วสัญญาณ Traccar ขาดหาย กรุณาเปิด Traccar ค้างไว้ หากเกิดซ้ำจะล็อกหน้าจอ");
+        } else {
+          hideStrikeWarnBanner_();
+        }
       } else {
         bigGhostLockedToday_ = false;
         hideBigGhostLockOverlay_();
+        hideStrikeWarnBanner_();
       }
     })
     .catch(() => {});
@@ -7496,6 +7508,7 @@ function checkGhostPrankOnGate_() {
     showGhostPrankOverlay_();
   } else {
     hideGhostPrankOverlay_();
+    hideStrikeWarnBanner_();
   }
 }
 
