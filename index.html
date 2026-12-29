@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261227-05">
+<meta name="app-version" content="20261229-01">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -7309,11 +7309,6 @@ function isTraccarOffForGhost_(now) {
   if (d.status === "off" || d.status === "offline") return true;
   const ts = tsOf(d);
   if (!ts || (now - ts) > GHOST_OFFLINE_MS) return true;
-  const prevTs = Number(d.prevTs) || 0;
-  if (prevTs > 0) {
-    const gapMs = ts - prevTs;
-    if (gapMs > GHOST_MAX_GAP_MS) return true;
-  }
   return false;
 }
 
