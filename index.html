@@ -1818,23 +1818,6 @@
     font-weight: 700;
     cursor: pointer;
   }
-  #strikeWarnBanner {
-    position: fixed;
-    top: 12px;
-    left: 12px;
-    right: 12px;
-    z-index: 99990;
-    display: none;
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid #f59e0b;
-    border-radius: 12px;
-    padding: 10px 14px;
-    font-size: 13px;
-    font-weight: 700;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.22);
-    text-align: center;
-  }
   @keyframes ghostFlyAcross {
     0%   { transform: translate(-18vw, 0) rotate(-12deg) scale(0.9); opacity: 0; }
     12%  { opacity: 1; }
@@ -7430,23 +7413,6 @@ function showBigGhostLockOverlay_() {
   }
 }
 
-function hideStrikeWarnBanner_() {
-  const bn = document.getElementById("strikeWarnBanner");
-  if (bn) bn.style.display = "none";
-}
-
-function showStrikeWarnBanner_(msg) {
-  let bn = document.getElementById("strikeWarnBanner");
-  if (!bn) {
-    bn = document.createElement("div");
-    bn.id = "strikeWarnBanner";
-    bn.addEventListener("click", () => { bn.style.display = "none"; });
-    document.body.appendChild(bn);
-  }
-  bn.textContent = msg;
-  bn.style.display = "block";
-}
-
 function checkWebOpenStrike_(force) {
   if (!myId) return;
   const now = Date.now();
@@ -7460,27 +7426,16 @@ function checkWebOpenStrike_(force) {
       if (!rec || String(rec.day || "") !== today) {
         bigGhostLockedToday_ = false;
         hideBigGhostLockOverlay_();
-        hideStrikeWarnBanner_();
         return;
       }
       const strikes = Number(rec.strikes || 0);
       if (rec.locked === true || strikes >= 2) {
         bigGhostLockedToday_ = true;
-        hideStrikeWarnBanner_();
         if (unlocked) lockToGate("กรุณาเปิด Traccar ค้างไว้ตลอดการใช้งาน" + REFRESH_HINT);
         showBigGhostLockOverlay_();
-      } else if (strikes === 1) {
-        bigGhostLockedToday_ = false;
-        hideBigGhostLockOverlay_();
-        if (isTraccarOffForGhost_(Date.now())) {
-          showStrikeWarnBanner_("แจ้งเตือน: ครั้งก่อนเปิดดูแล้วสัญญาณ Traccar ขาดหาย กรุณาเปิด Traccar ค้างไว้ หากเกิดซ้ำจะล็อกหน้าจอ");
-        } else {
-          hideStrikeWarnBanner_();
-        }
       } else {
         bigGhostLockedToday_ = false;
         hideBigGhostLockOverlay_();
-        hideStrikeWarnBanner_();
       }
     })
     .catch(() => {});
@@ -7508,7 +7463,6 @@ function checkGhostPrankOnGate_() {
     showGhostPrankOverlay_();
   } else {
     hideGhostPrankOverlay_();
-    hideStrikeWarnBanner_();
   }
 }
 
