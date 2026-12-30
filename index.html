@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261230-02">
+<meta name="app-version" content="20261231-01">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4575,10 +4575,28 @@ function buildAiConfidenceLineHtml_(displayData, localRec) {
         });
       }
     }
+    scored30d.sort((a, b) => b.score - a.score);
+    scoredLegacy.sort((a, b) => b.score - a.score);
     const use30d = scored30d.length > 0;
-    const pool = (use30d ? scored30d : scoredLegacy)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 5);
+    const seenKeys = new Set();
+    const pool = [];
+    const primaryList = use30d ? scored30d : scoredLegacy;
+    for (const item of primaryList) {
+      const k = item.name.toLowerCase() + "|" + item.zoneKey;
+      if (seenKeys.has(k)) continue;
+      seenKeys.add(k);
+      pool.push(item);
+      if (pool.length >= 5) break;
+    }
+    if (use30d && pool.length < 5) {
+      for (const item of scoredLegacy) {
+        const k = item.name.toLowerCase() + "|" + item.zoneKey;
+        if (seenKeys.has(k)) continue;
+        seenKeys.add(k);
+        pool.push(item);
+        if (pool.length >= 5) break;
+      }
+    }
     if (pool.length > 0) {
       if (typeof window !== "undefined" && typeof window.aiTopSpotRotateIdx_ !== "number") {
         window.aiTopSpotRotateIdx_ = 0;
