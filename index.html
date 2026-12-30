@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261229-01">
+<meta name="app-version" content="20261230-01">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -3250,6 +3250,7 @@ window.triggerServerAiAsk = function(ev, modeOverride = "") {
 };
 
 window.triggerServerAiReply = function(ev, actionId, actionLabel) {
+  if (actionId === "switch_spot") { window.aiTopSpotRotateIdx_ = Number(window.aiTopSpotRotateIdx_ || 0) + 1; }
   if (ev && ev.stopPropagation) ev.stopPropagation();
   if (serverAiBusy) return;
   if (!isTraccarLiveForMe_(Date.now()) || (serverAiData && (serverAiData.aiEnabled === false || serverAiData.needLocation))) {
@@ -4547,31 +4548,52 @@ function buildAiConfidenceLineHtml_(displayData, localRec) {
   const gSpots = (typeof sharedAiStats !== "undefined" && sharedAiStats && sharedAiStats.globalSpots && typeof sharedAiStats.globalSpots === "object")
     ? sharedAiStats.globalSpots : {};
   if (hhPad) {
-    let bestName = "";
-    let bestZoneKey = "";
-    let bestScore = 0;
+    const scored30d = [];
+    const scoredLegacy = [];
     for (const sid in gSpots) {
       const gs = gSpots[sid];
       if (!gs || typeof gs !== "object" || !gs.name) continue;
+      const h30Map = (gs.hours30d && typeof gs.hours30d === "object") ? gs.hours30d : {};
+      const h30Val = Number(h30Map[hhPad] ?? h30Map[hhRaw] ?? 0) || 0;
+      if (h30Val > 0) {
+        scored30d.push({
+          name: String(gs.name).trim(),
+          zoneKey: String(gs.zoneKey || "").trim(),
+          score: h30Val
+        });
+      }
       const hMap = (gs.hours && typeof gs.hours === "object") ? gs.hours : {};
       const rMap = (gs.retro && gs.retro.hours && typeof gs.retro.hours === "object") ? gs.retro.hours : {};
       const hVal = Number(hMap[hhPad] ?? hMap[hhRaw] ?? 0) || 0;
       const rVal = Number(rMap[hhPad] ?? rMap[hhRaw] ?? 0) || 0;
-      const score = Math.max(hVal, rVal);
-      if (score > bestScore) {
-        bestScore = score;
-        bestName = String(gs.name).trim();
-        bestZoneKey = String(gs.zoneKey || "").trim();
+      const legacyScore = Math.max(hVal, rVal);
+      if (legacyScore > 0) {
+        scoredLegacy.push({
+          name: String(gs.name).trim(),
+          zoneKey: String(gs.zoneKey || "").trim(),
+          score: legacyScore
+        });
       }
     }
-    if (bestName && bestScore > 0) {
+    const use30d = scored30d.length > 0;
+    const pool = (use30d ? scored30d : scoredLegacy)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+    if (pool.length > 0) {
+      if (typeof window !== "undefined" && typeof window.aiTopSpotRotateIdx_ !== "number") {
+        window.aiTopSpotRotateIdx_ = 0;
+      }
+      const idx = (typeof window !== "undefined" ? Math.abs(Math.floor(window.aiTopSpotRotateIdx_ || 0)) : 0) % pool.length;
+      const pick = pool[idx];
       let bestZoneName = "";
-      if (bestZoneKey && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
-        const zObj = ZONES.find(z => z && z.k === bestZoneKey);
+      if (pick.zoneKey && typeof ZONES !== "undefined" && Array.isArray(ZONES)) {
+        const zObj = ZONES.find(z => z && z.k === pick.zoneKey);
         if (zObj && zObj.name) bestZoneName = String(zObj.name).trim();
       }
       const zSuffix = bestZoneName ? ` (${bestZoneName})` : "";
-      topSpotLine = `สถิติเดิม ${hhText} ออกบ่อยสุด: ${bestName}${zSuffix}`;
+      const labelPrefix = use30d ? "สถิติ 30 วัน" : "สถิติเดิม";
+      const rankTag = pool.length > 1 ? ` (#${idx + 1}/${pool.length})` : "";
+      topSpotLine = `${labelPrefix} ${hhText} ร้านเด่น${rankTag}: ${pick.name}${zSuffix}`;
     }
   }
 
