@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261230-01">
+<meta name="app-version" content="20261230-02">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -10699,12 +10699,147 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     try { localStorage.setItem(KEY_DAY, JSON.stringify(d)); } catch (e) {}
   }
 
+  const FUEL_CLOUD_INTERVAL_MS = 60 * 1000;
+  let fuelLastPushTs_ = 0;
+  let fuelLastPushedOdo_ = -1;
+  let fuelLastPushedDist_ = -1;
+  let fuelPulledForId_ = "";
+  let fuelCloudPulling_ = false;
+
+  function fuelGetDriverId_() {
+    try {
+      if (typeof myId !== "undefined" && myId) return String(myId).trim();
+    } catch (e) {}
+    return "";
+  }
+  function fuelFbEndpoint_() {
+    const id = fuelGetDriverId_();
+    if (!id || !/^[A-Za-z0-9_-]{3,40}$/.test(id)) return "";
+    const base = (typeof DB_URL === "string" && DB_URL) ? DB_URL.replace(/\/+$/, "") : "";
+    if (!base) return "";
+    return base + "/driverProfiles/" + encodeURIComponent(id) + "/fuelData.json";
+  }
+  function fuelPushToCloud_(force) {
+    const url = fuelFbEndpoint_();
+    if (!url || typeof fetch !== "function") return;
+    const now = Date.now();
+    const odoNow = Number(cfg.odoM || 0);
+    const distNow = Number(state.distM || 0);
+    if (!force) {
+      if (now - fuelLastPushTs_ < FUEL_CLOUD_INTERVAL_MS) return;
+      if (Math.abs(odoNow - fuelLastPushedOdo_) < 1 && Math.abs(distNow - fuelLastPushedDist_) < 1) return;
+    }
+    fuelLastPushTs_ = now;
+    fuelLastPushedOdo_ = odoNow;
+    fuelLastPushedDist_ = distNow;
+    const payload = {
+      updatedAt: now,
+      cfg: {
+        kmPerL: Number(cfg.kmPerL || DEFAULT_KPL),
+        pricePerL: Number(cfg.pricePerL || DEFAULT_PRICE),
+        odoM: odoNow,
+        lastFillOdoM: (cfg.lastFillOdoM === null || cfg.lastFillOdoM === undefined) ? null : Number(cfg.lastFillOdoM),
+        realKmPerL: (cfg.realKmPerL === null || cfg.realKmPerL === undefined) ? null : Number(cfg.realKmPerL),
+        lastFillDeltaKm: Number(cfg.lastFillDeltaKm || 0),
+        lastFillLiters: Number(cfg.lastFillLiters || 0),
+        useRealKpl: !!cfg.useRealKpl
+      },
+      day: {
+        day: String(state.day || curDayKey(now)),
+        distM: distNow,
+        movingMs: Number(state.movingMs || 0),
+        movingDistM: Number(state.movingDistM || 0),
+        topupBaht: Number(state.topupBaht || 0),
+        topupLiters: Number(state.topupLiters || 0)
+      }
+    };
+    try {
+      fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    } catch (e) {}
+  }
+  function fuelPullFromCloud_() {
+    const id = fuelGetDriverId_();
+    const url = fuelFbEndpoint_();
+    if (!id || !url || typeof fetch !== "function" || fuelCloudPulling_) return;
+    if (fuelPulledForId_ === id) return;
+    fuelCloudPulling_ = true;
+    fetch(url, { cache: "no-store" })
+      .then(r => r.ok ? r.json() : null)
+      .then(cloud => {
+        fuelPulledForId_ = id;
+        if (!cloud || typeof cloud !== "object") return;
+        const cCfg = (cloud.cfg && typeof cloud.cfg === "object") ? cloud.cfg : null;
+        const cDay = (cloud.day && typeof cloud.day === "object") ? cloud.day : null;
+        let changed = false;
+        if (cCfg) {
+          const cloudOdo = Number(cCfg.odoM || 0);
+          const localOdo = Number(cfg.odoM || 0);
+          if (localOdo < 1 && cloudOdo > 0) {
+            cfg.odoM = cloudOdo;
+            changed = true;
+          } else if (cloudOdo > localOdo + 1) {
+            cfg.odoM = cloudOdo;
+            changed = true;
+          }
+          if (cfg.lastFillOdoM === null && cCfg.lastFillOdoM !== null && cCfg.lastFillOdoM !== undefined) {
+            const lf = Number(cCfg.lastFillOdoM);
+            if (Number.isFinite(lf) && lf >= 0) { cfg.lastFillOdoM = lf; changed = true; }
+          }
+          if (cfg.realKmPerL === null && cCfg.realKmPerL !== null && cCfg.realKmPerL !== undefined) {
+            const rk = Number(cCfg.realKmPerL);
+            if (Number.isFinite(rk) && rk >= 10 && rk <= 120) {
+              cfg.realKmPerL = rk;
+              cfg.lastFillDeltaKm = Number(cCfg.lastFillDeltaKm || 0);
+              cfg.lastFillLiters = Number(cCfg.lastFillLiters || 0);
+              cfg.useRealKpl = !!cCfg.useRealKpl;
+              changed = true;
+            }
+          }
+          if ((localOdo < 1 && Number.isFinite(Number(cCfg.pricePerL)))) {
+            const pr = Number(cCfg.pricePerL);
+            if (pr >= 10 && pr <= 120) { cfg.pricePerL = pr; changed = true; }
+          }
+        }
+        const today = curDayKey(Date.now());
+        if (cDay && String(cDay.day || "") === today) {
+          const cloudDist = Number(cDay.distM || 0);
+          if (cloudDist > Number(state.distM || 0) + 1) {
+            state.distM = cloudDist;
+            state.movingMs = Math.max(Number(state.movingMs || 0), Number(cDay.movingMs || 0));
+            state.movingDistM = Math.max(Number(state.movingDistM || 0), Number(cDay.movingDistM || 0));
+            changed = true;
+          }
+          if (Number(cDay.topupBaht || 0) > Number(state.topupBaht || 0)) {
+            state.topupBaht = Number(cDay.topupBaht || 0);
+            state.topupLiters = Number(cDay.topupLiters || 0);
+            changed = true;
+          }
+        }
+        if (changed) {
+          saveCfg(cfg);
+          saveDay(state);
+          fuelLastPushedOdo_ = Number(cfg.odoM || 0);
+          fuelLastPushedDist_ = Number(state.distM || 0);
+          renderFuelDrawer();
+        }
+      })
+      .catch(() => {})
+      .finally(() => { fuelCloudPulling_ = false; });
+  }
+  window.fuelPullFromCloud_ = fuelPullFromCloud_;
+  window.fuelPushToCloud_ = fuelPushToCloud_;
+
   let cfg = loadCfg();
   let state = loadDay(Date.now());
   if (cfg.odoM < state.distM) {
     cfg.odoM = state.distM;
     saveCfg(cfg);
   }
+  setTimeout(fuelPullFromCloud_, 1200);
 
   function getActiveKpl() {
     if (cfg.useRealKpl && cfg.realKmPerL !== null) return cfg.realKmPerL;
@@ -10804,6 +10939,8 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     state.lastLon = lon;
     state.lastTs = ts;
     saveDay(state);
+    fuelPullFromCloud_();
+    fuelPushToCloud_(false);
 
     const drawer = document.getElementById("fuelDrawer");
     if (drawer && drawer.classList.contains("is-open")) renderFuelDrawer();
@@ -10814,6 +10951,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const mEl = document.getElementById("fuelDrawerMsg");
     if (pEl) pEl.value = String(cfg.pricePerL);
     if (mEl) mEl.textContent = "";
+    fuelPullFromCloud_();
     renderFuelDrawer();
     const d = document.getElementById("fuelDrawer");
     const b = document.getElementById("fuelDrawerBackdrop");
@@ -10845,6 +10983,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     const p = Number(priceInp && priceInp.value);
     if (Number.isFinite(p) && p >= 10 && p <= 120) cfg.pricePerL = p;
     saveCfg(cfg);
+    fuelPushToCloud_(true);
     renderFuelDrawer();
   }
 
@@ -10888,6 +11027,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 
       saveCfg(cfg);
       saveDay(state);
+      fuelPushToCloud_(true);
       if (topupInp) topupInp.value = "";
       if (msgEl) msgEl.textContent = feedback;
       renderFuelDrawer();
@@ -10897,6 +11037,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     resetBtn.addEventListener("click", () => {
       state = emptyDay(curDayKey(Date.now()));
       saveDay(state);
+      fuelPushToCloud_(true);
       if (msgEl) msgEl.textContent = "รีเซ็ตระยะทางวันนี้เป็น 0.00 กม. แล้วครับ (รอบคำนวณ กม./ลิตร ยังอยู่)";
       renderFuelDrawer();
     });
