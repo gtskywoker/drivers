@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261231-03">
+<meta name="app-version" content="20261231-04">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -6917,7 +6917,8 @@ function renderBusyDrawer() {
 
   bodyEl.innerHTML = zoneBusyList.map(item => {
     const isLatest = !!(lastLatestBusy && lastLatestBusy.id === item.id);
-    const prevZoneName = item.fromZone ? zoneNameByKey(item.fromZone) : "นอกโซน";
+    const hasPrevZone = !!item.fromZone;
+    const prevZoneName = hasPrevZone ? zoneNameByKey(item.fromZone) : "";
     const prevTimeText = (item.prevJobTime && item.prevJobTime !== "-")
       ? " · " + item.prevJobTime
       : "";
@@ -6929,6 +6930,17 @@ function renderBusyDrawer() {
       : "";
     const meTag = (myId && item.isMe) ? " (คุณ)" : "";
     const latestTag = isLatest ? "<span class='busy-tag-latest'>คนรับล่าสุด</span>" : "";
+
+    if (!hasPrevZone) {
+      return (
+        "<div class='busy-item" + (isLatest ? " is-latest" : "") + "'>" +
+          "<div class='busy-flow'>" +
+            escapeHtml("งานปัจจุบัน · โซน" + curZoneName + curTimeText + meTag) +
+            latestTag +
+          "</div>" +
+        "</div>"
+      );
+    }
 
     return (
       "<div class='busy-item" + (isLatest ? " is-latest" : "") + "'>" +
