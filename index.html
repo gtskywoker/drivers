@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261231-01">
+<meta name="app-version" content="20261231-02">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -477,6 +477,7 @@
   .sr-btn.is-undo{padding:5px 10px;font-size:12px;border-color:#fdba74;background:#fff7ed;color:#c2410c;}
   .sr-btn.is-merge{padding:5px 10px;font-size:12px;border-color:#c4b5fd;background:#f5f3ff;color:#5b21b6;}
   .sr-btn.is-merge.is-picked{background:#6d28d9;border-color:#6d28d9;color:#fff;}
+  .sr-btn.is-del{padding:5px 10px;font-size:12px;border-color:#fca5a5;background:#fef2f2;color:#b91c1c;}
   .sr-btn.is-export{padding:5px 10px;font-size:12px;border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;}
   .sr-btn.is-export:disabled{opacity:.6;cursor:wait;}
   .sr-pdpa-note{
@@ -4487,12 +4488,20 @@ function buildAiChatBarHtml_() {
   const ttsCls = "ai-chat-btn js-ai-tts-btn" + (aiChatState_.ttsOn ? " is-on" : "");
   const dis = aiChatState_.busy ? " disabled" : "";
   let replyHtml = "";
+  function cleanAiChatReply_(raw) {
+    let t = String(raw || "");
+    t = t.replace(/ตอนนี้บนการ์ดแนะนำ\s*จุดรองาน:\s*(.+?)\s*\(~?([\d.,]+\s*ม\.?)\)\s*เลย\s+(ลองกดนำทางไปดูได้)/g,
+      "ตอนนี้บนการ์ดแนะนำจุดรองานที่ $1 ห่างประมาณ $2 $3");
+    t = t.replace(/จุดรองาน:\s*(.+?)\s*เลย\s+(ลองกดนำทาง)/g,
+      "จุดรองานที่ $1 $2");
+    return t;
+  }
   if (aiChatState_.reply) {
     const badge = aiChatState_.usedGemini ? "AI คู่หู" : "โหมดช่วยตอบ";
     replyHtml =
       `<div class="ai-chat-reply js-ai-stop-prop">` +
         `<div class="ai-chat-reply-meta"><span>${escapeHtml(badge)}</span>${aiChatState_.signalText ? `<span>${escapeHtml(aiChatState_.signalText)}</span>` : ""}</div>` +
-        `<div>${escapeHtml(aiChatState_.reply)}</div>` +
+        `<div>${escapeHtml(cleanAiChatReply_(aiChatState_.reply))}</div>` +
         (aiChatState_.issueText ? `<div class="ai-chat-issue">${escapeHtml(aiChatState_.issueText)}</div>` : "") +
         (aiChatState_.mapUrl
           ? `<a class="ai-chat-map-btn" href="${escapeHtml(aiChatState_.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดนำทาง${aiChatState_.spotName ? " · " + escapeHtml(aiChatState_.spotName) : ""}</a>`
@@ -9160,6 +9169,7 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
               (r.hasPhoto ? `<button type="button" class="sr-btn js-sr-photo-view" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;padding:5px 10px;font-size:12px;">📷 ดูรูปจุดสังเกต${Number(r.photoCount) > 1 ? " (" + Number(r.photoCount) + ")" : ""}</button>` : "") +
               (srIsOwner_(r) ? `<button type="button" class="sr-btn is-edit js-sr-edit" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">✏️ แก้ไข</button>` : "") +
               (srIsOwner_(r) ? `<button type="button" class="sr-btn is-merge js-sr-merge${srMergePickId === r.id ? " is-picked" : ""}" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">${srMergePickId === r.id ? "✓ เลือกแล้ว" : (srMergePickId ? "รวมกับอันนี้" : "🔀 รวม")}</button>` : "") +
+              (srIsOwner_(r) ? `<button type="button" class="sr-btn is-del js-sr-del" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">🗑️ ลบ</button>` : "") +
               ((srIsOwner_(r) && Array.isArray(r.prevPoints) && r.prevPoints.length >= 2) ? `<button type="button" class="sr-btn is-undo js-sr-undo-calib" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">↩ ย้อนกลับเส้นเดิม</button>` : "") +
               `<button type="button" class="sr-btn is-export js-sr-export" data-sr-id="${escapeHtml(r.id)}" style="flex:0 0 auto;">📤 แชร์</button>` +
             `</div>` +
@@ -9199,6 +9209,9 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     });
     box.querySelectorAll(".js-sr-edit").forEach(btn => {
       btn.addEventListener("click", () => srOpenEditForm_(btn.getAttribute("data-sr-id")));
+    });
+    box.querySelectorAll(".js-sr-del").forEach(btn => {
+      btn.addEventListener("click", () => srDeleteRoute_(btn.getAttribute("data-sr-id")));
     });
     box.querySelectorAll(".js-sr-undo-calib").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -9873,6 +9886,35 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
     if (form) form.classList.remove("is-open");
     srUpdateMergeBar_();
     srSetStatus_("รวมรายการเรียบร้อยและลบตัวซ้ำแล้วครับ");
+    srRefreshCurrentView_();
+  }
+
+  function srDeleteRoute_(routeId) {
+    const r = srRoutesCache[routeId];
+    if (!r || !srIsOwner_(r)) {
+      srSetStatus_("ลบได้เฉพาะเจ้าของที่บันทึกเส้นทางนี้ครับ");
+      return;
+    }
+    const label = String(r.note || "ทางเข้า").split(/\r?\n/)[0].trim();
+    if (!confirm("ต้องการลบรายการนี้ถาวรใช่ไหม?\n\n" + label)) return;
+    delete srRoutesCache[routeId];
+    delete srPhotoCache[routeId];
+    delete srMyVotes[routeId];
+    srSaveCache_();
+    srSaveMyVotes_();
+    fetch(dbNodeUrl("secretRoutes/" + encodeURIComponent(routeId) + ".json"), { method: "DELETE" }).catch(() => {});
+    fetch(dbNodeUrl("secretRoutePhotos/" + encodeURIComponent(routeId) + ".json"), { method: "DELETE" }).catch(() => {});
+    if (srActiveDrawId === routeId) srClearMapRoute_();
+    if (srEditingRouteId === routeId) {
+      srEditingRouteId = null;
+      const saveForm = document.getElementById("srSaveForm");
+      if (saveForm) saveForm.classList.remove("is-open");
+    }
+    if (srMergePickId === routeId) srCancelMerge_();
+    if (srNearDismissedId === routeId) srNearDismissedId = null;
+    if (srNearCurrentRoute && srNearCurrentRoute.id === routeId) srHideNearBanner_();
+    srCheckNearBanner_();
+    srSetStatus_("ลบรายการเรียบร้อยแล้วครับ");
     srRefreshCurrentView_();
   }
 
@@ -11065,4 +11107,3 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
-
