@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261231-02">
+<meta name="app-version" content="20261231-03">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -3978,12 +3978,21 @@ function aiPickThaiVoice_(gender) {
   }
 }
 
+function cleanAiChatReply_(raw) {
+  let t = String(raw || "");
+  t = t.replace(/ตอนนี้บนการ์ดแนะนำ\s*จุดรองาน(?:\s*:|\s*ที่)?\s*(.+?)\s*\(~?([\d.,]+\s*(?:กม\.?|ม\.?))\)\s*(?:เลย\s+)?(ลองกดนำทางไปดูได้)/g,
+    "ตอนนี้บนการ์ดแนะนำจุดรองานที่ $1 ห่างประมาณ $2 $3");
+  t = t.replace(/จุดรองาน(?:\s*:|\s*ที่)?\s*(.+?)\s+เลย\s+(ลองกดนำทาง)/g,
+    "จุดรองานที่ $1 $2");
+  return t;
+}
+
 function aiSpeakText_(txt, gender) {
   try {
     if (!aiChatState_.ttsOn || !txt || !("speechSynthesis" in window)) return;
     const g = gender || aiChatState_.voiceGender || "male";
     window.speechSynthesis.cancel();
-    const spokenTxt = String(txt)
+    const spokenTxt = cleanAiChatReply_(txt)
       .replace(/~/g, "ประมาณ ")
       .replace(/[*`#]+/g, "")
       .replace(/[·•|]+/g, " ")
@@ -4212,14 +4221,14 @@ function aiSendChat_(ev, overrideText) {
       aiChatState_.issueText = (!navigator.onLine)
         ? "ไม่มีอินเทอร์เน็ต ลองเช็กเน็ตมือถือดูนะครับ"
         : ((res && res.reply) ? res.reply : "AI ตอบช้ากว่าปกติ (หมดเวลารอ) ลองกดส่งใหม่อีกครั้งนะครับ");
-      aiChatState_.reply = (res && res.reply) ? res.reply : (!navigator.onLine ? aiOfflineReply_() : "ขออภัย AI ตอบช้ากว่าปกติครับ ลองกดส่งใหม่อีกครั้งนะครับ");
+      aiChatState_.reply = (res && res.reply) ? cleanAiChatReply_(res.reply) : (!navigator.onLine ? aiOfflineReply_() : "ขออภัย AI ตอบช้ากว่าปกติครับ ลองกดส่งใหม่อีกครั้งนะครับ");
       renderMiniHudClock(Date.now());
       aiSpeakText_(aiChatState_.reply);
       return;
     }
     aiChatState_.failStreak = 0;
     aiChatState_.issueText = res.issueReason ? String(res.issueReason) : "";
-    aiChatState_.reply = String(res.reply || "รับทราบครับ");
+    aiChatState_.reply = cleanAiChatReply_(res.reply || "รับทราบครับ");
     aiChatState_.usedGemini = !!res.usedGemini;
     if (res.personaRole) aiChatState_.personaRole = String(res.personaRole);
     if (res.voiceGender === "female" || res.voiceGender === "male") aiChatState_.voiceGender = res.voiceGender;
@@ -4465,7 +4474,7 @@ function aiPollProactive_() {
       }
       if (aiChatState_.busy || aiChatState_.listening) return;
       aiProactiveIgnored_++;
-      aiChatState_.reply = String(res.reply);
+      aiChatState_.reply = cleanAiChatReply_(res.reply);
       aiChatState_.usedGemini = !!res.usedGemini;
       if (res.voiceGender === "female" || res.voiceGender === "male") aiChatState_.voiceGender = res.voiceGender;
       aiChatState_.mapUrl = "";
@@ -4488,14 +4497,6 @@ function buildAiChatBarHtml_() {
   const ttsCls = "ai-chat-btn js-ai-tts-btn" + (aiChatState_.ttsOn ? " is-on" : "");
   const dis = aiChatState_.busy ? " disabled" : "";
   let replyHtml = "";
-  function cleanAiChatReply_(raw) {
-    let t = String(raw || "");
-    t = t.replace(/ตอนนี้บนการ์ดแนะนำ\s*จุดรองาน:\s*(.+?)\s*\(~?([\d.,]+\s*ม\.?)\)\s*เลย\s+(ลองกดนำทางไปดูได้)/g,
-      "ตอนนี้บนการ์ดแนะนำจุดรองานที่ $1 ห่างประมาณ $2 $3");
-    t = t.replace(/จุดรองาน:\s*(.+?)\s*เลย\s+(ลองกดนำทาง)/g,
-      "จุดรองานที่ $1 $2");
-    return t;
-  }
   if (aiChatState_.reply) {
     const badge = aiChatState_.usedGemini ? "AI คู่หู" : "โหมดช่วยตอบ";
     replyHtml =
