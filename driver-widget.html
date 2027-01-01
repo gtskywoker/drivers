@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="app-version" content="20270101-01" />
   <title>SUPREME WIDGET · Customizable Border Spectrum</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2242,8 +2243,7 @@
         $("curZonePill").textContent = curZoneName;
 
         const rawSince = Number(me.statusSinceTs || me.ts || now);
-        const clampedSince = Math.max(rawSince, shiftStartMs);
-        const elapsed = Math.min(Math.max(0, now - clampedSince), 4 * 60 * 60 * 1000);
+        const elapsed = Math.max(0, now - rawSince);
 
         if (meFresh) {
           $("sinceLbl").textContent = busy ? "รับงานมาแล้ว" : "ว่างมาแล้ว";
