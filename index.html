@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="app-version" content="20261231-05">
+<meta name="app-version" content="20270102-01">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -3065,7 +3065,12 @@ async function applyGasAiResponse_(res, fallbackLabel = "AI คู่หู") {
         : sanitizeDisplayText_(greetingText, fallbackLabel));
 
   const rawMsg = sanitizeDisplayText_(convo.message || res.hint || res.replyText || "", "");
-  const cleanMsg = (!aiEnabled || needLocation) ? "" : (stripMapsUrlFromText_(rawMsg) + durMinText);
+  const syncMsgDist = (txt, distMeters) => {
+    if (!txt || !Number.isFinite(distMeters) || distMeters <= 0) return txt;
+    const roadTxt = distMeters < 1000 ? (Math.round(distMeters) + " ม.") : ((distMeters / 1000).toFixed(1) + " กม.");
+    return txt.replace(/(ห่าง(?:ราว|ประมาณ|\s*~)?\s*)\d+(?:\.\d+)?\s*(?:กม\.|ม\.)/g, "$1" + roadTxt);
+  };
+  const cleanMsg = (!aiEnabled || needLocation) ? "" : (syncMsgDist(stripMapsUrlFromText_(rawMsg), finalDistM) + durMinText);
   const rawQuestion = (!aiEnabled || needLocation) ? "" : sanitizeDisplayText_(convo.question || "", "");
 
   const parsedFromLink = parseLatLonFromAnyUrl_(finalMapLink || "") || parseLatLonFromAnyUrl_(rawMsg);
@@ -11131,3 +11136,4 @@ if (navigator.geolocation && navigator.permissions && navigator.permissions.quer
 </script>
 </body>
 </html>
+
